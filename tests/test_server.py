@@ -13,6 +13,9 @@ from bharat_sahayak import rules, tools
 from tests.test_rules import LAKSHMI
 
 
+VERIFY = True
+
+
 async def fake_run_async(user_id, session_id, new_message):
     session = await server.sessions.get_session(app_name=server.APP_NAME, user_id=user_id, session_id=session_id)
     call = types.FunctionCall(id="c1", name="intake_eligibility_agent", args={"request": "x"})
@@ -21,7 +24,10 @@ async def fake_run_async(user_id, session_id, new_message):
     class TC:
         state = {}
     TC.state["matches"] = rules.match(LAKSHMI)
-    tools.check_end_date("PMFME", TC)
+    if VERIFY:  # the Verifier checked every eligible scheme
+        for m in TC.state["matches"]:
+            if m["status"] == "eligible":
+                tools.check_end_date(m["id"], TC)
     # Save state the way ADK does: through an event's state_delta
     await server.sessions.append_event(session, Event(author="test", actions=EventActions(state_delta=TC.state)))
     resp = types.FunctionResponse(id="c1", name="intake_eligibility_agent", response={"result": "ok"})
@@ -53,3 +59,16 @@ def test_server_starts_and_reports_health_without_a_key(monkeypatch):
     monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
     r = TestClient(server.app).get("/healthz").json()
     assert r["ok"] and r["key_configured"] is False and r["version"]
+
+
+def test_no_cards_before_the_verifier_has_checked(monkeypatch):
+    """A busy turn where only the intake ran must not show unchecked cards as if they were results."""
+    global VERIFY
+    monkeypatch.setattr(server.runner, "run_async", fake_run_async)
+    VERIFY = False
+    try:
+        r = TestClient(server.app).post("/api/chat/stream", json={"text": "hello"})
+    finally:
+        VERIFY = True
+    done = [json.loads(line) for line in r.text.splitlines() if line.strip()][-1]
+    assert done["cards"] == []

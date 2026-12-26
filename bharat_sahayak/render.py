@@ -82,19 +82,20 @@ UI = {
            "alt": "This one needs checking. A working option you also qualify for:",
            "alt_unreachable": "(its official page could not be reached just now, so please confirm it too)",
            "apply_down": "Apply page not opening right now. Try later or ask at", "about": "about",
-           "source": "Official source"},
+           "source": "Official source", "listen": "🔊 Listen", "full": "Show the full answer as text"},
     "te": {"how": "నేను ఎలా నిర్ణయించాను", "you": "మీరు", "apply": "దరఖాస్తు", "opened": "ఇప్పుడే తెరిచి చూశాం",
            "last_checked": "చివరిగా సరిచూసింది", "draft": "నియమాలు సంక్షిప్త సారాంశం. అధికారిక సైట్‌లో నిర్ధారించుకోండి.",
            "alt": "దీన్ని సరిచూడాలి. మీకు అర్హత ఉన్న మరో పథకం:",
            "alt_unreachable": "(దీని అధికారిక పేజీ ఇప్పుడు తెరుచుకోలేదు, దీన్నీ నిర్ధారించుకోండి)",
            "apply_down": "దరఖాస్తు పేజీ ఇప్పుడు తెరుచుకోవడం లేదు. తర్వాత ప్రయత్నించండి లేదా ఇక్కడ అడగండి:",
-           "about": "సుమారు", "source": "అధికారిక ఆధారం"},
+           "about": "సుమారు", "source": "అధికారిక ఆధారం",
+           "listen": "🔊 వినండి", "full": "పూర్తి జవాబును టెక్స్ట్‌గా చూడండి"},
     "hi": {"how": "मैंने कैसे तय किया", "you": "आप", "apply": "आवेदन", "opened": "अभी खोलकर देखा",
            "last_checked": "आख़िरी जाँच", "draft": "नियम संक्षिप्त सारांश हैं। आधिकारिक साइट पर पुष्टि करें।",
            "alt": "इसकी जाँच ज़रूरी है। एक और योजना जिसके आप पात्र हैं:",
            "alt_unreachable": "(इसका आधिकारिक पेज अभी नहीं खुला, कृपया इसकी भी पुष्टि करें)",
            "apply_down": "आवेदन पेज अभी नहीं खुल रहा। बाद में कोशिश करें या यहाँ पूछें:", "about": "लगभग",
-           "source": "आधिकारिक स्रोत"},
+           "source": "आधिकारिक स्रोत", "listen": "🔊 सुनें", "full": "पूरा जवाब टेक्स्ट में देखें"},
 }
 
 
@@ -128,6 +129,21 @@ def doc_name(doc: str, lang: str) -> str:
     return DOCS[doc][_LANG_INDEX[lang] - 1]
 
 
+def checklist(state: dict) -> list[dict]:
+    """The report's documents list, always worked out in code from the person's matches, facts and photos,
+    whichever checklist tool the model called (or none)."""
+    from . import tools
+    return tools.build_checklist(tools.checklist_ids(state.get("matches")), state.get("profile") or {},
+                                 state.get("documents_have") or [])["checklist"]
+
+
+def verified(state: dict) -> bool:
+    """True once the Verifier has checked every scheme the person is eligible for. Before that, the cards
+    would only show unchecked guesses, so no report or cards are shown."""
+    ids = [m["id"] for m in state.get("matches") or [] if m["status"] == "eligible"]
+    return bool(state.get("matches")) and all(f"verify_date:{i}" in state for i in ids)
+
+
 def phrases_to_translate(state: dict, lang: str) -> list[str]:
     """Free-text pieces from the data (reasons, summaries, unlisted documents) not yet translated to lang."""
     if lang == "en":
@@ -135,7 +151,7 @@ def phrases_to_translate(state: dict, lang: str) -> list[str]:
     out = []
     for c in report.build_cards(state):
         out += [c["benefit_summary"], *c["why"]]
-    for item in (state.get("checklist") or {}).get("checklist", []):
+    for item in checklist(state):
         if item["document"] not in DOCS:
             out.append(item["document"])
     return [p for p in dict.fromkeys(out) if p and (lang, p) not in _cache]
@@ -168,7 +184,7 @@ def summary_for(agent_name: str, state: dict) -> dict:
             "not_for_you": [c["name"] for c in pick("Not eligible")],
             "note": "The app shows this full list to the user. Do not repeat it.",
         }
-    items = (state.get("checklist") or {}).get("checklist", [])
+    items = checklist(state)
     return {"missing_documents": [i["document"] for i in items if i["status"] != "Have"],
             "have": [i["document"] for i in items if i["status"] == "Have"]}
 
@@ -217,10 +233,10 @@ def build(state: dict, lang: str = "en") -> str:
                 opened = f" ({t('opened', lang)})" if c["source_check"] == "live_ok" else ""
                 lines.append(f"  {t('source', lang)}: [{c['source_label']}]({c['source_url']}){opened}")
         lines.append("")
-    checklist = (state.get("checklist") or {}).get("checklist", [])
-    if checklist:
+    docs = checklist(state)
+    if docs:
         lines.append(f"**{t('documents', lang)}**")
-        for item in checklist:
+        for item in docs:
             status = t("have", lang) if item["status"] == "Have" else t("missing", lang)
             lines.append(f"- {doc_name(item['document'], lang)}: {status}")
         lines.append("")

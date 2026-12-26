@@ -54,7 +54,7 @@ gcloud secrets add-iam-policy-binding gemini-api-key \
 echo "Building and deploying (3-6 minutes)..."
 gcloud run deploy "$SERVICE" --source . --region "$REGION" --allow-unauthenticated \
   --min-instances 1 --max-instances 1 --memory 1Gi --timeout 300 --no-cpu-throttling \
-  --set-env-vars GOOGLE_GENAI_USE_VERTEXAI=FALSE,DAILY_REQUEST_LIMIT=400 \
+  --set-env-vars GOOGLE_GENAI_USE_VERTEXAI=FALSE,DAILY_REQUEST_LIMIT=400,GEMINI4=${GEMINI4:-review} \
   --set-secrets GOOGLE_API_KEY=gemini-api-key:latest
 
 URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"

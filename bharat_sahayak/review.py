@@ -17,27 +17,34 @@ from google.genai import errors, types
 from . import agent
 
 log = logging.getLogger(__name__)
-REVIEW_MODELS = [m for m in os.getenv("REVIEW_MODELS", ",".join(agent.ROOT_MODELS)).replace(" ", ",").split(",") if m]
-REVIEW_TIMEOUT = float(os.getenv("REVIEW_TIMEOUT_SECONDS", "300"))  # whole window, all tries
-ATTEMPT_LIMIT = float(os.getenv("REVIEW_ATTEMPT_SECONDS", "90"))     # one try
-RETRY_PAUSE = 10.0
-ENABLED = os.getenv("BACKGROUND_REVIEW", "true").lower() == "true"
+REVIEW_MODELS = [m for m in os.getenv("REVIEW_MODELS", agent.ROOT_MODELS[0]).replace(" ", ",").split(",") if m]
+ATTEMPT_LIMIT = float(os.getenv("REVIEW_ATTEMPT_SECONDS", "150"))    # the one try
+# Only when GEMINI4 is review or live: each check is one of Gemini 4's 20 free requests a day.
+ENABLED = agent.GEMINI4 in ("review", "live") and os.getenv("BACKGROUND_REVIEW", "true").lower() == "true"
 results: dict[str, dict] = {}
 _tasks: set = set()
 
 PROMPT = """You are a careful second reviewer for BharatSahayak, which helps Indian citizens find government schemes.
-Below is (1) the rules engine's result, which is the source of truth, (2) the verifier's labels, and (3) the report
-the person was shown. Check the report against (1) and (2) only:
-- every scheme appears, in the right group (Verified = apply now, Verify = check first, Needs info, Not eligible);
-- no scheme whose term ended or whose status is unclear is recommended for applying;
-- amounts and reasons match.
-Return JSON: {"agrees": true or false, "issues": [up to 3 short plain-English sentences, empty if it agrees]}.
+Check the report the person was shown against the data below. Look for:
+- a fact saved in the profile that the person never said, or a fact they said that is missing from the profile;
+- a scheme missing from the report, or in the wrong group (Verified = apply now, Verify = check first,
+  Needs info, Not eligible) compared with the rules engine and the verifier;
+- a scheme whose term ended or whose status is unclear being recommended for applying;
+- a missing documents list, or a document that does not apply to this person;
+- any request for ID numbers (Aadhaar, PAN, bank account).
+Return JSON: {"ok": true or false, "issues": [up to 3 short plain-English sentences; empty when ok]}.
 
-(1) Rules engine: %s
+(1) What the person said: %s
 
-(2) Verifier labels: %s
+(2) Facts saved: %s
 
-(3) Report shown:
+(3) Rules engine result (source of truth): %s
+
+(4) Verifier labels: %s
+
+(5) Documents list: %s
+
+(6) Report shown:
 %s"""
 
 
@@ -57,40 +64,42 @@ def start(report_text: str, state: dict, client: genai.Client | None = None) -> 
 
 
 async def _run(rid, report_text, state, client):
+    """ONE Gemini 4 call per report (its free tier allows 20 a day): no retries, no second model."""
     from . import report
     matches = [{k: m.get(k) for k in ("id", "name", "status", "reasons", "missing_facts", "estimated_benefit_inr")}
                for m in state.get("matches") or []]
     labels = [{"name": c["name"], "label": c["label"], "why": c["why"],
                "alternative": (c["alternative"] or {}).get("name")} for c in report.build_cards(state)]
-    prompt = PROMPT % (json.dumps(matches, ensure_ascii=False), json.dumps(labels, ensure_ascii=False), report_text)
+    docs = [{"document": d["document"], "status": d["status"]} for d in render_checklist(state)]
+    dump = lambda x: json.dumps(x, ensure_ascii=False)
+    prompt = PROMPT % (dump(state.get("user_said") or []), dump(state.get("profile") or {}), dump(matches),
+                       dump(labels), dump(docs), report_text)
     client = client or genai.Client()
-    deadline = time.monotonic() + REVIEW_TIMEOUT
-    # Gemini 4 on the free tier is slow and sometimes busy, and nobody waits on this: keep trying each model,
-    # with a pause between rounds, until the deadline.
-    while (left := deadline - time.monotonic()) > 5:
-        for name in REVIEW_MODELS:
-            left = deadline - time.monotonic()
-            if left < 5:
-                break
-            if agent.Pace.wait_for(name) > 0:
-                continue
-            agent.Pace.calls.setdefault(name, []).append(time.monotonic())
-            start_t = time.monotonic()
-            try:
-                r = await asyncio.wait_for(client.aio.models.generate_content(
-                    model=name, contents=prompt,
-                    config=agent.main_config(types.GenerateContentConfig(response_mime_type="application/json"),
-                                             name)), min(ATTEMPT_LIMIT, left))
-                out = json.loads(r.text)
-                results[rid] = {"status": "done", "model": name, "seconds": round(time.monotonic() - start_t, 1),
-                                "agrees": bool(out.get("agrees")),
-                                "issues": [str(i) for i in (out.get("issues") or [])][:3]}
-                log.warning("Background review %s by %s: %s", rid, name, results[rid])
-                return
-            except errors.APIError as e:
-                log.warning("Background review by %s failed: %s", name, agent.describe_error(e))
-                agent.Pace.after_error(name, e)
-            except Exception as e:  # noqa: BLE001 - the review is optional
-                log.warning("Background review by %s failed (%s)", name, type(e).__name__)
-        await asyncio.sleep(min(RETRY_PAUSE, max(0.0, deadline - time.monotonic())))
+    name = next((m for m in REVIEW_MODELS if agent.Pace.wait_for(m) == 0), None)
+    if name is None:
+        log.warning("Background review skipped: Gemini 4 is at its limit")
+        results[rid] = {"status": "failed"}
+        return
+    agent.Pace.calls.setdefault(name, []).append(time.monotonic())
+    start_t = time.monotonic()
+    try:
+        r = await asyncio.wait_for(client.aio.models.generate_content(
+            model=name, contents=prompt,
+            config=agent.main_config(types.GenerateContentConfig(response_mime_type="application/json"), name)),
+            ATTEMPT_LIMIT)
+        out = json.loads(r.text)
+        results[rid] = {"status": "done", "model": name, "seconds": round(time.monotonic() - start_t, 1),
+                        "ok": bool(out.get("ok")), "issues": [str(i) for i in (out.get("issues") or [])][:3]}
+        log.warning("Background review %s by %s: %s", rid, name, results[rid])
+        return
+    except errors.APIError as e:
+        log.warning("Background review by %s failed: %s", name, agent.describe_error(e))
+        agent.Pace.after_error(name, e)
+    except Exception as e:  # noqa: BLE001 - the review is optional
+        log.warning("Background review by %s failed (%s)", name, type(e).__name__)
     results[rid] = {"status": "failed"}
+
+
+def render_checklist(state):
+    from . import render
+    return render.checklist(state)

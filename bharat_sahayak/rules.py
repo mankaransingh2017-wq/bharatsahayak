@@ -114,13 +114,29 @@ def canonical_document(doc: str) -> str:
 CATEGORY_WORDS = {"sc", "st", "obc", "ebc", "ews", "dnt", "minority"}
 
 
-# Words that mean the business makes food (English, Telugu, Hindi). Making food is food processing (PMFME),
-# whatever sector word the model picked.
-FOOD_WORDS = ("pickle", "achar", "achaar", "papad", "food", "snack", "namkeen", "sweet", "mithai", "spice", "masala",
-              "bakery", "biscuit", "bread", "cake", "millet", "chutney", "jam", "juice", "dairy", "paneer", "ghee",
-              "flour", "atta", "oil mill", "dal mill", "rice mill", "noodle", "sauce", "honey", "jaggery", "chikki",
-              "laddu", "murukku", "tiffin", "catering", "పచ్చడి", "పచ్చళ్ళ", "ఊరగాయ", "అప్పడాల", "స్వీట్", "మిఠాయి",
-              "పిండి", "మసాలా", "కారం", "ఆహార", "अचार", "पापड़", "मिठाई", "नमकीन", "मसाला", "खाद्य", "बेकरी", "आटा")
+# Words that mean the business makes food. English words must match whole (so "Jammu" is not "jam" and "attached"
+# is not "atta"); Telugu and Hindi words must start a word (they take endings, e.g. పచ్చళ్ళు, but "సహకారం" is
+# not "కారం"). Making food is food processing (PMFME), whatever sector word the model picked.
+FOOD_EN = {"pickle", "pickles", "achar", "achaar", "papad", "papads", "food", "foods", "snack", "snacks", "namkeen",
+           "sweet", "sweets", "mithai", "spice", "spices", "masala", "masalas", "bakery", "biscuit", "biscuits",
+           "bread", "cake", "cakes", "millet", "millets", "chutney", "chutneys", "jam", "jams", "juice", "juices",
+           "dairy", "paneer", "ghee", "flour", "atta", "noodle", "noodles", "sauce", "sauces", "honey", "jaggery",
+           "chikki", "laddu", "laddus", "murukku", "tiffin", "tiffins", "catering"}
+FOOD_EN_PHRASES = ("oil mill", "dal mill", "rice mill", "flour mill")
+FOOD_INDIC = ("పచ్చడి", "పచ్చళ్ళ", "పచ్చళ్ల", "ఊరగాయ", "అప్పడాల", "అప్పడం", "స్వీట్", "మిఠాయి", "పిండి", "మసాలా",
+              "కారం", "ఆహార", "బేకరీ", "అचार", "अचार", "पापड़", "मिठाई", "नमकीन", "मसाला", "खाद्य", "बेकरी", "आटा",
+              "मसाले", "चटनी")
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"[\w\u0900-\u097f\u0c00-\u0c7f]+", text.lower())
+
+
+def mentions_food(text: str) -> bool:
+    words = _words(text)
+    if any(w in FOOD_EN for w in words) or any(p in text.lower() for p in FOOD_EN_PHRASES):
+        return True
+    return any(w.startswith(f) for w in words for f in FOOD_INDIC)
 
 
 def infer_food_processing(profile: dict, user_said: list[str]) -> dict:
@@ -128,12 +144,84 @@ def infer_food_processing(profile: dict, user_said: list[str]) -> dict:
     so a pickle business is never matched as general manufacturing."""
     p = dict(profile)
     if norm(str(p.get("situation", ""))) != "business" or norm(str(p.get("sector", "manufacturing"))) not in (
-            "manufacturing", "food_processing", "food processing", ""):
+            "manufacturing", "food_processing", ""):
         return p
-    text = " ".join([str(p.get("business_activity", ""))] + list(user_said)).lower()
-    if any(w in text for w in FOOD_WORDS):
+    if mentions_food(" ".join([str(p.get("business_activity", ""))] + list(user_said))):
         p["sector"] = "food_processing"
     return p
+
+
+# ---------- Facts checked against the user's own words ----------
+
+NUMBER_WORDS = {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+    "half": 0.5, "एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पांच": 5, "पाँच": 5, "छह": 6, "सात": 7, "आठ": 8, "नौ": 9,
+    "दस": 10, "आधा": 0.5, "ఒక": 1, "ఒకటి": 1, "రెండు": 2, "మూడు": 3, "నాలుగు": 4, "ఐదు": 5, "ఆరు": 6, "ఏడు": 7,
+    "ఎనిమిది": 8, "తొమ్మిది": 9, "పది": 10, "అర": 0.5,
+}
+NUMERIC_FACTS = ("age", "annual_family_income_inr", "project_cost_inr", "own_contribution_inr", "class12_percentile",
+                 "land_hectares", "child_age", "bride_age", "attendance_pct", "mgnrega_days")
+
+
+def numbers_said(texts: list[str]) -> set[float]:
+    text = " ".join(texts)
+    found = {float(n.replace(",", "")) for n in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+    found |= {float(v) for w, v in NUMBER_WORDS.items() if w in _words(text)}
+    return found
+
+
+def grounded(value, said: set[float]) -> bool:
+    """A number the user actually said, directly or in lakh, thousand or crore."""
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        return True
+    return any(abs(v - n * k) < 0.01 for n in said for k in (1, 1000, 100000, 10000000))
+
+
+_FACT_PATTERNS = [  # (fact, value, pattern on the user's words): only used to fill facts the model left out
+    ("admitted_via_cap", True, r"\bcap\b"),
+    ("institution_in_vidyalaxmi_list", True, r"vidya ?la(?:x|k)?(?:sh)?mi[^.।]*(list|सूची|జాబితా)"),
+    ("course_level", "ug", r"\b(ug|undergraduate|b\.?tech|b\.?e)\b"),
+    ("course_level", "pg", r"\b(pg|postgraduate|m\.?tech)\b"),
+    ("course_type", "engineering", r"engineering|इंजीनियरिंग|ఇంజనీరింగ్"),
+    ("gender", "female", r"\b(woman|female|girl|lady)\b|महिला|औरत|लड़की|మహిళ|స్త్రీ|అమ్మాయి"),
+    ("gender", "male", r"\b(male|man|boy)\b|पुरुष|लड़का|పురుష|అబ్బాయి"),
+    ("category", "general", r"\bgeneral\b|जनरल|सामान्य वर्ग|జనరల్"),
+    ("category", "obc", r"\bobc\b"), ("category", "sc", r"\bsc\b"), ("category", "st", r"\bst\b"),
+    ("area", "rural", r"\bvillage\b|गांव|गाँव|గ్రామ"),
+    ("state", "Telangana", r"telangana|तेलंगाना|తెలంగాణ"),
+    ("state", "Maharashtra", r"maharashtra|महाराष्ट्र|మహారాష్ట్ర"),
+    ("state", "Andhra Pradesh", r"andhra|आंध्र|ఆంధ్ర"),
+]
+
+
+def facts_from_words(texts: list[str]) -> dict:
+    """A few facts read straight from the user's words, so a fact they stated is never lost."""
+    text = " ".join(texts).lower()
+    out = {}
+    for fact, value, pattern in _FACT_PATTERNS:
+        if fact not in out and re.search(pattern, text):
+            out[fact] = value
+    return out
+
+
+def check_against_words(new_facts: dict, profile: dict, texts: list[str]) -> tuple[dict, dict]:
+    """Returns (facts to save, facts dropped). A number the user never said is dropped (so an invented age of 18
+    can't rule anyone out), and facts the user plainly stated but the model left out are added."""
+    if not texts:
+        return dict(new_facts), {}
+    said = numbers_said(texts)
+    keep, dropped = {}, {}
+    for k, v in new_facts.items():
+        if k in NUMERIC_FACTS and not grounded(v, said):
+            dropped[k] = v
+        else:
+            keep[k] = v
+    for k, v in facts_from_words(texts).items():
+        if k not in keep and k not in profile:
+            keep[k] = v
+    return keep, dropped
 
 
 def document_applies(doc: str, profile: dict) -> bool:

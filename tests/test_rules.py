@@ -6,6 +6,14 @@ LAKSHMI = {"situation": "business", "state": "Telangana", "district": "Nirmal", 
            "gender": "female", "category": "general", "sector": "food_processing",
            "project_cost_inr": 400000, "own_contribution_inr": 100000, "is_new_unit": True}
 
+LAKSHMI_SAYS = ("నేను తెలంగాణలోని నిర్మల్ జిల్లాలో ఒక గ్రామంలో ఉంటాను. నేను మహిళను, జనరల్ కేటగిరీ. పచ్చళ్ళ తయారీ కొత్త "
+                "వ్యాపారం ప్రారంభించాలనుకుంటున్నాను. మొత్తం ప్రాజెక్ట్ ఖర్చు 4 లక్షలు, నా దగ్గర ఒక లక్ష రూపాయలు ఉన్నాయి.")
+LAKSHMI_SAYS_EN = ("I live in a village in Nirmal district, Telangana. I am a woman, general category. I want to start a "
+                   "new pickle-making business. Total project cost 4 lakh, I have 1 lakh rupees.")
+STUDENT_SAYS = ("I'm a first-year engineering (UG) student in Pune, Maharashtra, admitted through CAP. Male, general "
+                "category, family income 6 lakh a year. My Class 12 percentile was 88 and my college is on the PM "
+                "Vidyalaxmi list. What scholarships or loans can I get?")
+
 STUDENT = {"situation": "student", "state": "Maharashtra", "gender": "male", "category": "general",
            "annual_family_income_inr": 600000, "course_level": "ug", "course_type": "engineering",
            "class12_percentile": 88, "admitted_via_cap": True, "institution_in_vidyalaxmi_list": True}
@@ -238,11 +246,12 @@ def test_background_review_result_is_saved_with_its_model():
     import asyncio
     from types import SimpleNamespace
     from bharat_sahayak import review
+    review.ENABLED = True
 
     class FakeModels:
         async def generate_content(self, model, contents, config):
             assert "Rules engine" in contents and config.response_mime_type == "application/json"
-            return SimpleNamespace(text='{"agrees": true, "issues": []}')
+            return SimpleNamespace(text='{"ok": true, "issues": []}')
     client = SimpleNamespace(aio=SimpleNamespace(models=FakeModels()))
 
     async def go():
@@ -250,7 +259,7 @@ def test_background_review_result_is_saved_with_its_model():
         await asyncio.gather(*review._tasks)
         return review.results[rid]
     out = asyncio.run(go())
-    assert out["status"] == "done" and out["agrees"] and out["model"] == review.REVIEW_MODELS[0]
+    assert out["status"] == "done" and out["ok"] and out["model"] == review.REVIEW_MODELS[0]
 
 
 def test_pickle_business_is_food_processing_whatever_sector_the_model_picked():
@@ -270,7 +279,7 @@ def test_collect_profile_maps_food_words_from_what_the_user_said():
     from bharat_sahayak import tools
 
     class TC:
-        state = {"user_said": ["నేను నిర్మల్ జిల్లాలో పచ్చళ్ళ వ్యాపారం ప్రారంభించాలనుకుంటున్నాను"]}
+        state = {"user_said": [LAKSHMI_SAYS]}
     out = tools.collect_profile({**LAKSHMI, "sector": "manufacturing"}, TC())
     assert TC.state["profile"]["sector"] == "food_processing"
     assert {r["id"]: r for r in out["results"]}["PMFME"]["status"] == "eligible"
@@ -289,3 +298,39 @@ def test_cards_follow_the_reply_language():
     cards = render.localize_cards(report.build_cards({"matches": rules.match(LAKSHMI)}), "te")
     assert all(c["label_text"] in [v[1] for v in render.LABELS.values()] for c in cards)
     assert render.UI["te"]["how"] and "_" not in render.build({"matches": rules.match(LAKSHMI)}, "te")
+
+
+def test_food_words_match_whole_words_only():
+    for text in ("I make pickles at home", "jam making unit", "నేను పచ్చళ్ళు అమ్ముతాను", "ఊరగాయల వ్యాపారం",
+                 "मैं अचार बनाती हूँ", "पापड़ का काम"):
+        assert rules.mentions_food(text), text
+    for text in ("furniture unit in Jammu", "photos attached", "a jammer repair shop", "మీ సహకారం కావాలి",
+                 "బట్టల దుకాణం", "सिलाई का काम", "attachment of documents"):
+        assert not rules.mentions_food(text), text
+
+
+def test_numbers_the_user_never_said_are_not_saved():
+    keep, dropped = rules.check_against_words({"age": 18, "annual_family_income_inr": 600000}, {}, [STUDENT_SAYS])
+    assert dropped == {"age": 18} and keep["annual_family_income_inr"] == 600000
+    keep, dropped = rules.check_against_words({"project_cost_inr": 400000, "own_contribution_inr": 100000}, {},
+                                              [LAKSHMI_SAYS])
+    assert not dropped  # "4 లక్షలు" and "ఒక లక్ష" (one lakh) both count
+
+
+def test_facts_the_user_stated_are_not_lost():
+    keep, _ = rules.check_against_words({"state": "Maharashtra"}, {}, [STUDENT_SAYS])
+    assert keep["admitted_via_cap"] is True and keep["institution_in_vidyalaxmi_list"] is True
+    assert keep["course_level"] == "ug" and keep["category"] == "general" and keep["gender"] == "male"
+    keep, _ = rules.check_against_words({}, {}, [LAKSHMI_SAYS])
+    assert keep["gender"] == "female" and keep["area"] == "rural" and keep["state"] == "Telangana"
+    # The model's own value wins over a word match
+    keep, _ = rules.check_against_words({"gender": "female"}, {}, ["I am the male head of a family"])
+    assert keep["gender"] == "female"
+
+
+def test_documents_list_is_built_in_code_whatever_tool_was_used():
+    from bharat_sahayak import render
+    state = {"matches": rules.match(LAKSHMI), "profile": LAKSHMI}   # no checklist tool ran at all
+    docs = [d["document"] for d in render.checklist(state)]
+    assert "Aadhaar card" in docs and "Caste certificate" not in docs
+    assert "**Documents**" in render.build(state, "en")

@@ -2,6 +2,7 @@
 import asyncio
 import datetime
 import json
+import re
 import logging
 import os
 import time
@@ -52,9 +53,22 @@ ATTEMPT_TIMEOUT = float(os.getenv("MODEL_ATTEMPT_TIMEOUT_SECONDS", "12"))
 STEP_BUDGET = float(os.getenv("MODEL_STEP_BUDGET_SECONDS", "30"))
 # The main model (Gemini 4) is only used once it has answered a small background check recently, so users never
 # wait on it while it is down. It is re-checked at most every PROBE_EVERY seconds.
-PROBE_EVERY = float(os.getenv("MAIN_MODEL_PROBE_SECONDS", "120"))
+PROBE_EVERY = float(os.getenv("MAIN_MODEL_PROBE_SECONDS", "900"))
 HEALTHY_FOR = 600.0
-PROBE_ENABLED = True
+# Gemini 4's free tier allows only 20 requests a day per model, so it is OFF unless switched on:
+#   GEMINI4=off     no Gemini 4 calls at all (use this for tests and rehearsals)
+#   GEMINI4=review  one background second check per report, on the first model in ROOT_MODELS (the demo setting)
+#   GEMINI4=live    also try Gemini 4 for the main agent's replies (checked at most every PROBE_EVERY seconds)
+GEMINI4 = os.getenv("GEMINI4", "off").lower()
+PROBE_ENABLED = GEMINI4 == "live"
+
+
+def next_quota_reset() -> float:
+    """Seconds until the Gemini API's daily quotas reset (midnight Pacific time, 1:30 PM IST in winter)."""
+    from zoneinfo import ZoneInfo
+    now = datetime.datetime.now(ZoneInfo("America/Los_Angeles"))
+    reset = (now + datetime.timedelta(days=1)).replace(hour=0, minute=1, second=0, microsecond=0)
+    return (reset - now).total_seconds()
 BUSY_MESSAGE = ("Sorry, Gemini is very busy right now, so I could not finish. Please wait a minute and send your "
                 "message again. / క్షమించండి, ఇప్పుడు చాలా రద్దీగా ఉంది. ఒక నిమిషం తర్వాత మళ్ళీ పంపండి. / "
                 "क्षमा करें, अभी बहुत व्यस्त है। एक मिनट बाद फिर भेजें।")
@@ -116,6 +130,9 @@ class Pace:
         text = describe_error(e)
         if e.code == 404 or "limit: 0" in text:  # not available to this key at all
             cls.blocked_until[name] = time.monotonic() + 3600
+        elif e.code == 429 and "PerDay" in text:  # daily quota used up: nothing works until the reset
+            cls.blocked_until[name] = time.monotonic() + next_quota_reset()
+            log.warning("Daily quota for %s used up; not calling it again until the reset", name)
         elif e.code == 429:
             cls.blocked_until[name] = time.monotonic() + retry_delay(e)
 
@@ -198,8 +215,7 @@ class ResilientGemini(Gemini):
                 raise
             log.warning("Model %s failed: %s", name, describe_error(e))
             responses = None
-            if not main:
-                Pace.after_error(name, e)
+            Pace.after_error(name, e)
         except (httpx.TimeoutException, httpx.NetworkError) as e:
             log.warning("Model %s unreachable (%s)", name, type(e).__name__)
             responses = None
@@ -234,6 +250,9 @@ class ResilientGemini(Gemini):
         """Tries each model in ROOT_MODELS in turn and uses the first that answers within MAIN_TIMEOUT."""
         try:
             for name in ROOT_MODELS:
+                if Pace.wait_for(name) > 0:
+                    continue
+                Pace.calls.setdefault(name, []).append(time.monotonic())
                 start = time.monotonic()
                 try:
                     r = await asyncio.wait_for(self.api_client.aio.models.generate_content(
@@ -245,6 +264,7 @@ class ResilientGemini(Gemini):
                     log.warning("Background check: %s gave no text", name)
                 except errors.APIError as e:
                     log.warning("Background check: %s failed: %s", name, describe_error(e))
+                    Pace.after_error(name, e)
                 except Exception as e:  # noqa: BLE001 - any failure just means "not this one"
                     log.warning("Background check: %s not answering within %ss (%s)", name, MAIN_TIMEOUT,
                                 type(e).__name__)
@@ -308,11 +328,15 @@ async def finish_reply(callback_context, llm_response):
     if any(p.function_call for p in parts):
         return run_intake_first(parts, llm_response)
     text = "".join(p.text or "" for p in parts if not p.thought).strip()
-    pending = bool(state.get("report_pending"))
+    if text != BUSY_MESSAGE:
+        text = clean_reply(text, has_results=bool(state.get("matches")))
+    # A list is shown only once the Verifier has checked the schemes: never unchecked guesses on a busy turn.
+    pending = bool(state.get("report_pending")) and render.verified(state.to_dict())
     busy = text == BUSY_MESSAGE
     translate_reply = want != "en" and bool(text) and not busy and script_of(text) != want
     phrases = render.phrases_to_translate(state.to_dict(), want) if pending and want != "en" else []
-    if not pending and not translate_reply:
+    original = "".join(p.text or "" for p in parts if not p.thought).strip()
+    if not pending and not translate_reply and text == original:
         return None
     meta = dict(llm_response.custom_metadata or {})
     if translate_reply or phrases:
@@ -331,6 +355,29 @@ async def finish_reply(callback_context, llm_response):
         state["report_pending"] = False
         meta["report"] = "built-from-tool-results"
     return LlmResponse(content=types.Content(role="model", parts=[types.Part(text=text)]), custom_metadata=meta)
+
+
+_ID_WORDS = r"aadhaa?r|\bpan\b|bank account|आधार|पैन|बैंक खाता|ఆధార్|పాన్|బ్యాంక్ ఖాతా"
+_NUMBER_WORDS = r"number|\bno\b|details|digits|नंबर|संख्या|विवरण|नम्बर|నంబర్|నెంబర్|సంఖ్య|వివరాలు"
+
+
+def clean_reply(text: str, has_results: bool) -> str:
+    """Code-level guards on Gemini's own words:
+    - never ask for ID numbers (Aadhaar, PAN, bank account): any sentence that does is removed;
+    - no next steps before there are any results (on a first turn the reply is only the questions)."""
+    if not text:
+        return text
+    lines = text.split("\n")
+    if not has_results:
+        lines = [x for x in lines if "?" in x  # numbered questions stay
+                 or not re.match(r"\s*(\d+[.)]\s|[-*•]\s|\**(next steps|अगले कदम|తదుపరి))", x, re.I)]
+    out = []
+    for line in lines:
+        parts = re.split(r"(?<=[.?!।])\s+", line)
+        parts = [x for x in parts if not (re.search(_ID_WORDS, x, re.I) and re.search(_NUMBER_WORDS, x, re.I))]
+        out.append(" ".join(parts))
+    cleaned = re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
+    return cleaned or text
 
 
 AFTER_INTAKE = {"document_assistant_agent", "scheme_verifier_agent"}
@@ -431,7 +478,7 @@ Flow:
 1. Work out the life situation: business, farmer, student or women_welfare. Anyone who wants to start or run a
    business (a woman too) is "business": never ask a business owner whether they want business or welfare schemes.
    women_welfare is only for a woman asking about welfare support with no business in mind.
-2. Send every fact the user gives to intake_eligibility_agent. If it returns still_missing, ask the user for
+2. Send every fact the user gives to intake_eligibility_agent, in their own words; never add a number they didn't say. If it returns still_missing, ask the user for
    at most TWO of those facts, in plain words. Never ask for a fact you already have.
 3. When it returns matched schemes, call document_assistant_agent AND scheme_verifier_agent in the SAME step,
    so they run in parallel. They read the results themselves; just say "for this person's matches".
@@ -442,8 +489,10 @@ full scheme list, links, documents and disclaimer below your text, in the user's
 helpers' results, so do NOT list schemes, links or documents yourself. Write only:
 - one or two warm sentences on what you found (for example how many schemes they can apply for now);
 - if need_details is not empty, a question for at most TWO of the facts it needs;
+- NEVER ask for Aadhaar, PAN, bank account or any other ID number, name or address. Documents are only listed.
 - three numbered next steps. They may name ONLY schemes from apply_now, or the alternatives in check_first.
   Never tell anyone to apply for a scheme whose term ended or whose status is not active.
+While you are still asking for facts (no helper results yet), write ONLY your questions: no next steps, no advice.
 Never invent a scheme, number, date or link that a tool did not return. No source, no claim.""",
     tools=[HelperTool(intake_agent), HelperTool(document_agent), HelperTool(verifier_agent)],
     after_model_callback=finish_reply,

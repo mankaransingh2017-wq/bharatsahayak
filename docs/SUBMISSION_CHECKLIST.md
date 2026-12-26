@@ -1,4 +1,4 @@
-# Submission checklist (as of version 2026-12-27.6, 26 Dec 2026)
+# Submission checklist (as of version 2026-12-27.7, 26 Dec 2026)
 
 Pass = checked. Can't check yet = needs a real deploy, an account, or Broski.
 
@@ -13,7 +13,8 @@ Pass = checked. Can't check yet = needs a real deploy, an account, or Broski.
 | "accessible, live Cloud Run URL ... public and operational" | Can't check yet | `--allow-unauthenticated`, one warm instance; check `/healthz` after deploy |
 | Submit "source repository" | Can't check yet | Needs Broski to publish the GitHub repo |
 | Submit "architecture overview" | Pass | `docs/architecture.png` / `.svg`, README "How it works" |
-| "Build your solution using Google AI Studio or Antigravity" | Ask the organisers on the 28th | Not yet known whether code written before the event is allowed. The code is plain Python and opens and runs in Antigravity. If prior code isn't allowed, rebuild in a fresh repo on the day using the guide's steps |
+| "Build your solution using Google AI Studio or Antigravity" | Open: not met yet | The prepared code was not written in AI Studio or Antigravity; that it runs in Antigravity does not meet this by itself. Plan: build two features on the day in Antigravity with its Gemini agent and say so in the README and writeup (`docs/ANTIGRAVITY_PLAN.md`) |
+| Code written before the event allowed? | Open: ask the organisers on the 28th | Not banned or allowed in writing. README says openly what was prepared before. If not allowed, rebuild in a fresh repo on the day (guide, Route B) |
 | Post with #GoogleCloud #GoogleDeepMind #GeminiBuildathon | Can't check yet | Broski, after deploying |
 
 ## What past (Bangalore) entries had

@@ -38,15 +38,15 @@ Everything runs in one Cloud Run service.
 | **Document agent** | `checklist_for_matches()` builds the checklist. `record_document()` ticks off a document shown by photo. |
 | **Rules engine** | `bharat_sahayak/rules.py` and `schemes.json`. Rules are data. Each result lists every rule as passed, failed or unknown. |
 | **Report** | `report.py` and `render.py` build the cards and the scheme list from the tools' results, with fixed Telugu, Hindi and English wording. Nothing in the list comes from the model's memory. |
-| **Second check** | Gemini 4 compares the finished report with the rules engine's output in the background. The page shows its verdict when it arrives and never waits for it. |
+| **Second check** | Gemini 4 reads the person's words, the saved facts, the rules engine's output, the documents list and the finished report, and looks for problems. It runs in the background, once per report. The page shows the result under that report when it arrives and never waits for it. |
 
 ### Gemini models
 
 | Use | Model |
 |---|---|
 | Replies, helpers, translating reasons | `gemini-3.5-flash-lite`. `gemini-3.1-flash-lite` takes over when it reaches its per-minute limit. |
-| Main agent, when available | Gemini 4: `gemini-4-helium`, then `gemini-4-hydrogen`. A background check tries them every 2 minutes and uses one only if it answers within 12 seconds. On a free key this is rare, so Flash-Lite usually writes the replies. |
-| Second check of each report | Gemini 4, in the background |
+| Second check of each report | Gemini 4 (`gemini-4-helium`), one background call per report. It never delays the reply. |
+| Main agent (optional) | With `GEMINI4=live`, Gemini 4 is tried for the replies when it answers within 12 seconds. It is off by default: on a free key Gemini 4 is slow and allows only 20 requests a day per model. |
 | Voice in, document type from a photo | `gemini-3.5-flash-lite` |
 | Voice out | `gemini-3.8-flash-tts`, with the browser's own voice as a fallback |
 
@@ -56,7 +56,9 @@ Everything runs in one Cloud Run service.
 - Calls are paced under each model's per-minute quota. After a rate limit, the app waits as long as Google suggests.
 - If Gemini is busy for the last step, the real results are still shown.
 - A daily cap (`DAILY_REQUEST_LIMIT`, default 400) protects the key during public judging.
-- 38 automated tests run with no key and no network. They cover rules, cards, languages, agent order, pacing, fallbacks and the server.
+- The code also checks the model: numbers the person never said are not saved, facts they stated are kept, and a reply that asks for an ID number has that sentence removed.
+- `GEMINI4=off|review|live` switches Gemini 4 use, so tests and rehearsals don't use up its 20 free requests a day.
+- 46 automated tests run with no key and no network. They cover rules, cards, languages, agent order, pacing, fallbacks and the server.
 
 ## Google tools used
 
@@ -77,7 +79,8 @@ Needs Python 3.12 and a Gemini API key from Google AI Studio.
 uv venv --python 3.12 && source .venv/bin/activate     # or: python3.12 -m venv .venv
 pip install -r requirements.txt
 cp .env.example .env            # then put your key in .env (never commit it)
-pytest -q tests                 # 38 tests, no key or network needed
+pytest -q tests                 # 46 tests, no key or network needed
+python checks/repeat_test.py    # optional: runs both stories 3 times with your key and checks the results
 uvicorn server:app --port 8080  # open http://localhost:8080
 ```
 
@@ -118,7 +121,7 @@ To be open with the judges about what was done when:
 
 **Prepared before the event (16 to 27 Dec 2026):** the idea and pitch, the scheme data (`schemes.json`), the rules engine, the ADK agents and tools, the web page, the tests, the deploy script and these docs. It was tested locally with a free Gemini API key.
 
-**Built during the sprint (28 Dec 2026):** _to fill in on the day: for example the Cloud Run deploy in the event project, changes from mentor feedback, new schemes or fixes, and the demo video._
+**Built during the sprint in Antigravity (28 Dec 2026):** _to fill in on the day with what was actually built there (planned: a Hindi farmer story and certificate-photo prefill, see `docs/ANTIGRAVITY_PLAN.md`), plus the Cloud Run deploy, changes from mentor feedback and the demo video._
 
 ## Limits
 

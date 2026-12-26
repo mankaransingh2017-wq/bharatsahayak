@@ -193,16 +193,16 @@ function renderCards(cards, ui){
 }
 
 // Gemini 4 double-checks each report in the background. Shown when it arrives; if it never does, nothing is shown.
-async function watchReview(id){
+async function watchReview(id, after){
   for(let i=0;i<64;i++){
     await new Promise(r=>setTimeout(r,5000));
     const j=await fetch('/api/review/'+encodeURIComponent(id)).then(r=>r.json()).catch(()=>null);
     if(!j || j.status==='failed' || j.status==='unknown') return;
     if(j.status!=='done') continue;
-    const box=el('div', j.agrees?'review':'review warn', j.agrees
-      ? `✓ Second check by ${j.model} (${j.seconds}s): agrees with the rules engine.`
+    const box=el('div', j.ok?'review':'review warn', j.ok
+      ? `✓ Second check by ${j.model} (${j.seconds}s): no problems found in this report.`
       : `⚠ Second check by ${j.model} (${j.seconds}s): ${j.issues.join(' ')}`);
-    log.appendChild(box); scrollEnd(); return;
+    after.after(box); return; // placed under its own report, even if newer messages came since
   }
 }
 
@@ -234,20 +234,20 @@ async function send(text, prefix){
     if(!done) throw new Error('no answer');
     if(thinking){ thinking.className='done'; thinking.textContent='✓ Main agent (Gemini): replied'; }
     prog.appendChild(el('div','total',`Answered in ${done.total_seconds}s`+(done.answered_by&&done.answered_by.length?` · ${done.answered_by.join(', ')}`:'')));
-    const b=el('button','speak','🔊 Listen'); const spoken=done.intro||done.reply; b.onclick=()=>speak(spoken);
+    const b=el('button','speak',(done.ui&&done.ui.listen)||'🔊 Listen'); const spoken=done.intro||done.reply; b.onclick=()=>speak(spoken);
     const wrap=el('div'); wrap.appendChild(b);
     if(done.intro && done.cards.length){
       // Gemini's own words first, then the cards; the same list as plain text is kept folded below
       add('bot', done.intro, wrap);
       log.appendChild(renderCards(done.cards, done.ui));
-      const det=el('details','fulltext'); det.appendChild(el('summary',null,'Show the full answer as text'));
+      const det=el('details','fulltext'); det.appendChild(el('summary',null,(done.ui&&done.ui.full)||'Show the full answer as text'));
       const t=el('div','msg bot'); t.innerHTML=render(done.reply); det.appendChild(t); log.appendChild(det);
     } else {
       add('bot', done.reply, wrap);
       if(done.cards.length) log.appendChild(renderCards(done.cards, done.ui));
     }
     scrollEnd();
-    if(done.review_id) watchReview(done.review_id);
+    if(done.review_id) watchReview(done.review_id, log.lastElementChild);
   }catch(e){ add('bot','Sorry, something went wrong: '+e.message+'. Please send your message again.'); }
   finally{ setBusy(false); }
 }

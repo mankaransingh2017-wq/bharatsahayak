@@ -12,7 +12,7 @@ from google.adk.sessions import InMemorySessionService
 from google.genai import errors, types
 
 from bharat_sahayak import agent, rules, tools
-from tests.test_rules import LAKSHMI
+from tests.test_rules import LAKSHMI, LAKSHMI_SAYS_EN
 
 ELIGIBLE = ["PMEGP", "MUDRA", "PMFME"]
 
@@ -84,7 +84,7 @@ def run_turn(monkeypatch, final, main_ok=True):
         runner = Runner(app_name="t", agent=agent.root_agent, session_service=sessions)
         session = await sessions.create_session(app_name="t", user_id="u")
         texts = []
-        msg = types.Content(role="user", parts=[types.Part(text="hi")])
+        msg = types.Content(role="user", parts=[types.Part(text=LAKSHMI_SAYS_EN)])
         async for ev in runner.run_async(user_id="u", session_id=session.id, new_message=msg):
             if ev.content and ev.content.parts and not ev.get_function_calls():
                 texts += [p.text for p in ev.content.parts if p.text]
@@ -221,7 +221,7 @@ def test_helpers_never_run_in_the_same_step_as_the_intake(monkeypatch):
         runner = Runner(app_name="t", agent=agent.root_agent, session_service=sessions)
         session = await sessions.create_session(app_name="t", user_id="u")
         out = []
-        msg = types.Content(role="user", parts=[types.Part(text="hi")])
+        msg = types.Content(role="user", parts=[types.Part(text=LAKSHMI_SAYS_EN)])
         async for ev in runner.run_async(user_id="u", session_id=session.id, new_message=msg):
             if ev.content and ev.content.parts and not ev.get_function_calls():
                 out += [p.text for p in ev.content.parts if p.text]
@@ -247,3 +247,29 @@ def test_pacing_uses_the_second_model_and_honours_retry_delay(monkeypatch):
     agent.Pace.after_error("b", errors.APIError(404, {"error": {"code": 404, "message": "not found"}}))
     assert agent.Pace.wait_for("b") > 3000
     agent.Pace.calls.clear(); agent.Pace.blocked_until.clear()
+
+
+def test_reply_never_asks_for_id_numbers_or_gives_steps_before_results():
+    t = agent.clean_reply("Thanks! Please share your Aadhaar number and PAN details. Which district do you live in?", True)
+    assert "Aadhaar" not in t and "district" in t
+    t = agent.clean_reply("దయచేసి మీ ఆధార్ నంబర్ చెప్పండి. మీ జిల్లా ఏది?", True)
+    assert "ఆధార్" not in t and "జిల్లా" in t
+    t = agent.clean_reply("Which state do you live in?\nNext steps:\n1. Visit the bank.\n2. Get a PAN card.", False)
+    assert t == "Which state do you live in?"
+    # Listing a document is fine
+    assert "Aadhaar card" in agent.clean_reply("Keep your Aadhaar card ready.", True)
+
+
+def test_daily_quota_429_stops_calls_until_the_reset():
+    agent.Pace.calls.clear(); agent.Pace.blocked_until.clear()
+    e = errors.APIError(429, {"error": {"code": 429, "message": "Quota exceeded for metric: "
+                                       "generate_requests_per_model_per_day, GenerateRequestsPerDayPerProjectPerModel-FreeTier"}})
+    agent.Pace.after_error("gemini-4-helium", e)
+    assert agent.Pace.wait_for("gemini-4-helium") > 60
+    agent.Pace.blocked_until.clear()
+
+
+def test_gemini4_is_off_unless_switched_on():
+    from bharat_sahayak import review
+    assert agent.GEMINI4 == "off" and not agent.PROBE_ENABLED   # default: tests and rehearsals use none of it
+    assert review.REVIEW_MODELS == [agent.ROOT_MODELS[0]]         # one model, one try per report

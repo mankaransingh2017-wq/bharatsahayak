@@ -64,11 +64,10 @@ In early tests the model left out groups, mixed up links and translated only par
 
 The replies are written by **Gemini 3.5 Flash-Lite**. A second Flash-Lite model shares the load when the first reaches its per-minute limit.
 
-We wanted Gemini 4 for the main agent, but on our free key it was often too slow for a live chat, taking 20 to 90 seconds. So a background check tries the Gemini 4 models every two minutes and uses one only when it answers within 12 seconds.
-
-Gemini 4 also has a job that doesn't keep anyone waiting. After each report, it compares the report with the rules engine's output in the background. The page then shows "Second check by gemini-4-helium: agrees", or lists the issues it found.
+We wanted Gemini 4 for the main agent, but on our free key it took 20 to 90 seconds per answer and allows only 20 requests a day per model, which is too slow and too few for a live chat. So Gemini 4 has a job that keeps nobody waiting: after each report, it makes one background call to check the report against the person's words, the saved facts, the rules engine's output and the documents list. The page shows "Second check by gemini-4-helium: no problems found in this report" under that report, or lists what it found.
 
 Other reliability work:
+- numbers the person never said are not saved, and facts they stated are kept, checked in code against their own words;
 - every call has a time limit;
 - a hung call is dropped and retried;
 - calls are paced under each model's quota, and the app waits as long as Google suggests after a rate limit;
@@ -78,6 +77,10 @@ Other reliability work:
 ### Voice, photos and privacy
 
 Gemini transcribes speech in all three languages, and Gemini text-to-speech reads the answer aloud. For a document photo, Gemini returns only the type of document, such as "PAN card". The photo stays in memory and is never stored. ID numbers and names are not read. The key lives in Secret Manager.
+
+## Prepared before, built during the sprint
+
+We prepared the scheme data, rules engine, agents, page and tests before the event, and tested them with a free key. During the sprint we built _[fill in: features built in Antigravity with its Gemini agent]_ and deployed to Cloud Run.
 
 ## What we learned
 

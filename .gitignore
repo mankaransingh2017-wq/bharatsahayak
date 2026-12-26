@@ -3,3 +3,8 @@
 __pycache__/
 *.pyc
 .adk/
+checks/key_check.py
+check_key.py
+checks/site_check.py
+checks/*.wav
+*.zip

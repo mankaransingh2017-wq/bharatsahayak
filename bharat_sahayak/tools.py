@@ -43,12 +43,17 @@ def collect_profile(facts: dict[str, Any], tool_context: ToolContext) -> dict:
         institution_in_vidyalaxmi_list. Money in rupees as numbers (4 lakh = 400000).
         Yes/no facts as true/false. Other keys that scheme rules use are listed below.
     """
+    said = tool_context.state.get("user_said") or []
     profile = dict(tool_context.state.get(PROFILE_KEY, {}))
-    profile.update({k: v for k, v in facts.items() if v is not None and v != ""})
-    profile = rules.infer_food_processing(profile, tool_context.state.get("user_said") or [])
+    new = {k: v for k, v in facts.items() if v is not None and v != ""}
+    keep, dropped = rules.check_against_words(new, profile, said)
+    profile.update(keep)
+    profile = rules.infer_food_processing(profile, said)
     tool_context.state[PROFILE_KEY] = profile
     missing = rules.missing_facts(profile)
     result = {"profile": profile, "still_missing": missing}
+    if dropped:
+        result["not_saved"] = {"facts": dropped, "why": "The user never said these numbers. Ask them instead of guessing."}
     if not missing:  # run the rules engine straight away: saves a model call per turn
         result["results"] = match_schemes(tool_context)["results"]
     _finish(tool_context)
@@ -228,18 +233,18 @@ async def verify_matched_schemes(tool_context: ToolContext) -> dict:
 def checklist_for_matches(tool_context: ToolContext) -> dict:
     """Builds the document checklist for every scheme the person is eligible for or may be eligible for,
     using the saved rules-engine results (no ids needed)."""
-    matches = tool_context.state.get("matches") or []
-    result = generate_checklist([m["id"] for m in matches if m["status"] in ("eligible", "needs_info")], tool_context)
-    tool_context.state["checklist"] = result
-    tool_context.state["report_pending"] = True
+    state = tool_context.state
+    result = build_checklist(checklist_ids(state.get("matches")), state.get(PROFILE_KEY, {}),
+                             state.get("documents_have", []))
+    state["report_pending"] = True
     _finish(tool_context)
     return result
 
 
-def generate_checklist(scheme_ids: list[str], tool_context: ToolContext) -> dict:
-    """Builds one combined document checklist for the given scheme ids and marks the documents
-    the user has already shown by photo as Have. Documents that don't apply to the person are left out."""
-    have = [d.lower() for d in tool_context.state.get("documents_have", [])]
+def build_checklist(scheme_ids: list[str], profile: dict, documents_have: list[str]) -> dict:
+    """The combined document checklist for these schemes, worked out in code: documents that don't apply to
+    the person are left out, duplicates are merged, and documents shown by photo are marked Have."""
+    have = [d.lower() for d in documents_have or []]
     items: dict[str, list[str]] = {}
     unknown = []
     for ref in scheme_ids:
@@ -248,7 +253,7 @@ def generate_checklist(scheme_ids: list[str], tool_context: ToolContext) -> dict
             unknown.append(ref)
             continue
         for doc in rules.SCHEMES[sid].get("documents", []):
-            if not rules.document_applies(doc, tool_context.state.get(PROFILE_KEY, {})):
+            if not rules.document_applies(doc, profile):
                 continue
             doc = rules.canonical_document(doc)
             if sid not in items.setdefault(doc, []):
@@ -258,6 +263,19 @@ def generate_checklist(scheme_ids: list[str], tool_context: ToolContext) -> dict
         status = "Have" if any(h in doc.lower() or doc.lower().startswith(h) for h in have) else "Missing"
         checklist.append({"document": doc, "needed_for": ids, "status": status})
     return {"checklist": checklist, "unknown_scheme_ids": unknown}
+
+
+def checklist_ids(matches: list[dict]) -> list[str]:
+    return [m["id"] for m in matches or [] if m["status"] in ("eligible", "needs_info")]
+
+
+def generate_checklist(scheme_ids: list[str], tool_context: ToolContext) -> dict:
+    """Builds one combined document checklist for the given scheme ids and marks the documents
+    the user has already shown by photo as Have. Documents that don't apply to the person are left out."""
+    state = tool_context.state
+    result = build_checklist(scheme_ids, state.get(PROFILE_KEY, {}), state.get("documents_have", []))
+    state["report_pending"] = True
+    return result
 
 
 def record_document(document_type: str, tool_context: ToolContext) -> dict:

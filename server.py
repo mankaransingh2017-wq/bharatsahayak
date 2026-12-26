@@ -90,7 +90,8 @@ async def run_turn(body: ChatIn):
     if not session:
         session = await sessions.create_session(app_name=APP_NAME, user_id="web", session_id=sid)
     before = json.dumps(session.state.get("matches"), sort_keys=True)
-    cards_before = json.dumps(report.build_cards(session.state), sort_keys=True)
+    cards_before = json.dumps(report.build_cards(session.state) if render.verified(session.state) else [],
+                              sort_keys=True)
     msg = types.Content(role="user", parts=[types.Part(text=body.text)])
     reply, agents_used, started, timings, models, built = "", [], {}, [], [], False
     yield {"type": "start", "session_id": sid}
@@ -116,7 +117,8 @@ async def run_turn(body: ChatIn):
     session = await sessions.get_session(app_name=APP_NAME, user_id="web", session_id=sid)
     matches = session.state.get("matches")
     changed = json.dumps(matches, sort_keys=True) != before
-    cards = report.build_cards(session.state)
+    # Cards only once the Verifier has checked the schemes; before that they would be unchecked guesses.
+    cards = report.build_cards(session.state) if render.verified(session.state) else []
     if not reply.strip():
         reply = ("Here is what I checked for you. Each scheme is shown in a card below with its official link."
                  if cards else "Sorry, I could not finish my answer. Please send your message again.")

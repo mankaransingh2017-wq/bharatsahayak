@@ -1,0 +1,2758 @@
+{
+ "_note": "Rules are data. 10 entries (rules_reviewed true) were checked against official or myScheme pages in Dec 2026; the rest are draft summaries from research on 2026-12-17 and must be confirmed against official guidelines.",
+ "allowed_source_domains": [
+  ".gov.in",
+  ".nic.in",
+  "cgtmse.in",
+  "indiapost.gov.in",
+  "jansuraksha.gov.in",
+  "maandhan.in",
+  "mahait.org",
+  "mudra.org.in",
+  "pfrda.org.in",
+  "pmvidyalaxmi.co.in",
+  "standupmitra.in",
+  "udyamimitra.in"
+ ],
+ "schemes": [
+  {
+   "id": "PMEGP",
+   "name": "Prime Minister's Employment Generation Programme",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "business"
+   ],
+   "benefit_type": "subsidy",
+   "benefit_summary": "Margin-money subsidy on a bank loan for a new micro unit. Women and other special categories pay only 5% own share.",
+   "rules": [
+    {
+     "field": "is_new_unit",
+     "op": "eq",
+     "value": true,
+     "fail": "Only for new units, not existing businesses.",
+     "label": "New unit, not an existing business"
+    },
+    {
+     "field": "project_cost_inr",
+     "op": "lte",
+     "value": 5000000,
+     "when": [
+      {
+       "field": "sector",
+       "op": "in",
+       "value": [
+        "manufacturing",
+        "food_processing"
+       ]
+      }
+     ],
+     "fail": "Manufacturing project cost is above Rs 50 lakh.",
+     "label": "Manufacturing project cost up to ₹50 lakh"
+    },
+    {
+     "field": "project_cost_inr",
+     "op": "lte",
+     "value": 2000000,
+     "when": [
+      {
+       "field": "sector",
+       "op": "in",
+       "value": [
+        "service",
+        "trading"
+       ]
+      }
+     ],
+     "fail": "Service project cost is above Rs 20 lakh.",
+     "label": "Service or trading project cost up to ₹20 lakh"
+    },
+    {
+     "field": "own_contribution_pct",
+     "op": "gte",
+     "value": 5,
+     "when": [
+      {
+       "field": "is_special_category",
+       "op": "eq",
+       "value": true
+      }
+     ],
+     "fail": "Own contribution is below 5% of project cost.",
+     "label": "Own share at least 5% (women and special categories)"
+    },
+    {
+     "field": "own_contribution_pct",
+     "op": "gte",
+     "value": 10,
+     "when": [
+      {
+       "field": "is_special_category",
+       "op": "eq",
+       "value": false
+      }
+     ],
+     "fail": "Own contribution is below 10% of project cost.",
+     "label": "Own share at least 10% (general category)"
+    }
+   ],
+   "subsidy": {
+    "base": "project_cost_inr",
+    "rates": [
+     {
+      "when": [
+       {
+        "field": "is_special_category",
+        "op": "eq",
+        "value": true
+       },
+       {
+        "field": "area",
+        "op": "eq",
+        "value": "rural"
+       }
+      ],
+      "pct": 35
+     },
+     {
+      "when": [
+       {
+        "field": "is_special_category",
+        "op": "eq",
+        "value": true
+       },
+       {
+        "field": "area",
+        "op": "eq",
+        "value": "urban"
+       }
+      ],
+      "pct": 25
+     },
+     {
+      "when": [
+       {
+        "field": "is_special_category",
+        "op": "eq",
+        "value": false
+       },
+       {
+        "field": "area",
+        "op": "eq",
+        "value": "rural"
+       }
+      ],
+      "pct": 25
+     },
+     {
+      "when": [
+       {
+        "field": "is_special_category",
+        "op": "eq",
+        "value": false
+       },
+       {
+        "field": "area",
+        "op": "eq",
+        "value": "urban"
+       }
+      ],
+      "pct": 15
+     }
+    ]
+   },
+   "documents": [
+    "Aadhaar card",
+    "PAN card",
+    "Project report",
+    "Caste certificate (if SC/ST/OBC)",
+    "Education certificate (if project above Rs 10 lakh)",
+    "Bank passbook",
+    "Passport-size photo"
+   ],
+   "apply_url": "https://www.kviconline.gov.in/pmegpeportal/pmegphome/index.jsp",
+   "source_url": "https://www.kviconline.gov.in/pmegpeportal/pmegphome/index.jsp",
+   "source_keywords": [
+    "PMEGP"
+   ],
+   "end_date": null,
+   "last_checked": "2026-12-21",
+   "status": "active",
+   "status_note": "Operating in FY 2026-27 per PIB, 28 Oct 2026.",
+   "status_sources": [
+    "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2329819"
+   ],
+   "rules_reviewed": true,
+   "alt_source_urls": [
+    "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2329819",
+    "https://www.myscheme.gov.in/schemes/pmegp"
+   ],
+   "aliases": [
+    "PM EGP"
+   ],
+   "source_labels": {
+    "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2329819": "PIB release, 28 Oct 2026",
+    "https://www.myscheme.gov.in/schemes/pmegp": "myScheme page"
+   },
+   "apply_help": {
+    "en": "the District Industries Centre (DIC) or the KVIC / KVIB office in your district",
+    "te": "మీ జిల్లా పరిశ్రమల కేంద్రం (DIC) లేదా జిల్లాలోని KVIC / KVIB కార్యాలయం",
+    "hi": "आपके ज़िले का ज़िला उद्योग केंद्र (DIC) या KVIC / KVIB कार्यालय"
+   }
+  },
+  {
+   "id": "MUDRA",
+   "name": "Pradhan Mantri MUDRA Yojana",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "business"
+   ],
+   "benefit_type": "loan",
+   "benefit_summary": "Collateral-free bank loan, not a grant. Shishu up to Rs 50,000; Kishore Rs 50,000 to 5 lakh; Tarun Rs 5 to 10 lakh; Tarun Plus Rs 10 to 20 lakh.",
+   "rules": [
+    {
+     "field": "loan_needed_inr",
+     "op": "lte",
+     "value": 2000000,
+     "fail": "Loan needed is above the Rs 20 lakh MUDRA limit.",
+     "label": "Loan needed up to ₹20 lakh"
+    }
+   ],
+   "documents": [
+    "Aadhaar card",
+    "PAN card",
+    "Business plan or machinery quotation",
+    "Bank statement (6 months)",
+    "Business address proof",
+    "Passport-size photo"
+   ],
+   "apply_url": "https://www.udyamimitra.in/",
+   "source_url": "https://www.mudra.org.in/",
+   "source_keywords": [
+    "MUDRA",
+    "Shishu",
+    "Kishore"
+   ],
+   "end_date": null,
+   "last_checked": "2026-12-21",
+   "status": "active",
+   "status_note": "Credit guarantee fund for micro units extended to 2031.",
+   "status_sources": [],
+   "rules_reviewed": true,
+   "alt_source_urls": [
+    "https://www.myscheme.gov.in/schemes/pmmy",
+    "https://financialservices.gov.in/index.php/pradhan-mantri-mudra-yojana-pmmy"
+   ],
+   "aliases": [
+    "PMMY",
+    "Mudra loan",
+    "Mudra Yojana"
+   ],
+   "source_labels": {
+    "https://www.myscheme.gov.in/schemes/pmmy": "myScheme page",
+    "https://financialservices.gov.in/index.php/pradhan-mantri-mudra-yojana-pmmy": "Finance Ministry page"
+   }
+  },
+  {
+   "id": "STANDUP",
+   "name": "Stand-Up India",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "business"
+   ],
+   "benefit_type": "loan",
+   "benefit_summary": "Bank loans above ₹10 lakh and up to ₹1 crore (up to 85% of project cost) for a new (greenfield) enterprise by a woman, SC or ST entrepreneur, in manufacturing, services, trading or agri-allied activities.",
+   "rules": [
+    {
+     "field": "age",
+     "op": "gte",
+     "value": 18,
+     "fail": "Not met: 18 or older.",
+     "label": "18 or older (bank requirement)"
+    },
+    {
+     "field": "is_woman_or_sc_st",
+     "op": "eq",
+     "value": true,
+     "fail": "Not met: Woman, SC or ST entrepreneur.",
+     "label": "Woman, SC or ST entrepreneur"
+    },
+    {
+     "field": "is_new_unit",
+     "op": "eq",
+     "value": true,
+     "fail": "Not met: Greenfield (first-time) enterprise.",
+     "label": "Greenfield (first-time) enterprise"
+    },
+    {
+     "field": "loan_needed_inr",
+     "op": "between",
+     "value": [
+      1000000,
+      10000000
+     ],
+     "fail": "Not met: Loan ₹10 lakh–₹1 crore.",
+     "label": "Loan ₹10 lakh–₹1 crore"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Caste certificate (if SC/ST)",
+    "Project report",
+    "Bank passbook"
+   ],
+   "apply_url": "https://www.standupmitra.in/",
+   "source_url": "https://www.pmindia.gov.in/en/newsupdates/cabinet-approves-continuation-of-stand-up-india-scheme/",
+   "source_keywords": [
+    "Stand-Up India"
+   ],
+   "end_date": "2031-03-31",
+   "last_checked": "2026-12-25",
+   "status": "active",
+   "status_note": "Cabinet extended the scheme to 31 March 2031 (Nov 2026).",
+   "status_sources": [
+    "https://www.pmindia.gov.in/en/newsupdates/cabinet-approves-continuation-of-stand-up-india-scheme/"
+   ],
+   "rules_reviewed": true,
+   "aliases": [
+    "Stand Up India",
+    "Standup India"
+   ]
+  },
+  {
+   "id": "PMFME",
+   "name": "PM Formalisation of Micro Food Processing Enterprises",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "business"
+   ],
+   "benefit_type": "subsidy",
+   "benefit_summary": "35% credit-linked capital subsidy, up to Rs 10 lakh, for micro food processing units.",
+   "rules": [
+    {
+     "field": "sector",
+     "op": "eq",
+     "value": "food_processing",
+     "fail": "Only for food processing units.",
+     "label": "Food processing unit"
+    },
+    {
+     "field": "own_contribution_pct",
+     "op": "gte",
+     "value": 10,
+     "fail": "Own contribution is below 10% of project cost.",
+     "label": "Own share at least 10%"
+    }
+   ],
+   "subsidy": {
+    "base": "project_cost_inr",
+    "rates": [
+     {
+      "pct": 35
+     }
+    ],
+    "cap_inr": 1000000
+   },
+   "documents": [
+    "Aadhaar card",
+    "PAN card",
+    "Detailed project report",
+    "Bank passbook",
+    "Machinery quotation",
+    "FSSAI registration or application",
+    "Udyam registration"
+   ],
+   "apply_url": "https://pmfme.mofpi.gov.in/",
+   "source_url": "https://pmfme.mofpi.gov.in/",
+   "source_keywords": [
+    "PMFME",
+    "Micro Food Processing"
+   ],
+   "end_date": "2026-09-30",
+   "last_checked": "2026-12-21",
+   "status": "verify",
+   "status_note": "The extended term ended on 30 September 2026. A continuation for 2026-31 was proposed but not notified as of November 2026.",
+   "status_sources": [
+    "https://www.business-standard.com/industry/news/pmfme-scheme-likely-to-get-extension-after-hitting-200-000-unit-target-126082400461_1.html"
+   ],
+   "rules_reviewed": true,
+   "admin_note": "Show as Verify until a continuation is notified.",
+   "aliases": [
+    "PM FME",
+    "PM-FME"
+   ]
+  },
+  {
+   "id": "SVANIDHI",
+   "name": "PM SVANidhi (street vendors)",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "business"
+   ],
+   "benefit_type": "loan",
+   "benefit_summary": "Collateral-free working-capital loans in tranches (₹15,000, then ₹25,000, then ₹50,000), cashback of up to ₹1,600 on digital payments, and a UPI-linked RuPay credit card after the second loan is repaid.",
+   "rules": [
+    {
+     "field": "occupation",
+     "op": "eq",
+     "value": "street_vendor",
+     "fail": "Not met: Urban street vendor with vending certificate or recommendation letter.",
+     "label": "Urban street vendor with vending certificate or recommendation letter"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Vending certificate / Letter of Recommendation",
+    "Bank passbook"
+   ],
+   "apply_url": "https://pmsvanidhi.mohua.gov.in/",
+   "source_url": "https://pmsvanidhi.mohua.gov.in/",
+   "source_keywords": [],
+   "end_date": "2030-03-31",
+   "last_checked": "2026-12-25",
+   "status": "active",
+   "status_note": "Restructured and extended to 31 March 2030; loan tranches raised to ₹15,000 and ₹25,000, third stays ₹50,000.",
+   "status_sources": [
+    "https://www.pmindia.gov.in/en/news_updates/cabinet-approves-restructuring-extension-of-lending-period-beyond-31-12-2024-of-pm-street-vendors-atmanirbhar-nidhi-pm-svanidhi-scheme/"
+   ],
+   "rules_reviewed": false,
+   "aliases": [
+    "PMSVANidhi",
+    "SVANidhi",
+    "PM SVANidhi"
+   ]
+  },
+  {
+   "id": "VISHWAKARMA",
+   "name": "PM Vishwakarma",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "business"
+   ],
+   "benefit_type": "loan+grant",
+   "benefit_summary": "For artisans in 18 family-based traditional trades (one member per family): ₹15,000 toolkit grant, skill training, and collateral-free loans of ₹1 lakh then ₹2 lakh at 5% interest.",
+   "rules": [
+    {
+     "field": "age",
+     "op": "gte",
+     "value": 18,
+     "fail": "Not met: 18 or older.",
+     "label": "18 or older"
+    },
+    {
+     "field": "trade_in_vishwakarma_trades",
+     "op": "eq",
+     "value": true,
+     "fail": "Not met: Works in one of the 18 listed trades.",
+     "label": "Works in one of the 18 listed trades"
+    },
+    {
+     "field": "is_govt_employee_in_family",
+     "op": "eq",
+     "value": false,
+     "fail": "Not met: No family member in government service.",
+     "label": "No government employee in the family"
+    },
+    {
+     "field": "had_govt_selfemployment_loan_5y",
+     "op": "eq",
+     "value": false,
+     "fail": "Not met: no PMEGP, PM SVANidhi or Mudra loan in the past 5 years.",
+     "label": "No PMEGP, PM SVANidhi or Mudra loan in the past 5 years"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Bank passbook",
+    "Ration card"
+   ],
+   "apply_url": "https://pmvishwakarma.gov.in/",
+   "source_url": "https://www.myscheme.gov.in/schemes/pmv",
+   "source_keywords": [
+    "Vishwakarma"
+   ],
+   "end_date": "2028-03-31",
+   "last_checked": "2026-12-25",
+   "status": "active",
+   "status_note": "Scheme period FY 2023-24 to 2027-28.",
+   "status_sources": [],
+   "rules_reviewed": true,
+   "aliases": [
+    "PM Vishwakarma Yojana",
+    "Vishwakarma"
+   ]
+  },
+  {
+   "id": "CGTMSE",
+   "name": "CGTMSE credit guarantee",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "business"
+   ],
+   "benefit_type": "guarantee",
+   "benefit_summary": "Collateral-free bank credit for micro and small enterprises, backed by a government credit guarantee of up to ₹10 crore per borrower.",
+   "rules": [
+    {
+     "field": "enterprise_size",
+     "op": "in",
+     "value": [
+      "micro",
+      "small"
+     ],
+     "fail": "Not met: Micro or small enterprise.",
+     "label": "Micro or small enterprise"
+    }
+   ],
+   "documents": [
+    "Udyam registration",
+    "Project report",
+    "Bank passbook"
+   ],
+   "apply_url": "https://www.cgtmse.in/",
+   "source_url": "https://www.cgtmse.in/",
+   "source_keywords": [
+    "CGTMSE"
+   ],
+   "end_date": null,
+   "last_checked": "2026-12-25",
+   "status": "active",
+   "status_note": "",
+   "status_sources": [],
+   "rules_reviewed": true,
+   "aliases": [
+    "CGS",
+    "credit guarantee"
+   ]
+  },
+  {
+   "id": "PMKISAN",
+   "name": "PM-KISAN",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "farmer"
+   ],
+   "benefit_type": "cash",
+   "benefit_summary": "₹6,000 a year in three instalments to landholding farmer families.",
+   "rules": [
+    {
+     "field": "owns_cultivable_land",
+     "op": "eq",
+     "value": true,
+     "fail": "Not met: Family owns cultivable land.",
+     "label": "Family owns cultivable land"
+    },
+    {
+     "field": "is_income_tax_payer",
+     "op": "eq",
+     "value": false,
+     "fail": "Not met: Not an income-tax payer.",
+     "label": "Not an income-tax payer"
+    },
+    {
+     "field": "is_govt_employee_or_pensioner",
+     "op": "eq",
+     "value": false,
+     "fail": "Not met: Not a serving/retired government employee (pension ≥₹10,000/month).",
+     "label": "Not a serving/retired government employee (pension ≥₹10,000/month)"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Land records",
+    "Bank passbook"
+   ],
+   "apply_url": "https://pmkisan.gov.in/",
+   "source_url": "https://pmkisan.gov.in/",
+   "source_keywords": [],
+   "end_date": "2031-03-31",
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "Continued for 2026-27 to 2030-31 (Cabinet, Jul 2026).",
+   "status_sources": [
+    "https://www.devdiscourse.com/article/headlines/3957832-cabinet-approves-continuation-of-pm-kisan-scheme-from-2026-27-to-2030-31-with-financial-outlay-of-rs-315-lakh-cr"
+   ],
+   "rules_reviewed": false,
+   "aliases": [
+    "PM Kisan",
+    "PM Kisan Samman Nidhi"
+   ]
+  },
+  {
+   "id": "PMFBY",
+   "name": "PM Fasal Bima Yojana (crop insurance)",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "farmer"
+   ],
+   "benefit_type": "insurance",
+   "benefit_summary": "Crop insurance for notified crops; farmer premium 2% (kharif), 1.5% (rabi), 5% (commercial/horticulture).",
+   "rules": [
+    {
+     "field": "is_farmer",
+     "op": "eq",
+     "value": true,
+     "fail": "Not met: Farmer (owner or tenant) growing a notified crop in a notified area.",
+     "label": "Farmer (owner or tenant) growing a notified crop in a notified area"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Land records / sowing certificate",
+    "Bank passbook"
+   ],
+   "apply_url": "https://pmfby.gov.in/",
+   "source_url": "https://pmfby.gov.in/",
+   "source_keywords": [],
+   "end_date": "2026-03-31",
+   "last_checked": "2026-12-17",
+   "status": "verify",
+   "status_note": "Last Cabinet approval found runs to 2025-26; confirm continuation for the current season.",
+   "status_sources": [
+    "https://vajiramandravi.com/current-affairs/pmfby-and-rwbcis-extended-until-2025-26-with-69515-crore-boost/"
+   ],
+   "rules_reviewed": false,
+   "aliases": [
+    "Fasal Bima",
+    "crop insurance"
+   ]
+  },
+  {
+   "id": "KCC",
+   "name": "Kisan Credit Card (with interest subvention)",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "farmer"
+   ],
+   "benefit_type": "loan",
+   "benefit_summary": "Short-term crop and allied-activity credit through banks at subsidised interest, lower with prompt repayment.",
+   "rules": [
+    {
+     "field": "is_farmer",
+     "op": "eq",
+     "value": true,
+     "fail": "Not met: Farmer, tenant, sharecropper, or in animal husbandry/fisheries.",
+     "label": "Farmer, tenant, sharecropper, or in animal husbandry/fisheries"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Land records",
+    "Passport photo"
+   ],
+   "apply_url": "https://www.myscheme.gov.in/schemes/kcc",
+   "source_url": "https://www.myscheme.gov.in/schemes/kcc",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "Apply at any bank branch.",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "Kisan Credit Card"
+   ]
+  },
+  {
+   "id": "PMKUSUM",
+   "name": "PM-KUSUM (solar pumps)",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "farmer"
+   ],
+   "benefit_type": "subsidy",
+   "benefit_summary": "Subsidy for standalone solar pumps and solarising grid-connected pumps.",
+   "rules": [
+    {
+     "field": "is_farmer",
+     "op": "eq",
+     "value": true,
+     "fail": "Not met: Farmer with an irrigation need.",
+     "label": "Farmer with an irrigation need"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Land records",
+    "Bank passbook"
+   ],
+   "apply_url": "https://pmkusum.mnre.gov.in/",
+   "source_url": "https://pmkusum.mnre.gov.in/",
+   "source_keywords": [],
+   "end_date": "2026-03-31",
+   "last_checked": "2026-12-17",
+   "status": "verify",
+   "status_note": "Last extension found ran to March 2026; confirm current status.",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "KUSUM",
+    "PM KUSUM"
+   ]
+  },
+  {
+   "id": "PMKMY",
+   "name": "PM Kisan Maandhan (farmer pension)",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "farmer"
+   ],
+   "benefit_type": "pension",
+   "benefit_summary": "Contributory pension of ₹3,000 a month from age 60 for small and marginal farmers.",
+   "rules": [
+    {
+     "field": "age",
+     "op": "between",
+     "value": [
+      18,
+      40
+     ],
+     "fail": "Not met: Age 18–40 at entry.",
+     "label": "Age 18–40 at entry"
+    },
+    {
+     "field": "land_hectares",
+     "op": "lte",
+     "value": 2,
+     "fail": "Not met: Up to 2 hectares of cultivable land.",
+     "label": "Up to 2 hectares of cultivable land"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Bank passbook"
+   ],
+   "apply_url": "https://maandhan.in/",
+   "source_url": "https://maandhan.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "Kisan Maandhan",
+    "PM-KMY"
+   ]
+  },
+  {
+   "id": "SHC",
+   "name": "Soil Health Card",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "farmer"
+   ],
+   "benefit_type": "service",
+   "benefit_summary": "Free soil testing with crop-wise fertiliser advice.",
+   "rules": [
+    {
+     "field": "is_farmer",
+     "op": "eq",
+     "value": true,
+     "fail": "Not met: Farmer.",
+     "label": "Farmer"
+    }
+   ],
+   "documents": [
+    "Aadhaar"
+   ],
+   "apply_url": "https://soilhealth.dac.gov.in/",
+   "source_url": "https://soilhealth.dac.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "Soil Health Card"
+   ]
+  },
+  {
+   "id": "CSSS",
+   "name": "Central Sector Scheme of Scholarship for College and University Students",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "student"
+   ],
+   "benefit_type": "scholarship",
+   "benefit_summary": "Rs 12,000 a year for the first three years of a degree, Rs 20,000 later; for top 20% in Class 12 with family income up to Rs 4.5 lakh.",
+   "rules": [
+    {
+     "field": "class12_percentile",
+     "op": "gte",
+     "value": 80,
+     "fail": "Class 12 result is below the 80th percentile.",
+     "label": "Class 12 result above the 80th percentile"
+    },
+    {
+     "field": "annual_family_income_inr",
+     "op": "lte",
+     "value": 450000,
+     "fail": "Family income is above Rs 4.5 lakh.",
+     "label": "Family income up to ₹4.5 lakh"
+    },
+    {
+     "field": "course_level",
+     "op": "in",
+     "value": [
+      "ug",
+      "pg",
+      "integrated"
+     ],
+     "fail": "Only for regular degree courses.",
+     "label": "Regular degree course (UG/PG)"
+    }
+   ],
+   "documents": [
+    "Aadhaar card",
+    "Class 12 marksheet",
+    "Family income certificate",
+    "College admission proof",
+    "Bank passbook"
+   ],
+   "apply_url": "https://scholarships.gov.in/",
+   "source_url": "https://scholarships.gov.in/",
+   "source_keywords": [
+    "Scholarship"
+   ],
+   "end_date": null,
+   "last_checked": "2026-12-21",
+   "status": "active",
+   "status_note": "",
+   "status_sources": [],
+   "rules_reviewed": true,
+   "aliases": [
+    "CSS scholarship",
+    "Central Sector Scholarship"
+   ]
+  },
+  {
+   "id": "YASASVI",
+   "name": "PM YASASVI (OBC, EBC, DNT students)",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "student"
+   ],
+   "benefit_type": "scholarship",
+   "benefit_summary": "Pre-matric, post-matric and top-class school scholarships for OBC, EBC and DNT students.",
+   "rules": [
+    {
+     "field": "category",
+     "op": "in",
+     "value": [
+      "obc",
+      "ebc",
+      "dnt"
+     ],
+     "fail": "Not met: OBC, EBC or DNT.",
+     "label": "OBC, EBC or DNT"
+    },
+    {
+     "field": "annual_family_income_inr",
+     "op": "lte",
+     "value": 250000,
+     "fail": "Not met: Family income up to ₹2.5 lakh.",
+     "label": "Family income up to ₹2.5 lakh"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Caste certificate",
+    "Income certificate",
+    "Bank passbook"
+   ],
+   "apply_url": "https://scholarships.gov.in/",
+   "source_url": "https://scholarships.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "PM YASASVI"
+   ]
+  },
+  {
+   "id": "PM_VIDYALAXMI",
+   "name": "PM Vidyalaxmi education loan",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "student"
+   ],
+   "benefit_type": "loan",
+   "benefit_summary": "Collateral-free education loan at listed quality institutions; 75% credit guarantee up to Rs 7.5 lakh; 3% interest subvention on loans up to Rs 10 lakh if family income is up to Rs 8 lakh.",
+   "rules": [
+    {
+     "field": "institution_in_vidyalaxmi_list",
+     "op": "eq",
+     "value": true,
+     "fail": "Institution is not on the PM Vidyalaxmi list.",
+     "label": "College is on the PM Vidyalaxmi list"
+    }
+   ],
+   "documents": [
+    "Aadhaar card",
+    "Admission letter",
+    "Fee structure from the institution",
+    "Family income certificate (for interest subvention)",
+    "Class 10 and 12 marksheets"
+   ],
+   "apply_url": "https://pmvidyalaxmi.co.in/",
+   "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2071134",
+   "source_keywords": [
+    "Vidyalaxmi"
+   ],
+   "end_date": null,
+   "last_checked": "2026-12-21",
+   "status": "active",
+   "status_note": "",
+   "status_sources": [],
+   "rules_reviewed": true,
+   "alt_source_urls": [
+    "https://www.pmindia.gov.in/en/news_updates/cabinet-approves-pm-vidyalaxmi-scheme-to-provide-financial-support-to-meritorious-students-so-that-financial-constraints-do-not-prevent-any-youth-of-india-from-pursuing-quality-higher-education/",
+    "https://www.myscheme.gov.in/schemes/pmvs"
+   ],
+   "aliases": [
+    "Vidyalaxmi",
+    "PM Vidyalaxmi",
+    "Vidya Lakshmi",
+    "PMVS"
+   ],
+   "source_labels": {
+    "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2071134": "PIB Cabinet release, 6 Nov 2024",
+    "https://www.pmindia.gov.in/en/news_updates/cabinet-approves-pm-vidyalaxmi-scheme-to-provide-financial-support-to-meritorious-students-so-that-financial-constraints-do-not-prevent-any-youth-of-india-from-pursuing-quality-higher-education/": "PM India release, 6 Nov 2024",
+    "https://www.myscheme.gov.in/schemes/pmvs": "myScheme page"
+   }
+  },
+  {
+   "id": "PMS_SC",
+   "name": "Post-Matric Scholarship for SC students",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "student"
+   ],
+   "benefit_type": "scholarship",
+   "benefit_summary": "Fees and maintenance allowance for SC students after Class 10, paid through state portals.",
+   "rules": [
+    {
+     "field": "category",
+     "op": "eq",
+     "value": "sc",
+     "fail": "Not met: Scheduled Caste.",
+     "label": "Scheduled Caste"
+    },
+    {
+     "field": "annual_family_income_inr",
+     "op": "lte",
+     "value": 250000,
+     "fail": "Not met: Family income up to ₹2.5 lakh.",
+     "label": "Family income up to ₹2.5 lakh"
+    },
+    {
+     "field": "course_level",
+     "op": "in",
+     "value": [
+      "11-12",
+      "diploma",
+      "ug",
+      "pg"
+     ],
+     "fail": "Not met: Post-matric course.",
+     "label": "Post-matric course"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Caste certificate",
+    "Income certificate",
+    "Previous marksheet",
+    "Bank passbook"
+   ],
+   "apply_url": "https://scholarships.gov.in/",
+   "source_url": "https://scholarships.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "Applied via TG ePASS, AP JnanaBhumi or MahaDBT in the three pilot states.",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "Post Matric Scholarship SC",
+    "PMS-SC"
+   ]
+  },
+  {
+   "id": "NMMS",
+   "name": "National Means-cum-Merit Scholarship",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "student"
+   ],
+   "benefit_type": "scholarship",
+   "benefit_summary": "₹12,000 a year (₹1,000 a month) from Class 9 to 12 for students in government, aided or local-body schools who clear the state NMMS exam.",
+   "rules": [
+    {
+     "field": "class",
+     "op": "between",
+     "value": [
+      9,
+      12
+     ],
+     "fail": "Not met: Class 9–12 in a government/aided school.",
+     "label": "Class 9–12 in a government, aided or local-body school (not KV, JNV or private)"
+    },
+    {
+     "field": "annual_family_income_inr",
+     "op": "lte",
+     "value": 350000,
+     "fail": "Not met: Family income up to ₹3.5 lakh.",
+     "label": "Family income up to ₹3.5 lakh"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Income certificate",
+    "NMMS result",
+    "Bank passbook"
+   ],
+   "apply_url": "https://scholarships.gov.in/",
+   "source_url": "https://www.myscheme.gov.in/schemes/nmmss",
+   "source_keywords": [
+    "Means"
+   ],
+   "end_date": null,
+   "last_checked": "2026-12-25",
+   "status": "active",
+   "status_note": "",
+   "status_sources": [],
+   "rules_reviewed": true,
+   "aliases": [
+    "NMMSS"
+   ]
+  },
+  {
+   "id": "PMIS",
+   "name": "PM Internship Scheme",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "student"
+   ],
+   "benefit_type": "stipend",
+   "benefit_summary": "Internships in top companies with a monthly stipend (raised to ₹9,000 in 2026) and a one-time grant.",
+   "rules": [
+    {
+     "field": "age",
+     "op": "between",
+     "value": [
+      21,
+      24
+     ],
+     "fail": "Not met: Age 21–24.",
+     "label": "Age 21–24"
+    },
+    {
+     "field": "is_full_time_employed",
+     "op": "eq",
+     "value": false,
+     "fail": "Not met: Not in full-time employment or education.",
+     "label": "Not in full-time employment or education"
+    },
+    {
+     "field": "annual_family_income_inr",
+     "op": "lt",
+     "value": 800000,
+     "fail": "Not met: Family income below ₹8 lakh.",
+     "label": "Family income below ₹8 lakh"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Education certificates"
+   ],
+   "apply_url": "https://pminternship.mca.gov.in/",
+   "source_url": "https://pminternship.mca.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-25",
+   "status": "verify",
+   "status_note": "Still in pilot rounds; full rollout planned for 2027. Eligibility was widened in April 2026, so the age and education rules here may be out of date.",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "PM Internship"
+   ]
+  },
+  {
+   "id": "PMMVY",
+   "name": "PM Matru Vandana Yojana",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "women_welfare"
+   ],
+   "benefit_type": "cash",
+   "benefit_summary": "₹5,000 for the first child and ₹6,000 for a second child if she is a girl, paid to the mother.",
+   "rules": [
+    {
+     "field": "gender",
+     "op": "eq",
+     "value": "female",
+     "fail": "Not met: Pregnant or lactating woman.",
+     "label": "Pregnant or lactating woman"
+    },
+    {
+     "field": "age",
+     "op": "gte",
+     "value": 19,
+     "fail": "Not met: 19 or older.",
+     "label": "19 or older"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "MCP card",
+    "Bank passbook"
+   ],
+   "apply_url": "https://pmmvy.wcd.gov.in/",
+   "source_url": "https://pmmvy.wcd.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "Matru Vandana"
+   ]
+  },
+  {
+   "id": "SSY",
+   "name": "Sukanya Samriddhi Yojana",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "women_welfare"
+   ],
+   "benefit_type": "savings",
+   "benefit_summary": "High-interest, tax-free savings account for a girl child; ₹250 to ₹1.5 lakh deposit a year.",
+   "rules": [
+    {
+     "field": "child_gender",
+     "op": "eq",
+     "value": "female",
+     "fail": "Not met: Account for a girl child.",
+     "label": "Account for a girl child"
+    },
+    {
+     "field": "child_age",
+     "op": "lt",
+     "value": 10,
+     "fail": "Not met: Girl under 10 years.",
+     "label": "Girl under 10 years"
+    }
+   ],
+   "documents": [
+    "Girl's birth certificate",
+    "Parent's Aadhaar"
+   ],
+   "apply_url": "https://www.indiapost.gov.in/",
+   "source_url": "https://www.indiapost.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "Open at a post office or bank.",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "Sukanya Samriddhi"
+   ]
+  },
+  {
+   "id": "PMUY",
+   "name": "PM Ujjwala Yojana (LPG)",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "women_welfare"
+   ],
+   "benefit_type": "in_kind",
+   "benefit_summary": "Free LPG connection for adult women from poor households without one.",
+   "rules": [
+    {
+     "field": "gender",
+     "op": "eq",
+     "value": "female",
+     "fail": "Not met: Adult woman.",
+     "label": "Adult woman"
+    },
+    {
+     "field": "age",
+     "op": "gte",
+     "value": 18,
+     "fail": "Not met: 18 or older.",
+     "label": "18 or older"
+    },
+    {
+     "field": "household_has_lpg",
+     "op": "eq",
+     "value": false,
+     "fail": "Not met: No LPG connection in the household.",
+     "label": "No LPG connection in the household"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Ration card",
+    "Bank passbook"
+   ],
+   "apply_url": "https://pmuy.gov.in/",
+   "source_url": "https://pmuy.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "Ujjwala",
+    "PM Ujjwala"
+   ]
+  },
+  {
+   "id": "PMAYU",
+   "name": "PMAY-Urban 2.0 (housing)",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "women_welfare"
+   ],
+   "benefit_type": "subsidy",
+   "benefit_summary": "Housing assistance for urban EWS, LIG and MIG families without a pucca house.",
+   "rules": [
+    {
+     "field": "area",
+     "op": "eq",
+     "value": "urban",
+     "fail": "Not met: Urban resident.",
+     "label": "Urban resident"
+    },
+    {
+     "field": "owns_pucca_house",
+     "op": "eq",
+     "value": false,
+     "fail": "Not met: No pucca house anywhere in India.",
+     "label": "No pucca house anywhere in India"
+    },
+    {
+     "field": "annual_family_income_inr",
+     "op": "lte",
+     "value": 900000,
+     "fail": "Not met: Family income up to ₹9 lakh.",
+     "label": "Family income up to ₹9 lakh"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Income certificate",
+    "Bank passbook"
+   ],
+   "apply_url": "https://pmay-urban.gov.in/",
+   "source_url": "https://pmay-urban.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "Mission period 2024–2029.",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "PMAY-U",
+    "PMAY Urban",
+    "PMAY-U 2.0"
+   ]
+  },
+  {
+   "id": "PMAYG",
+   "name": "PMAY-Gramin (housing)",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "women_welfare"
+   ],
+   "benefit_type": "grant",
+   "benefit_summary": "Assistance to build a pucca house for rural households selected through the survey list.",
+   "rules": [
+    {
+     "field": "area",
+     "op": "eq",
+     "value": "rural",
+     "fail": "Not met: Rural resident.",
+     "label": "Rural resident"
+    },
+    {
+     "field": "owns_pucca_house",
+     "op": "eq",
+     "value": false,
+     "fail": "Not met: Houseless or living in a kutcha house.",
+     "label": "Houseless or living in a kutcha house"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Job card",
+    "Bank passbook"
+   ],
+   "apply_url": "https://pmayg.nic.in/",
+   "source_url": "https://pmayg.nic.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "Selection via the Awaas+ survey; extended to 2029.",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "PMAY-G",
+    "PMAY Gramin"
+   ]
+  },
+  {
+   "id": "JANSURAKSHA",
+   "name": "PMJJBY and PMSBY (insurance)",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "women_welfare"
+   ],
+   "benefit_type": "insurance",
+   "benefit_summary": "Life cover of ₹2 lakh (PMJJBY, ₹436/yr, ages 18–50) and accident cover of ₹2 lakh (PMSBY, ₹20/yr, ages 18–70).",
+   "rules": [
+    {
+     "field": "age",
+     "op": "between",
+     "value": [
+      18,
+      70
+     ],
+     "fail": "Not met: Age 18–70 (18–50 for PMJJBY).",
+     "label": "Age 18–70 (18–50 for PMJJBY)"
+    },
+    {
+     "field": "has_bank_account",
+     "op": "eq",
+     "value": true,
+     "fail": "Not met: Has a savings bank account.",
+     "label": "Has a savings bank account"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Bank passbook"
+   ],
+   "apply_url": "https://www.jansuraksha.gov.in/",
+   "source_url": "https://www.jansuraksha.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "PMJJBY",
+    "PMSBY"
+   ]
+  },
+  {
+   "id": "APY",
+   "name": "Atal Pension Yojana",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "women_welfare"
+   ],
+   "benefit_type": "pension",
+   "benefit_summary": "Guaranteed pension of ₹1,000–₹5,000 a month from age 60, based on contributions.",
+   "rules": [
+    {
+     "field": "age",
+     "op": "between",
+     "value": [
+      18,
+      40
+     ],
+     "fail": "Not met: Age 18–40 at entry.",
+     "label": "Age 18–40 at entry"
+    },
+    {
+     "field": "is_income_tax_payer",
+     "op": "eq",
+     "value": false,
+     "fail": "Not met: Not an income-tax payer.",
+     "label": "Not an income-tax payer"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Bank passbook"
+   ],
+   "apply_url": "https://www.pfrda.org.in/",
+   "source_url": "https://www.pfrda.org.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "Atal Pension"
+   ]
+  },
+  {
+   "id": "LAKHPATI",
+   "name": "Lakhpati Didi (DAY-NRLM)",
+   "level": "central",
+   "states": [
+    "ALL"
+   ],
+   "situations": [
+    "women_welfare"
+   ],
+   "benefit_type": "support",
+   "benefit_summary": "Skills, credit and market support for self-help-group women to earn ₹1 lakh+ a year.",
+   "rules": [
+    {
+     "field": "gender",
+     "op": "eq",
+     "value": "female",
+     "fail": "Not met: Woman.",
+     "label": "Woman"
+    },
+    {
+     "field": "is_shg_member",
+     "op": "eq",
+     "value": true,
+     "fail": "Not met: Member of a self-help group.",
+     "label": "Member of a self-help group"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "SHG membership",
+    "Bank passbook"
+   ],
+   "apply_url": "https://lakhpatididi.gov.in/",
+   "source_url": "https://lakhpatididi.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "Lakhpati Didi"
+   ]
+  },
+  {
+   "id": "TG_RYTHUBHAROSA",
+   "name": "Rythu Bharosa (Telangana)",
+   "level": "state",
+   "states": [
+    "Telangana"
+   ],
+   "situations": [
+    "farmer"
+   ],
+   "benefit_type": "cash",
+   "benefit_summary": "₹12,000 per acre a year, paid as ₹6,000 per season, to farmers with cultivable land.",
+   "rules": [
+    {
+     "field": "owns_cultivable_land",
+     "op": "eq",
+     "value": true,
+     "fail": "Not met: Cultivable land recorded on Bhu Bharati.",
+     "label": "Cultivable land recorded on Bhu Bharati"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Pattadar passbook",
+    "Bank passbook"
+   ],
+   "apply_url": "https://rythubharosa.telangana.gov.in/",
+   "source_url": "https://rythubharosa.telangana.gov.in/",
+   "source_keywords": [
+    "Rythu"
+   ],
+   "end_date": null,
+   "last_checked": "2026-12-25",
+   "status": "active",
+   "status_note": "Funded in 2026-27 budget. Official portal URL still to be confirmed.",
+   "status_sources": [
+    "https://www.impriindia.com/insights/policy-update/telanganadeprtmentwiseschemeupdate2026/"
+   ],
+   "rules_reviewed": false,
+   "aliases": [
+    "Rythu Bharosa"
+   ]
+  },
+  {
+   "id": "TG_ATMIYA",
+   "name": "Indiramma Atmiya Bharosa (landless labourers)",
+   "level": "state",
+   "states": [
+    "Telangana"
+   ],
+   "situations": [
+    "farmer"
+   ],
+   "benefit_type": "cash",
+   "benefit_summary": "₹12,000 a year for landless agricultural labour families.",
+   "rules": [
+    {
+     "field": "owns_cultivable_land",
+     "op": "eq",
+     "value": false,
+     "fail": "Not met: Landless.",
+     "label": "Landless"
+    },
+    {
+     "field": "mgnrega_days",
+     "op": "gte",
+     "value": 20,
+     "fail": "Not met: MGNREGS job card with at least 20 days of work.",
+     "label": "MGNREGS job card with at least 20 days of work"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "MGNREGS job card",
+    "Bank passbook"
+   ],
+   "apply_url": null,
+   "source_url": null,
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "No official scheme web page found yet. Apply through your village or ward secretariat.",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "admin_note": "Official portal URL still to be confirmed (checked 25 Dec 2026).",
+   "aliases": [
+    "Atmiya Bharosa"
+   ]
+  },
+  {
+   "id": "TG_RYV",
+   "name": "Rajiv Yuva Vikasam (Telangana self-employment)",
+   "level": "state",
+   "states": [
+    "Telangana"
+   ],
+   "situations": [
+    "business"
+   ],
+   "benefit_type": "subsidy+loan",
+   "benefit_summary": "Subsidised self-employment units up to ₹3 lakh (70–100% subsidy) for SC, ST, BC, EBC/EWS and minority youth.",
+   "rules": [
+    {
+     "field": "category",
+     "op": "in",
+     "value": [
+      "sc",
+      "st",
+      "bc",
+      "ebc",
+      "ews",
+      "minority"
+     ],
+     "fail": "Not met: SC, ST, BC, EBC/EWS or minority.",
+     "label": "SC, ST, BC, EBC/EWS or minority"
+    },
+    {
+     "field": "age",
+     "op": "between",
+     "value": [
+      21,
+      55
+     ],
+     "fail": "Not met: Age 21–55 (non-farm).",
+     "label": "Age 21–55 (non-farm)"
+    },
+    {
+     "field": "annual_family_income_inr",
+     "op": "lte",
+     "value": 200000,
+     "fail": "Not met: Income up to ₹1.5 lakh rural / ₹2 lakh urban.",
+     "label": "Income up to ₹1.5 lakh rural / ₹2 lakh urban"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Caste certificate",
+    "Income certificate",
+    "Ration card",
+    "Bank passbook"
+   ],
+   "apply_url": "https://tgobmms.cgg.gov.in/",
+   "source_url": "https://tgobmms.cgg.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "verify",
+   "status_note": "Applications taken in 2025 but not implemented as of 30 Jun 2026 (Telangana Today).",
+   "status_sources": [
+    "https://telanganatoday.com/uncertainty-grows-over-implementation-of-rajiv-yuva-vikasam-in-telangana"
+   ],
+   "rules_reviewed": false,
+   "aliases": [
+    "Rajiv Yuva Vikasam",
+    "RYV"
+   ]
+  },
+  {
+   "id": "TG_TPRIDE",
+   "name": "T-PRIDE incentives for SC/ST entrepreneurs (Telangana)",
+   "level": "state",
+   "states": [
+    "Telangana"
+   ],
+   "situations": [
+    "business"
+   ],
+   "benefit_type": "subsidy",
+   "benefit_summary": "Capital investment subsidy and other incentives for SC/ST-owned micro and small enterprises in Telangana.",
+   "rules": [
+    {
+     "field": "category",
+     "op": "in",
+     "value": [
+      "sc",
+      "st"
+     ],
+     "fail": "Only for SC/ST entrepreneurs.",
+     "label": "SC or ST entrepreneur"
+    }
+   ],
+   "documents": [
+    "Aadhaar card",
+    "Caste certificate",
+    "Udyam registration",
+    "Project report",
+    "Bank passbook"
+   ],
+   "apply_url": "https://ipass.telangana.gov.in/",
+   "source_url": "https://ipass.telangana.gov.in/",
+   "source_keywords": [
+    "T-PRIDE",
+    "TS-iPASS"
+   ],
+   "end_date": null,
+   "last_checked": "2026-12-21",
+   "status": "active",
+   "status_note": "Official portal URL and current guidelines to be confirmed.",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "T-PRIDE",
+    "TPRIDE",
+    "T PRIDE"
+   ]
+  },
+  {
+   "id": "TG_EPASS",
+   "name": "Telangana ePASS post-matric scholarships",
+   "level": "state",
+   "states": [
+    "Telangana"
+   ],
+   "situations": [
+    "student"
+   ],
+   "benefit_type": "scholarship",
+   "benefit_summary": "Tuition-fee reimbursement and maintenance for SC, ST, BC, EBC, minority and disabled students.",
+   "rules": [
+    {
+     "field": "category",
+     "op": "in",
+     "value": [
+      "sc",
+      "st",
+      "bc",
+      "ebc",
+      "minority",
+      "pwd"
+     ],
+     "fail": "Not met: Eligible category.",
+     "label": "Eligible category"
+    },
+    {
+     "field": "course_level",
+     "op": "in",
+     "value": [
+      "11-12",
+      "diploma",
+      "ug",
+      "pg"
+     ],
+     "fail": "Not met: Post-matric course.",
+     "label": "Post-matric course"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Caste certificate",
+    "Income certificate",
+    "Previous marksheet",
+    "Bank passbook"
+   ],
+   "apply_url": "https://telanganaepass.cgg.gov.in/",
+   "source_url": "https://telanganaepass.cgg.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "ePASS",
+    "TS ePASS"
+   ]
+  },
+  {
+   "id": "TG_KALYANALAKSHMI",
+   "name": "Kalyana Lakshmi / Shaadi Mubarak (Telangana)",
+   "level": "state",
+   "states": [
+    "Telangana"
+   ],
+   "situations": [
+    "women_welfare"
+   ],
+   "benefit_type": "grant",
+   "benefit_summary": "Marriage assistance of ₹1,00,116 paid to the bride's mother.",
+   "rules": [
+    {
+     "field": "bride_age",
+     "op": "gte",
+     "value": 18,
+     "fail": "Not met: Bride is 18 or older.",
+     "label": "Bride is 18 or older"
+    },
+    {
+     "field": "annual_family_income_inr",
+     "op": "lte",
+     "value": 200000,
+     "fail": "Not met: Income up to ₹2 lakh urban / ₹1.5 lakh rural.",
+     "label": "Income up to ₹2 lakh urban / ₹1.5 lakh rural"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Income certificate",
+    "Caste certificate",
+    "Marriage proof",
+    "Bride's age proof",
+    "Mother's bank passbook"
+   ],
+   "apply_url": "https://telanganaepass.cgg.gov.in/",
+   "source_url": "https://telanganaepass.cgg.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "Kalyana Lakshmi",
+    "Shaadi Mubarak"
+   ]
+  },
+  {
+   "id": "TG_MAHALAKSHMI",
+   "name": "Mahalakshmi (Telangana)",
+   "level": "state",
+   "states": [
+    "Telangana"
+   ],
+   "situations": [
+    "women_welfare"
+   ],
+   "benefit_type": "in_kind",
+   "benefit_summary": "Free TSRTC bus travel for women, girls and transgender persons; LPG cylinder at ₹500 for eligible households.",
+   "rules": [
+    {
+     "field": "gender",
+     "op": "in",
+     "value": [
+      "female",
+      "transgender"
+     ],
+     "fail": "Not met: Woman, girl or transgender person.",
+     "label": "Woman, girl or transgender person"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Ration card (for LPG)"
+   ],
+   "apply_url": null,
+   "source_url": null,
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "Free bus travel and the ₹500 LPG cylinder are running. No official scheme web page found yet; apply through your village or ward secretariat.",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "admin_note": "The promised ₹2,500/month cash part is not confirmed: verify before showing it. No official page as of 25 Dec 2026.",
+   "aliases": [
+    "Mahalakshmi"
+   ]
+  },
+  {
+   "id": "TG_INDLU",
+   "name": "Indiramma Indlu (Telangana housing)",
+   "level": "state",
+   "states": [
+    "Telangana"
+   ],
+   "situations": [
+    "women_welfare"
+   ],
+   "benefit_type": "grant",
+   "benefit_summary": "₹5 lakh assistance to build a house on own plot, sanctioned in the woman's name.",
+   "rules": [
+    {
+     "field": "owns_pucca_house",
+     "op": "eq",
+     "value": false,
+     "fail": "Not met: No pucca house.",
+     "label": "No pucca house"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Ration card",
+    "Plot documents"
+   ],
+   "apply_url": "https://indirammaindlu.telangana.gov.in/",
+   "source_url": "https://indirammaindlu.telangana.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "Indiramma Indlu"
+   ]
+  },
+  {
+   "id": "TG_VADDILENI",
+   "name": "Vaddileni Runalu (interest-free SHG loans, Telangana)",
+   "level": "state",
+   "states": [
+    "Telangana"
+   ],
+   "situations": [
+    "women_welfare"
+   ],
+   "benefit_type": "loan",
+   "benefit_summary": "Interest-free bank loans for women's self-help groups with good repayment records.",
+   "rules": [
+    {
+     "field": "is_shg_member",
+     "op": "eq",
+     "value": true,
+     "fail": "Not met: SHG member.",
+     "label": "SHG member"
+    }
+   ],
+   "documents": [
+    "SHG records",
+    "Bank passbook"
+   ],
+   "apply_url": "https://www.serp.telangana.gov.in/",
+   "source_url": "https://www.serp.telangana.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "Vaddileni Runalu"
+   ]
+  },
+  {
+   "id": "AP_ANNADATA",
+   "name": "Annadata Sukhibhava – PM-KISAN (Andhra Pradesh)",
+   "level": "state",
+   "states": [
+    "Andhra Pradesh"
+   ],
+   "situations": [
+    "farmer"
+   ],
+   "benefit_type": "cash",
+   "benefit_summary": "₹20,000 a year per eligible farmer family, including the ₹6,000 PM-KISAN share.",
+   "rules": [
+    {
+     "field": "is_farmer",
+     "op": "eq",
+     "value": true,
+     "fail": "Not met: Farmer, incl. eligible tenant cultivators.",
+     "label": "Farmer, incl. eligible tenant cultivators"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Land records / CCRC card",
+    "Bank passbook"
+   ],
+   "apply_url": "https://annadathasukhibhava.ap.gov.in/",
+   "source_url": "https://annadathasukhibhava.ap.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "",
+   "status_sources": [
+    "https://preranaics.in/editorial/andhra-pradesh-government-schemes-2026-appsc/"
+   ],
+   "rules_reviewed": false,
+   "aliases": [
+    "Annadata Sukhibhava"
+   ]
+  },
+  {
+   "id": "AP_THALLIKI",
+   "name": "Thalliki Vandanam (Andhra Pradesh)",
+   "level": "state",
+   "states": [
+    "Andhra Pradesh"
+   ],
+   "situations": [
+    "student"
+   ],
+   "benefit_type": "cash",
+   "benefit_summary": "₹15,000 a year per school-going child, paid to the mother.",
+   "rules": [
+    {
+     "field": "class",
+     "op": "between",
+     "value": [
+      1,
+      12
+     ],
+     "fail": "Not met: Child in Class 1–12.",
+     "label": "Child in Class 1–12"
+    },
+    {
+     "field": "attendance_pct",
+     "op": "gte",
+     "value": 75,
+     "fail": "Not met: At least 75% attendance.",
+     "label": "At least 75% attendance"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Mother's bank account",
+    "School enrolment"
+   ],
+   "apply_url": null,
+   "source_url": null,
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "No official scheme web page found yet. Apply through your village or ward secretariat.",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "admin_note": "Official portal URL to be confirmed (checked 25 Dec 2026).",
+   "aliases": [
+    "Thalliki Vandanam",
+    "Talliki Vandanam"
+   ]
+  },
+  {
+   "id": "AP_JNANABHUMI",
+   "name": "JnanaBhumi post-matric scholarships (Andhra Pradesh)",
+   "level": "state",
+   "states": [
+    "Andhra Pradesh"
+   ],
+   "situations": [
+    "student"
+   ],
+   "benefit_type": "scholarship",
+   "benefit_summary": "Tuition-fee reimbursement and maintenance allowance for SC, ST, BC, EBC, Kapu, minority and disabled students.",
+   "rules": [
+    {
+     "field": "category",
+     "op": "in",
+     "value": [
+      "sc",
+      "st",
+      "bc",
+      "ebc",
+      "kapu",
+      "minority",
+      "pwd"
+     ],
+     "fail": "Not met: Eligible category.",
+     "label": "Eligible category"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Caste certificate",
+    "Income certificate",
+    "Bank passbook"
+   ],
+   "apply_url": "https://jnanabhumi.ap.gov.in/",
+   "source_url": "https://jnanabhumi.ap.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "JnanaBhumi"
+   ]
+  },
+  {
+   "id": "AP_STREESHAKTI",
+   "name": "Stree Shakti free bus travel (Andhra Pradesh)",
+   "level": "state",
+   "states": [
+    "Andhra Pradesh"
+   ],
+   "situations": [
+    "women_welfare"
+   ],
+   "benefit_type": "in_kind",
+   "benefit_summary": "Free travel on specified APSRTC services for women, girls and transgender persons domiciled in AP.",
+   "rules": [
+    {
+     "field": "gender",
+     "op": "in",
+     "value": [
+      "female",
+      "transgender"
+     ],
+     "fail": "Not met: Woman, girl or transgender person.",
+     "label": "Woman, girl or transgender person"
+    }
+   ],
+   "documents": [
+    "Aadhaar"
+   ],
+   "apply_url": "https://www.apsrtc.ap.gov.in/",
+   "source_url": "https://www.apsrtc.ap.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "Launched 15 Aug 2025; interstate services excluded.",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "Stree Shakti"
+   ]
+  },
+  {
+   "id": "AP_DEEPAM",
+   "name": "Deepam 2.0 free LPG refills (Andhra Pradesh)",
+   "level": "state",
+   "states": [
+    "Andhra Pradesh"
+   ],
+   "situations": [
+    "women_welfare"
+   ],
+   "benefit_type": "in_kind",
+   "benefit_summary": "Three free LPG refills a year for eligible households.",
+   "rules": [
+    {
+     "field": "has_ration_card",
+     "op": "eq",
+     "value": true,
+     "fail": "Not met: White ration card.",
+     "label": "White ration card"
+    },
+    {
+     "field": "household_has_lpg",
+     "op": "eq",
+     "value": true,
+     "fail": "Not met: LPG connection in the household.",
+     "label": "LPG connection in the household"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Ration card",
+    "LPG consumer number"
+   ],
+   "apply_url": null,
+   "source_url": null,
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "No official scheme web page found yet. Apply through your village or ward secretariat.",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "admin_note": "Official portal URL to be confirmed (checked 25 Dec 2026).",
+   "aliases": [
+    "Deepam",
+    "Deepam 2.0"
+   ]
+  },
+  {
+   "id": "AP_NTRBHAROSA",
+   "name": "NTR Bharosa pensions (Andhra Pradesh)",
+   "level": "state",
+   "states": [
+    "Andhra Pradesh"
+   ],
+   "situations": [
+    "women_welfare"
+   ],
+   "benefit_type": "pension",
+   "benefit_summary": "₹4,000 a month for elderly people, widows, weavers, fishermen and others; ₹6,000+ for disability categories.",
+   "rules": [
+    {
+     "field": "pension_category_in_ap_pension_categories",
+     "op": "eq",
+     "value": true,
+     "fail": "Not met: In an eligible category.",
+     "label": "In an eligible category"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Ration card",
+    "Bank passbook"
+   ],
+   "apply_url": "https://sspensions.ap.gov.in/",
+   "source_url": "https://sspensions.ap.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "NTR Bharosa"
+   ]
+  },
+  {
+   "id": "AP_MSME",
+   "name": "AP MSME and Entrepreneur Development Policy (Andhra Pradesh)",
+   "level": "state",
+   "states": [
+    "Andhra Pradesh"
+   ],
+   "situations": [
+    "business"
+   ],
+   "benefit_type": "subsidy",
+   "benefit_summary": "State incentives for new micro and small enterprises, with extra support for women and SC/ST entrepreneurs.",
+   "rules": [
+    {
+     "field": "enterprise_size",
+     "op": "in",
+     "value": [
+      "micro",
+      "small"
+     ],
+     "fail": "Not met: Micro or small enterprise.",
+     "label": "Micro or small enterprise"
+    }
+   ],
+   "documents": [
+    "Udyam registration",
+    "Project report",
+    "Aadhaar"
+   ],
+   "apply_url": "https://apindustries.gov.in/",
+   "source_url": "https://apindustries.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "verify",
+   "status_note": "Confirm current policy period and incentive rates before showing amounts.",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "AP MSME policy"
+   ]
+  },
+  {
+   "id": "MH_LADKIBAHIN",
+   "name": "Mukhyamantri Majhi Ladki Bahin Yojana (Maharashtra)",
+   "level": "state",
+   "states": [
+    "Maharashtra"
+   ],
+   "situations": [
+    "women_welfare"
+   ],
+   "benefit_type": "cash",
+   "benefit_summary": "₹1,500 a month by DBT to eligible women.",
+   "rules": [
+    {
+     "field": "gender",
+     "op": "eq",
+     "value": "female",
+     "fail": "Not met: Woman.",
+     "label": "Woman"
+    },
+    {
+     "field": "age",
+     "op": "between",
+     "value": [
+      21,
+      65
+     ],
+     "fail": "Not met: Age 21–65.",
+     "label": "Age 21–65"
+    },
+    {
+     "field": "annual_family_income_inr",
+     "op": "lte",
+     "value": 250000,
+     "fail": "Not met: Family income up to ₹2.5 lakh.",
+     "label": "Family income up to ₹2.5 lakh"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Residence/domicile certificate",
+    "Income certificate / ration card",
+    "Bank passbook"
+   ],
+   "apply_url": "https://ladakibahin.maharashtra.gov.in/",
+   "source_url": "https://ladakibahin.maharashtra.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "Budgeted for 2026-27. Portal did not load in the automated check; open it by hand.",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "Ladki Bahin",
+    "Majhi Ladki Bahin"
+   ]
+  },
+  {
+   "id": "MH_NAMOSHETKARI",
+   "name": "Namo Shetkari Mahasanman Nidhi (Maharashtra)",
+   "level": "state",
+   "states": [
+    "Maharashtra"
+   ],
+   "situations": [
+    "farmer"
+   ],
+   "benefit_type": "cash",
+   "benefit_summary": "State top-up of ₹6,000 a year for PM-KISAN beneficiary farmers.",
+   "rules": [
+    {
+     "field": "is_pmkisan_beneficiary",
+     "op": "eq",
+     "value": true,
+     "fail": "Not met: Already a PM-KISAN beneficiary.",
+     "label": "Already a PM-KISAN beneficiary"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Land records",
+    "Bank passbook"
+   ],
+   "apply_url": "https://nsmny.mahait.org/",
+   "source_url": "https://nsmny.mahait.org/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "Budgeted for 2026-27.",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "Namo Shetkari"
+   ]
+  },
+  {
+   "id": "MH_CMEGP",
+   "name": "CMEGP (Chief Minister's Employment Generation Programme, Maharashtra)",
+   "level": "state",
+   "states": [
+    "Maharashtra"
+   ],
+   "situations": [
+    "business"
+   ],
+   "benefit_type": "subsidy+loan",
+   "benefit_summary": "Bank loan with state margin-money subsidy for new micro-enterprises (higher rates for special categories and rural units).",
+   "rules": [
+    {
+     "field": "age",
+     "op": "between",
+     "value": [
+      18,
+      45
+     ],
+     "fail": "Not met: Age 18–45 (relaxation for special categories).",
+     "label": "Age 18–45 (relaxation for special categories)"
+    },
+    {
+     "field": "is_new_unit",
+     "op": "eq",
+     "value": true,
+     "fail": "Not met: New unit.",
+     "label": "New unit"
+    },
+    {
+     "field": "project_cost_inr",
+     "op": "lte",
+     "value": 5000000,
+     "fail": "Not met: Up to ₹50 lakh (manufacturing) / ₹20 lakh (service).",
+     "label": "Up to ₹50 lakh (manufacturing) / ₹20 lakh (service)"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Residence/domicile certificate",
+    "Project report",
+    "Education certificate",
+    "Bank passbook"
+   ],
+   "apply_url": "https://maha-cmegp.gov.in/",
+   "source_url": "https://maha-cmegp.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "CMEGP"
+   ]
+  },
+  {
+   "id": "MH_MAHADBT",
+   "name": "MahaDBT scholarships (Rajarshi Shahu Maharaj, post-matric, freeship)",
+   "level": "state",
+   "states": [
+    "Maharashtra"
+   ],
+   "situations": [
+    "student"
+   ],
+   "benefit_type": "scholarship",
+   "benefit_summary": "Tuition-fee and maintenance scholarships for Maharashtra students across categories.",
+   "rules": [
+    {
+     "field": "course_level",
+     "op": "in",
+     "value": [
+      "11-12",
+      "diploma",
+      "ug",
+      "pg"
+     ],
+     "fail": "Not met: Post-matric course.",
+     "label": "Post-matric course"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Residence/domicile certificate",
+    "Income certificate",
+    "Caste certificate (if applicable)",
+    "Previous marksheet",
+    "Bank passbook"
+   ],
+   "apply_url": "https://mahadbt.maharashtra.gov.in/",
+   "source_url": "https://mahadbt.maharashtra.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "2026-27 allocation for the Shahu Maharaj tuition-fee scheme was cut sharply; check the open schemes list.",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "MahaDBT",
+    "Maha DBT"
+   ]
+  },
+  {
+   "id": "MH_GIRLSFEE",
+   "name": "Free professional education for girls (Maharashtra)",
+   "level": "state",
+   "states": [
+    "Maharashtra"
+   ],
+   "situations": [
+    "student"
+   ],
+   "benefit_type": "fee_waiver",
+   "benefit_summary": "100% tuition and exam fee waiver for girls in professional courses.",
+   "rules": [
+    {
+     "field": "gender",
+     "op": "eq",
+     "value": "female",
+     "fail": "Not met: Girl student.",
+     "label": "Girl student"
+    },
+    {
+     "field": "annual_family_income_inr",
+     "op": "lte",
+     "value": 800000,
+     "fail": "Not met: Family income up to ₹8 lakh.",
+     "label": "Family income up to ₹8 lakh"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Residence/domicile certificate",
+    "Income certificate",
+    "Admission proof"
+   ],
+   "apply_url": "https://mahadbt.maharashtra.gov.in/",
+   "source_url": "https://mahadbt.maharashtra.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "verify",
+   "status_note": "Confirm the course list and that it is applied via MahaDBT this year.",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "free education for girls"
+   ]
+  },
+  {
+   "id": "MH_CMYKPY",
+   "name": "Mukhyamantri Yuva Karya Prashikshan Yojana (Maharashtra)",
+   "level": "state",
+   "states": [
+    "Maharashtra"
+   ],
+   "situations": [
+    "student"
+   ],
+   "benefit_type": "stipend",
+   "benefit_summary": "On-the-job training with a monthly stipend of ₹6,000 (12th), ₹8,000 (ITI/diploma) or ₹10,000 (graduate).",
+   "rules": [
+    {
+     "field": "age",
+     "op": "between",
+     "value": [
+      18,
+      35
+     ],
+     "fail": "Not met: Age 18–35.",
+     "label": "Age 18–35"
+    },
+    {
+     "field": "education_min",
+     "op": "gte",
+     "value": "12th",
+     "fail": "Not met: 12th pass or above.",
+     "label": "12th pass or above"
+    },
+    {
+     "field": "is_full_time_employed",
+     "op": "eq",
+     "value": false,
+     "fail": "Not met: Not employed.",
+     "label": "Not employed"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Residence/domicile certificate",
+    "Education certificates",
+    "Bank passbook"
+   ],
+   "apply_url": "https://rojgar.mahaswayam.gov.in/",
+   "source_url": "https://rojgar.mahaswayam.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "active",
+   "status_note": "",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "CMYKPY",
+    "Yuva Karya Prashikshan"
+   ]
+  },
+  {
+   "id": "MH_ANNASAHEB",
+   "name": "Annasaheb Patil interest refund scheme (Maharashtra)",
+   "level": "state",
+   "states": [
+    "Maharashtra"
+   ],
+   "situations": [
+    "business"
+   ],
+   "benefit_type": "interest_subsidy",
+   "benefit_summary": "Interest reimbursement on bank loans for businesses started by economically backward youth.",
+   "rules": [
+    {
+     "field": "age",
+     "op": "between",
+     "value": [
+      18,
+      50
+     ],
+     "fail": "Not met: Age limits apply.",
+     "label": "Age limits apply"
+    }
+   ],
+   "documents": [
+    "Aadhaar",
+    "Residence/domicile certificate",
+    "Income certificate",
+    "Bank loan sanction letter"
+   ],
+   "apply_url": "https://udyog.mahaswayam.gov.in/",
+   "source_url": "https://udyog.mahaswayam.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-17",
+   "status": "verify",
+   "status_note": "Confirm current eligibility (category, income, loan cap) before showing.",
+   "status_sources": [],
+   "rules_reviewed": false,
+   "aliases": [
+    "Annasaheb Patil"
+   ]
+  },
+  {
+   "id": "MH_LEKLADKI",
+   "name": "Lek Ladki Yojana (Maharashtra)",
+   "level": "state",
+   "states": [
+    "Maharashtra"
+   ],
+   "situations": [
+    "women_welfare"
+   ],
+   "benefit_type": "cash",
+   "benefit_summary": "Staged payments totalling ₹1,01,000 from birth to age 18 for girls in yellow or orange ration-card families.",
+   "rules": [
+    {
+     "field": "child_gender",
+     "op": "eq",
+     "value": "female",
+     "fail": "Not met: Girl born on or after 1 April 2023.",
+     "label": "Girl born on or after 1 April 2023"
+    },
+    {
+     "field": "ration_card_colour",
+     "op": "in",
+     "value": [
+      "yellow",
+      "orange"
+     ],
+     "fail": "Not met: Yellow or orange ration card.",
+     "label": "Yellow or orange ration card"
+    },
+    {
+     "field": "annual_family_income_inr",
+     "op": "lte",
+     "value": 100000,
+     "fail": "Not met: family income up to ₹1 lakh.",
+     "label": "Family income up to ₹1 lakh"
+    }
+   ],
+   "documents": [
+    "Birth certificate",
+    "Ration card",
+    "Parent's Aadhaar",
+    "Bank passbook"
+   ],
+   "apply_url": "https://mahadbt2.maharashtra.gov.in/",
+   "source_url": "https://mahadbt2.maharashtra.gov.in/",
+   "source_keywords": [],
+   "end_date": null,
+   "last_checked": "2026-12-25",
+   "status": "active",
+   "status_note": "Applications moved to the MahaDBT 2.0 portal (announced 31 Oct 2026). Paid in five instalments: ₹5,000, ₹6,000, ₹7,000, ₹8,000 and ₹75,000 at 18.",
+   "status_sources": [
+    "https://egov.eletsonline.com/2026/11/lek-ladki-mahadbt-online/"
+   ],
+   "rules_reviewed": false,
+   "aliases": [
+    "Lek Ladki"
+   ]
+  },
+  {
+   "id": "MH_RCSM_EBC",
+   "name": "Rajarshi Chhatrapati Shahu Maharaj Shikshan Shulkh Shishyavrutti Yojana (EBC, Maharashtra)",
+   "level": "state",
+   "states": [
+    "Maharashtra"
+   ],
+   "situations": [
+    "student"
+   ],
+   "benefit_type": "scholarship",
+   "benefit_summary": "Tuition and exam fee reimbursement for General/SEBC students admitted through CAP, family income up to Rs 8 lakh.",
+   "rules": [
+    {
+     "field": "category",
+     "op": "in",
+     "value": [
+      "general",
+      "sebc"
+     ],
+     "fail": "Only for General or SEBC category students.",
+     "label": "General or SEBC category"
+    },
+    {
+     "field": "annual_family_income_inr",
+     "op": "lte",
+     "value": 800000,
+     "fail": "Family income is above Rs 8 lakh.",
+     "label": "Family income up to ₹8 lakh"
+    },
+    {
+     "field": "admitted_via_cap",
+     "op": "eq",
+     "value": true,
+     "fail": "Only for students admitted through the CAP process.",
+     "label": "Admitted through CAP"
+    }
+   ],
+   "documents": [
+    "Aadhaar card",
+    "Maharashtra domicile certificate",
+    "Family income certificate",
+    "CAP allotment letter",
+    "Previous year marksheet",
+    "Bank passbook (Aadhaar-linked)"
+   ],
+   "apply_url": "https://mahadbt.maharashtra.gov.in/",
+   "source_url": "https://mahadbt.maharashtra.gov.in/",
+   "source_keywords": [
+    "MahaDBT",
+    "Scholarship"
+   ],
+   "end_date": null,
+   "last_checked": "2026-12-21",
+   "status": "active",
+   "status_note": "2026-27 allocation was cut sharply; check the open schemes list on MahaDBT.",
+   "status_sources": [],
+   "rules_reviewed": true,
+   "aliases": [
+    "RCSM",
+    "EBC scholarship",
+    "Rajarshi Shahu scholarship",
+    "Shikshan Shulkh"
+   ]
+  }
+ ]
+}

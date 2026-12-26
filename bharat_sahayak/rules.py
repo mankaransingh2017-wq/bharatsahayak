@@ -1,0 +1,329 @@
+"""Deterministic eligibility rules engine. The model never decides eligibility: this file does.
+Each scheme in schemes.json lists rules as data, so adding a scheme needs no new code."""
+import difflib
+import json
+import pathlib
+import re
+
+KB_PATH = pathlib.Path(__file__).parent / "schemes.json"
+KB = json.loads(KB_PATH.read_text(encoding="utf-8"))
+SCHEMES = {s["id"]: s for s in KB["schemes"]}
+
+
+def _key(text: str) -> str:
+    """Lower case, letters and digits only: 'PM-SVANidhi (street vendors)' -> 'pmsvanidhistreetvendors'."""
+    return re.sub(r"[^a-z0-9]", "", str(text).lower())
+
+
+def _short_forms(s: dict) -> set[str]:
+    """Every short form a model might use: the id, the name, listed aliases, text in brackets
+    and all-capital words in the name (MUDRA, CGTMSE, PMJJBY)."""
+    derived = set(re.findall(r"\(([^)]+)\)", s["name"]))
+    derived |= {w for w in re.findall(r"[A-Za-z-]+", s["name"]) if len(w) >= 3 and w.replace("-", "").isupper()}
+    return {_key(f) for f in derived if _key(f)}
+
+
+def resolve_scheme_id(ref: str) -> str | None:
+    """Maps what a model passed (an id, a name, an abbreviation or a close variant) to a scheme id.
+    Returns None rather than guess between two schemes."""
+    if not ref:
+        return None
+    if ref in SCHEMES:
+        return ref
+    k = _key(ref)
+    exact = {sid for sid, forms in SHORT_FORMS.items() if k in forms}
+    if len(exact) == 1:
+        return exact.pop()
+    # A short form inside brackets or as a word, e.g. "Pradhan Mantri Mudra Yojana (PMMY)"
+    pieces = {_key(p) for p in re.findall(r"\(([^)]+)\)", str(ref)) + re.findall(r"[A-Za-z0-9-]+", str(ref))}
+    hits = {sid for sid, forms in SHORT_FORMS.items() if pieces & forms}
+    if len(hits) == 1:
+        return hits.pop()
+    names = {_key(s["name"]): sid for sid, s in SCHEMES.items()}
+    starts = {sid for nk, sid in names.items()
+              if len(k) >= 8 and (nk.startswith(k) or k.startswith(nk)) and min(len(k), len(nk)) >= 0.6 * max(len(k), len(nk))}
+    if len(starts) == 1:
+        return starts.pop()
+    close = difflib.get_close_matches(k, list(names), n=2, cutoff=0.85)
+    if len(close) == 1:
+        return names[close[0]]
+    return None
+
+
+def norm(text: str) -> str:
+    return text.strip().lower().replace(" ", "_")
+
+
+SPECIAL_CATEGORIES = {"sc", "st", "obc", "minority", "ex_serviceman", "transgender", "disabled"}
+
+# Facts derived in derive(); never asked from the user.
+DERIVED = {"is_special_category", "is_woman_or_sc_st", "own_contribution_pct", "loan_needed_inr"}
+
+# Facts each life situation needs before matching. collect_profile reports what is still missing.
+REQUIRED = {
+    "business": ["state", "district", "area", "gender", "category", "sector",
+                 "project_cost_inr", "own_contribution_inr", "is_new_unit"],
+    "farmer": ["state", "district", "gender", "category", "is_farmer", "owns_cultivable_land"],
+    "student": ["state", "gender", "category", "annual_family_income_inr", "course_level", "course_type"],
+    "women_welfare": ["state", "district", "gender", "age", "category", "annual_family_income_inr"],
+}
+
+
+def derive(profile: dict) -> dict:
+    """Adds computed facts that rules can use."""
+    p = dict(profile)
+    for k in ("state", "gender", "category", "area", "sector", "situation", "course_level", "course_type"):
+        if isinstance(p.get(k), str):
+            p[k] = norm(p[k])
+    if p.get("gender") or p.get("category"):
+        p["is_special_category"] = p.get("gender") == "female" or p.get("category") in SPECIAL_CATEGORIES
+        p["is_woman_or_sc_st"] = p.get("gender") == "female" or p.get("category") in {"sc", "st"}
+    cost, own = p.get("project_cost_inr"), p.get("own_contribution_inr")
+    if cost and own is not None:
+        p["own_contribution_pct"] = round(100 * own / cost, 1)
+        p["loan_needed_inr"] = cost - own
+    return p
+
+
+def canonical_document(doc: str) -> str:
+    """One name per document, so the checklist doesn't list the same paper three ways."""
+    d = doc.lower()
+    if "project report" in d or "business plan" in d:
+        return "Project report / business plan"
+    if d.startswith("aadhaar"):
+        return "Aadhaar card"
+    if d.startswith("pan"):
+        return "PAN card"
+    if d.startswith("bank passbook") or d == "bank account details":
+        return "Bank passbook"
+    if d.startswith("passport"):
+        return "Passport-size photo"
+    if "admission" in d and "proof" in d or d == "admission letter":
+        return "Admission proof"
+    if "income certificate" in d and "/" not in d:
+        return "Family income certificate"
+    if d.startswith("previous") and "marksheet" in d:
+        return "Previous year marksheet"
+    if d.startswith("education certificate"):
+        return "Education certificates"
+    if d.startswith("caste certificate"):
+        return "Caste certificate"
+    return doc
+
+
+CATEGORY_WORDS = {"sc", "st", "obc", "ebc", "ews", "dnt", "minority"}
+
+
+# Words that mean the business makes food (English, Telugu, Hindi). Making food is food processing (PMFME),
+# whatever sector word the model picked.
+FOOD_WORDS = ("pickle", "achar", "achaar", "papad", "food", "snack", "namkeen", "sweet", "mithai", "spice", "masala",
+              "bakery", "biscuit", "bread", "cake", "millet", "chutney", "jam", "juice", "dairy", "paneer", "ghee",
+              "flour", "atta", "oil mill", "dal mill", "rice mill", "noodle", "sauce", "honey", "jaggery", "chikki",
+              "laddu", "murukku", "tiffin", "catering", "పచ్చడి", "పచ్చళ్ళ", "ఊరగాయ", "అప్పడాల", "స్వీట్", "మిఠాయి",
+              "పిండి", "మసాలా", "కారం", "ఆహార", "अचार", "पापड़", "मिठाई", "नमकीन", "मसाला", "खाद्य", "बेकरी", "आटा")
+
+
+def infer_food_processing(profile: dict, user_said: list[str]) -> dict:
+    """A business that makes food is food_processing. Checks the business activity and the user's own words,
+    so a pickle business is never matched as general manufacturing."""
+    p = dict(profile)
+    if norm(str(p.get("situation", ""))) != "business" or norm(str(p.get("sector", "manufacturing"))) not in (
+            "manufacturing", "food_processing", "food processing", ""):
+        return p
+    text = " ".join([str(p.get("business_activity", ""))] + list(user_said)).lower()
+    if any(w in text for w in FOOD_WORDS):
+        p["sector"] = "food_processing"
+    return p
+
+
+def document_applies(doc: str, profile: dict) -> bool:
+    """Leaves out documents whose "(if ...)" condition clearly does not fit the person,
+    e.g. "Caste certificate (if SC/ST)" for a general-category applicant. Unknown conditions keep the document."""
+    cond = re.search(r"\(if ([^)]+)\)", doc, re.I)
+    if not cond:
+        return True
+    text = cond.group(1).lower()
+    p = derive(profile)
+    words = set(re.findall(r"[a-z]+", text))
+    if "caste" in doc.lower() and not words & CATEGORY_WORDS and p.get("category"):
+        # "Caste certificate (if applicable)": applies to reserved categories only
+        return p["category"] != "general"
+    if words & CATEGORY_WORDS and p.get("category"):
+        return p["category"] in words
+    above = re.search(r"above (?:rs\.?|₹)\s*([\d.]+)\s*lakh", text)
+    if above and p.get("project_cost_inr") is not None:
+        return p["project_cost_inr"] > float(above.group(1)) * 100000
+    return True
+
+
+def _check(value, op: str, target) -> bool:
+    if op == "eq":
+        return value == target
+    if op == "ne":
+        return value != target
+    if op == "in":
+        return value in target
+    if op == "not_in":
+        return value not in target
+    if op == "lte":
+        return value <= target
+    if op == "gte":
+        return value >= target
+    if op == "lt":
+        return value < target
+    if op == "gt":
+        return value > target
+    if op == "between":
+        return target[0] <= value <= target[1]
+    raise ValueError(f"Unknown operator {op}")
+
+
+SYMBOLS = {"eq": "=", "ne": "≠", "in": "is one of", "not_in": "is not one of", "lte": "≤", "gte": "≥",
+           "lt": "<", "gt": ">", "between": "is between"}
+
+
+def describe(rule: dict) -> str:
+    """Plain description of a rule for the 'How I decided' panel."""
+    if rule.get("label"):
+        return rule["label"]
+    v = rule["value"]
+    if isinstance(v, list):
+        v = " and ".join(map(str, v)) if rule["op"] == "between" else ", ".join(map(str, v))
+    text = f"{rule['field'].replace('_', ' ')} {SYMBOLS[rule['op']]} {v}"
+    if rule.get("when"):
+        text += " (when " + "; ".join(f"{c['field'].replace('_', ' ')} {SYMBOLS[c['op']]} {c['value']}"
+                                     for c in rule["when"]) + ")"
+    return text
+
+
+def _conds_hold(conds: list, p: dict) -> bool | None:
+    """True / False, or None when a fact is missing."""
+    for c in conds:
+        if c["field"] not in p:
+            return None
+        if not _check(p[c["field"]], c["op"], c["value"]):
+            return False
+    return True
+
+
+def evaluate(scheme: dict, profile: dict) -> dict:
+    p = derive(profile)
+    reasons, missing, failed, checks = [], [], False, []
+    if "ALL" not in scheme["states"]:
+        if "state" not in p:
+            missing.append("state")
+            checks.append({"rule": f"state is {', '.join(scheme['states'])}", "result": "unknown", "value": None})
+        else:
+            ok = p["state"] in [norm(s) for s in scheme["states"]]
+            checks.append({"rule": f"state is {', '.join(scheme['states'])}", "result": "pass" if ok else "fail",
+                           "value": p["state"]})
+            if not ok:
+                failed = True
+                reasons.append(f"Only for residents of {', '.join(scheme['states'])}.")
+    for rule in scheme.get("rules", []):
+        when = _conds_hold(rule.get("when", []), p)
+        if when is False:
+            continue  # rule does not apply to this profile
+        if when is None or rule["field"] not in p:
+            missing += [c["field"] for c in rule.get("when", []) if c["field"] not in p]
+            if rule["field"] not in p:
+                missing.append(rule["field"])
+            checks.append({"rule": describe(rule), "result": "unknown", "value": None})
+            continue
+        ok = _check(p[rule["field"]], rule["op"], rule["value"])
+        checks.append({"rule": describe(rule), "result": "pass" if ok else "fail", "value": p[rule["field"]]})
+        if not ok:
+            failed = True
+            reasons.append(rule["fail"])
+    if failed:
+        missing = []  # already ruled out; no need to ask more
+    benefit_inr = None
+    sub = scheme.get("subsidy")
+    if not failed and not missing and sub and sub["base"] in p:
+        for rate in sub["rates"]:
+            if _conds_hold(rate.get("when", []), p):
+                benefit_inr = int(p[sub["base"]] * rate["pct"] / 100)
+                if sub.get("cap_inr"):
+                    benefit_inr = min(benefit_inr, sub["cap_inr"])
+                reasons.append(f"{rate['pct']}% subsidy: about Rs {benefit_inr:,}.")
+                break
+    if not failed and not missing and scheme["benefit_type"] == "loan" and "loan_needed_inr" in p:
+        reasons.append(f"Loan needed: about Rs {p['loan_needed_inr']:,}.")
+    status = "not_eligible" if failed else ("needs_info" if missing else "eligible")
+    return {"id": scheme["id"], "name": scheme["name"], "status": status,
+            "benefit_type": scheme["benefit_type"], "benefit_summary": scheme["benefit_summary"],
+            "estimated_benefit_inr": benefit_inr, "reasons": reasons,
+            "missing_facts": sorted(set(missing)), "apply_url": scheme["apply_url"],
+            "checks": checks, "rules_reviewed": scheme.get("rules_reviewed", False)}
+
+
+def _in_state(scheme: dict, state: str | None) -> bool:
+    return state is None or "ALL" in scheme["states"] or state in [norm(s) for s in scheme["states"]]
+
+
+def match(profile: dict) -> list[dict]:
+    """Evaluates every scheme for the user's situation that runs in their state (or all India)."""
+    p = derive(profile)
+    return [evaluate(s, profile) for s in KB["schemes"]
+            if p.get("situation") in s["situations"] and _in_state(s, p.get("state"))]
+
+
+# Plain words for each fact, used when a scheme needs more details ("Need to know: your age").
+FACT_LABELS = {
+    "admitted_via_cap": "whether you were admitted through CAP", "age": "your age",
+    "annual_family_income_inr": "your yearly family income", "area": "whether you live in a village or a town",
+    "attendance_pct": "your attendance percentage", "bride_age": "the bride's age", "category": "your caste category",
+    "child_age": "the child's age", "child_gender": "whether the child is a girl or a boy", "class": "which class",
+    "class12_percentile": "your Class 12 marks", "course_level": "your course level (UG, PG or diploma)",
+    "education_min": "your highest education", "enterprise_size": "the size of the business (micro, small)",
+    "gender": "your gender", "had_govt_selfemployment_loan_5y":
+        "whether you took a government self-employment loan in the last 5 years",
+    "has_bank_account": "whether you have a bank account", "has_ration_card": "whether you have a ration card",
+    "household_has_lpg": "whether your home already has an LPG connection", "institution_in_vidyalaxmi_list":
+        "whether your college is on the Vidyalaxmi list", "is_farmer": "whether you are a farmer",
+    "is_full_time_employed": "whether you have a full-time job",
+    "is_govt_employee_in_family": "whether anyone in the family is a government employee",
+    "is_govt_employee_or_pensioner": "whether you are a government employee or pensioner",
+    "is_income_tax_payer": "whether you pay income tax", "is_new_unit": "whether it is a new business",
+    "is_pmkisan_beneficiary": "whether you get PM-KISAN", "is_shg_member": "whether you are in a self-help group",
+    "land_hectares": "how much land you have", "mgnrega_days": "your MGNREGA work days",
+    "occupation": "your occupation", "owns_cultivable_land": "whether you own farm land",
+    "owns_pucca_house": "whether you own a pucca house",
+    "pension_category_in_ap_pension_categories": "which pension group you belong to",
+    "project_cost_inr": "the total cost of the business", "ration_card_colour": "your ration card colour",
+    "sector": "what kind of business it is", "trade_in_vishwakarma_trades": "your trade or craft",
+    "own_contribution_inr": "how much money you can put in yourself", "state": "your state",
+    "district": "your district", "situation": "what you need help with",
+}
+
+
+def fact_label(field: str) -> str:
+    return FACT_LABELS.get(field, field.replace("_inr", "").replace("_", " "))
+
+
+def all_rule_fields() -> list[str]:
+    """Every fact some scheme's rules use, except derived ones. Used to tell the agent which keys exist."""
+    fields = {r["field"] for s in KB["schemes"] for r in s.get("rules", [])}
+    fields |= {c["field"] for s in KB["schemes"] for r in s.get("rules", []) for c in r.get("when", [])}
+    return sorted(fields - DERIVED)
+
+
+def missing_facts(profile: dict) -> list[str]:
+    situation = derive(profile).get("situation")
+    if situation not in REQUIRED:
+        return ["situation"]
+    return [f for f in REQUIRED[situation] if f not in profile]
+
+
+def _build_short_forms() -> dict[str, set[str]]:
+    own = {sid: {_key(f) for f in (sid, s["name"], *s.get("aliases", []))} for sid, s in SCHEMES.items()}
+    derived = {sid: _short_forms(s) for sid, s in SCHEMES.items()}
+    # A derived form shared by two schemes ("Telangana", "LPG") identifies neither, so it is dropped.
+    counts: dict[str, int] = {}
+    for sid in SCHEMES:
+        for f in own[sid] | derived[sid]:
+            counts[f] = counts.get(f, 0) + 1
+    return {sid: own[sid] | {f for f in derived[sid] if counts[f] == 1} for sid in SCHEMES}
+
+
+SHORT_FORMS = _build_short_forms()

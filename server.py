@@ -1,0 +1,228 @@
+"""BharatSahayak web server: the mobile page plus a small JSON API around the ADK agents.
+Run locally:  uvicorn server:app --reload --port 8080"""
+import datetime
+import io
+import json
+import os
+import time
+import uuid
+import wave
+from zoneinfo import ZoneInfo
+
+from dotenv import load_dotenv
+
+load_dotenv()  # reads GOOGLE_API_KEY from .env before the agents are created
+
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse, Response, StreamingResponse
+from google import genai
+from google.adk.runners import Runner
+from google.adk.sessions import InMemorySessionService
+from google.genai import types
+from pydantic import BaseModel
+
+from bharat_sahayak import render, report, review
+from bharat_sahayak.agent import root_agent
+
+APP_NAME = "bharat_sahayak"
+VERSION = open(os.path.join(os.path.dirname(__file__), "VERSION")).read().strip()
+FAST_MODEL = os.getenv("AGENT_MODEL", "gemini-3.5-flash-lite")  # transcription and photo check
+TTS_MODEL = os.getenv("TTS_MODEL", "gemini-3.8-flash-tts")
+
+# Daily cap on API calls, so public judging can't run up the bill. Counts live in memory, which is
+# exact because the service runs as a single instance (--max-instances 1). Resets at midnight IST.
+DAILY_LIMIT = int(os.getenv("DAILY_REQUEST_LIMIT", "400"))
+usage = {"day": None, "count": 0}
+
+
+def daily_cap():
+    today = datetime.datetime.now(ZoneInfo("Asia/Kolkata")).date()
+    if usage["day"] != today:
+        usage.update(day=today, count=0)
+    if usage["count"] >= DAILY_LIMIT:
+        raise HTTPException(429, "Today's demo limit has been reached. Please try again after midnight IST.")
+    usage["count"] += 1
+
+
+app = FastAPI(title="BharatSahayak")
+sessions = InMemorySessionService()
+runner = Runner(app_name=APP_NAME, agent=root_agent, session_service=sessions)
+_client = None
+
+
+def gemini() -> genai.Client:
+    """Created on first use, so the server starts (and /healthz answers) even before a key is set."""
+    global _client
+    if _client is None:
+        _client = genai.Client()
+    return _client
+
+
+class ChatIn(BaseModel):
+    session_id: str | None = None
+    text: str
+
+
+@app.get("/healthz")
+def healthz():
+    return {"ok": True, "key_configured": bool(os.getenv("GOOGLE_API_KEY")), "version": VERSION,
+            "requests_today": usage["count"], "daily_limit": DAILY_LIMIT}
+
+
+@app.get("/")
+def index():
+    return FileResponse("static/index.html")
+
+
+AGENT_NAMES = {
+    "intake_eligibility_agent": "Eligibility agent: checking the rules",
+    "document_assistant_agent": "Document agent: building your checklist",
+    "scheme_verifier_agent": "Verifier agent: checking official sources and dates",
+}
+
+
+async def run_turn(body: ChatIn):
+    """Runs one chat turn and yields progress events as they really happen, then a final 'done' event.
+    Each sub-agent start and finish comes from ADK's own function_call / function_response events."""
+    t0 = time.perf_counter()
+    sid = body.session_id or str(uuid.uuid4())
+    session = await sessions.get_session(app_name=APP_NAME, user_id="web", session_id=sid)
+    if not session:
+        session = await sessions.create_session(app_name=APP_NAME, user_id="web", session_id=sid)
+    before = json.dumps(session.state.get("matches"), sort_keys=True)
+    cards_before = json.dumps(report.build_cards(session.state), sort_keys=True)
+    msg = types.Content(role="user", parts=[types.Part(text=body.text)])
+    reply, agents_used, started, timings, models, built = "", [], {}, [], [], False
+    yield {"type": "start", "session_id": sid}
+    async for event in runner.run_async(user_id="web", session_id=sid, new_message=msg):
+        for call in event.get_function_calls() or []:
+            agents_used.append(call.name)
+            started[call.id] = (call.name, time.perf_counter())
+            yield {"type": "agent_start", "agent": call.name,
+                   "label": AGENT_NAMES.get(call.name, call.name), "at": round(time.perf_counter() - t0, 1)}
+        for resp in event.get_function_responses() or []:
+            name, t = started.pop(resp.id, (resp.name, t0))
+            secs = round(time.perf_counter() - t, 1)
+            timings.append({"agent": name, "seconds": secs})
+            yield {"type": "agent_done", "agent": name, "label": AGENT_NAMES.get(name, name), "seconds": secs}
+        built = built or (event.custom_metadata or {}).get("report") == "built-from-tool-results"
+        answered = (event.custom_metadata or {}).get("answered_by")
+        if answered and answered not in models:
+            models.append(answered)
+        if event.content and event.content.parts and not event.partial and not event.get_function_calls():
+            text = "".join(p.text or "" for p in event.content.parts if not getattr(p, "thought", False))
+            if text.strip():
+                reply = text  # keep the last real text, in case the final event comes back empty
+    session = await sessions.get_session(app_name=APP_NAME, user_id="web", session_id=sid)
+    matches = session.state.get("matches")
+    changed = json.dumps(matches, sort_keys=True) != before
+    cards = report.build_cards(session.state)
+    if not reply.strip():
+        reply = ("Here is what I checked for you. Each scheme is shown in a card below with its official link."
+                 if cards else "Sorry, I could not finish my answer. Please send your message again.")
+    # Gemini 4 double-checks the report in the background; the page asks for the result later.
+    lang = session.state.get("reply_language", "en")
+    review_id = review.start(reply, session.state, gemini()) if built else None
+    yield {
+        "type": "done", "session_id": sid, "review_id": review_id, "reply": reply, "agents_used": agents_used,
+        # "How I decided": the rules engine's own pass/fail output, sent only when it changed this turn.
+        "decisions": matches if changed else None,
+        # Report cards from real tool output (rules engine + Verifier), labelled Verified / Verify / ...
+        # Sent when the eligibility result or a Verifier check changed this turn.
+        "cards": render.localize_cards(cards, lang) if json.dumps(cards, sort_keys=True) != cards_before else [],
+        "language": lang, "ui": render.UI.get(lang, render.UI["en"]),
+        # Gemini's own short text (intro, questions, next steps) without the code-built list, when a list was built
+        "intro": session.state.get("reply_intro") if built else None,
+        "timings": timings, "total_seconds": round(time.perf_counter() - t0, 1),
+        "answered_by": models,  # which Gemini model(s) wrote the main agent's answers this turn
+    }
+
+
+@app.get("/api/review/{review_id}")
+def get_review(review_id: str):
+    """The background Gemini 4 check of a report: pending, done (agrees / issues, model, seconds) or failed."""
+    return review.results.get(review_id, {"status": "unknown"})
+
+
+def _friendly(e: Exception) -> tuple[int, str]:
+    if "No API key" in str(e):
+        return 503, "The Gemini API key is not set on the server yet."
+    if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
+        return 429, "Free-tier limit reached. Wait a minute and try again."
+    return 500, f"{type(e).__name__}: {str(e)[:300]}"
+
+
+@app.post("/api/chat", dependencies=[Depends(daily_cap)])
+async def chat(body: ChatIn):
+    """One JSON answer at the end (used by tests and as a fallback)."""
+    try:
+        async for ev in run_turn(body):
+            if ev["type"] == "done":
+                ev.pop("type")
+                return ev
+    except Exception as e:
+        raise HTTPException(*_friendly(e))
+
+
+@app.post("/api/chat/stream", dependencies=[Depends(daily_cap)])
+async def chat_stream(body: ChatIn):
+    """Same turn, streamed as one JSON object per line, so the page can show each agent live."""
+    async def lines():
+        try:
+            async for ev in run_turn(body):
+                yield json.dumps(ev, ensure_ascii=False) + "\n"
+        except Exception as e:
+            code, detail = _friendly(e)
+            yield json.dumps({"type": "error", "status": code, "detail": detail}) + "\n"
+    # No buffering by proxies, so each agent's progress line reaches the page as it happens
+    return StreamingResponse(lines(), media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@app.post("/api/transcribe", dependencies=[Depends(daily_cap)])
+async def transcribe(audio: UploadFile = File(...)):
+    data = await audio.read()
+    resp = await gemini().aio.models.generate_content(
+        model=FAST_MODEL,
+        contents=[types.Part.from_bytes(data=data, mime_type=audio.content_type or "audio/wav"),
+                  "Transcribe this speech exactly, in its original language and script. "
+                  "Return JSON with keys text and language (te, hi or en)."],
+        config=types.GenerateContentConfig(response_mime_type="application/json"),
+    )
+    return json.loads(resp.text)
+
+
+class SpeakIn(BaseModel):
+    text: str
+
+
+@app.post("/api/speak", dependencies=[Depends(daily_cap)])
+async def speak(body: SpeakIn):
+    resp = await gemini().aio.models.generate_content(
+        model=TTS_MODEL,
+        contents=f"Read this warmly and clearly:\n{body.text[:1500]}",
+        config=types.GenerateContentConfig(
+            response_modalities=["AUDIO"],
+            speech_config=types.SpeechConfig(voice_config=types.VoiceConfig(
+                prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name="Kore"))),
+        ),
+    )
+    pcm = resp.candidates[0].content.parts[0].inline_data.data
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:  # Gemini TTS returns raw 24 kHz 16-bit mono PCM
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(pcm)
+    return Response(buf.getvalue(), media_type="audio/wav")
+
+
+@app.post("/api/detect-document", dependencies=[Depends(daily_cap)])
+async def detect_document_type(photo: UploadFile = File(...)):
+    data = await photo.read()  # kept in memory only, never saved
+    resp = await gemini().aio.models.generate_content(
+        model=FAST_MODEL,
+        contents=[types.Part.from_bytes(data=data, mime_type=photo.content_type or "image/jpeg"),
+                  "What kind of Indian document is this (for example Aadhaar card, PAN card, bank passbook, "
+                  "caste certificate, project report, SHG membership proof)? Do not read out any numbers or names. "
+                  "Return JSON with keys document_type (short English name), readable (true/false) and note."],
+        config=types.GenerateContentConfig(response_mime_type="application/json"),
+    )
+    return json.loads(resp.text)

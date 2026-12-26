@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f7a4d">
+<meta name="description" content="BharatSahayak finds the government schemes you qualify for, checks them against official sources, and lists the documents you need, in Telugu, Hindi or English.">
+<title>BharatSahayak · find the schemes you qualify for</title>
+<style>
+  :root { --saffron:#e8772e; --green:#1f7a4d; --green-soft:#eef7f1; --ink:#1d1d1f; --muted:#62626a; --bg:#faf7f2; --line:#e6e2da; --amber:#b77900; --blue:#3f6698; }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Telugu","Noto Sans Devanagari",sans-serif; background:var(--bg); color:var(--ink); font-size:16px; }
+  header { position:sticky; top:0; z-index:5; background:var(--green); color:#fff; padding:10px 16px; display:flex; align-items:center; gap:12px; }
+  header .brand { flex:1; min-width:0; }
+  header h1 { margin:0; font-size:19px; letter-spacing:.2px; } header p { margin:1px 0 0; font-size:12.5px; opacity:.88; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  header button { border:1px solid rgba(255,255,255,.6); background:transparent; color:#fff; border-radius:999px; padding:6px 12px; font-size:13px; }
+  main { max-width:760px; margin:0 auto; padding:12px 12px 170px; }
+  /* Opening screen */
+  .hero { padding:8px 2px 4px; }
+  .hero h2 { font-size:24px; line-height:1.25; margin:8px 0 6px; }
+  .hero .lead { color:var(--muted); margin:0 0 14px; line-height:1.5; }
+  .points { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:0 0 16px; }
+  .point { background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px; font-size:13.5px; line-height:1.4; }
+  .point b { display:block; font-size:14px; margin-bottom:2px; }
+  .stories { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+  .story { text-align:left; background:#fff; border:1.5px solid var(--saffron); border-radius:14px; padding:12px; cursor:pointer; font:inherit; color:inherit; }
+  .story:hover, .story:focus-visible { background:#fff7f0; outline:none; }
+  .story .who { font-weight:650; font-size:15.5px; } .story .lang { float:right; font-size:12px; color:var(--saffron); font-weight:600; }
+  .story .what { color:var(--muted); font-size:13.5px; margin-top:4px; line-height:1.4; } .story .go { margin-top:8px; color:var(--green); font-weight:600; font-size:14px; }
+  .how { background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px; }
+  .how h3 { margin:0 0 8px; font-size:15px; }
+  .how ol { margin:0; padding-left:20px; font-size:13.5px; line-height:1.55; color:var(--muted); } .how ol b { color:var(--ink); }
+  .fine { font-size:12px; color:var(--muted); margin:12px 2px 0; line-height:1.45; }
+  /* Chat */
+  .msg { padding:10px 12px; border-radius:14px; margin:10px 0; line-height:1.5; white-space:pre-wrap; word-wrap:break-word; }
+  .user { background:#fff1e6; margin-left:12%; }
+  .bot { background:#fff; border:1px solid var(--line); margin-right:4%; }
+  .bot a { color:var(--green); }
+  .speak { margin-top:8px; border:1px solid var(--green); color:var(--green); background:#fff; border-radius:999px; padding:5px 12px; font-size:13px; }
+  .progress { background:#fff; border:1px dashed #cfc8bb; border-radius:14px; padding:8px 12px; margin:8px 4% 8px 0; font-size:14px; }
+  .progress div { margin:4px 0; } .progress .done { color:var(--green); } .progress .run::before { content:"⏳ "; }
+  .progress .total { color:var(--muted); font-size:12.5px; border-top:1px solid var(--line); padding-top:4px; margin-top:6px; }
+  .review { font-size:13px; margin:6px 4% 10px 0; padding:8px 10px; border-left:3px solid var(--green); background:var(--green-soft); border-radius:6px; }
+  .review.warn { border-left-color:var(--amber); background:#fff8e8; }
+  .fulltext { margin:4px 4% 8px 0; font-size:13.5px; } .fulltext summary { cursor:pointer; color:var(--muted); }
+  .fulltext .msg { margin-top:6px; }
+  /* Cards */
+  .cards { margin:8px 4% 8px 0; }
+  .group { font-size:13px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; margin:14px 2px 4px; }
+  .card { background:#fff; border:1px solid var(--line); border-left:6px solid #999; border-radius:12px; padding:10px 12px; margin:8px 0; }
+  .card.Verified { border-left-color:var(--green); } .card.Verify { border-left-color:var(--amber); }
+  .card.Needs\ info { border-left-color:var(--blue); } .card.Not\ eligible { border-left-color:#b0b0b0; opacity:.88; }
+  .badge { display:inline-block; font-size:12px; font-weight:600; border-radius:999px; padding:2px 8px; margin-left:6px; color:#fff; background:#999; vertical-align:2px; }
+  .Verified .badge { background:var(--green); } .Verify .badge { background:var(--amber); } .Needs\ info .badge { background:var(--blue); }
+  .card h3 { margin:0 0 4px; font-size:15.5px; line-height:1.35; } .card .meta { font-size:12.5px; color:var(--muted); margin-top:8px; line-height:1.5; }
+  .card .sum { font-size:14px; line-height:1.45; } .card .amt { font-weight:650; color:var(--green); }
+  .card .why { font-size:13.5px; margin:4px 0; } .card .alt { font-size:13.5px; background:var(--green-soft); border-radius:8px; padding:6px 8px; margin-top:6px; }
+  .card a { color:var(--green); font-weight:600; } details { margin-top:6px; font-size:13px; } summary { cursor:pointer; color:var(--muted); }
+  .chk { margin:2px 0; } .chk.pass::before { content:"✓ "; color:var(--green); } .chk.fail::before { content:"✗ "; color:#c62828; } .chk.unknown::before { content:"? "; color:var(--blue); }
+  .actions { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; } .actions button { border:1px solid var(--green); background:#fff; color:var(--green); border-radius:999px; padding:6px 12px; font-size:13px; }
+  /* Input bar */
+  footer { position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid var(--line); padding:8px 10px calc(8px + env(safe-area-inset-bottom)); }
+  #status { font-size:13px; color:var(--muted); min-height:18px; max-width:760px; margin:0 auto 4px; padding:0 4px; }
+  .row { display:flex; gap:8px; max-width:760px; margin:0 auto; align-items:center; }
+  #text { flex:1; min-width:0; padding:12px; border-radius:12px; border:1px solid #ccc; font-size:16px; }
+  button.round { flex:none; width:46px; height:46px; border-radius:50%; border:none; font-size:19px; background:var(--saffron); color:#fff; cursor:pointer; }
+  button.round.rec { background:#c62828; animation:pulse 1s infinite; } #send { background:var(--green); }
+  button:disabled { opacity:.5; }
+  @keyframes pulse { 50% { box-shadow:0 0 0 8px rgba(198,40,40,.15); } }
+  @media (max-width:600px) { .points { grid-template-columns:1fr; } .stories { grid-template-columns:1fr; } .hero h2 { font-size:21px; } .user { margin-left:8%; } }
+  @media print { header button, footer, .speak, .actions, .progress, .hero, .review, .fulltext { display:none !important; } main { padding-bottom:0; } details { display:block; } .card { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><h1>BharatSahayak</h1><p>తెలుగు · हिंदी · English · Gemini agents on Google Cloud Run</p></div>
+  <button id="restart" title="Start a new conversation">New chat</button>
+</header>
+<main id="log">
+  <section class="hero" id="hero">
+    <h2>Find the government schemes you really qualify for</h2>
+    <p class="lead">Tell BharatSahayak your situation by voice or text. It checks real scheme rules, opens the official pages, flags schemes that have ended, and lists the documents you need.</p>
+    <div class="points">
+      <div class="point"><b>Rules decide, not guesses</b>A rules engine checks each scheme's criteria and shows how it decided.</div>
+      <div class="point"><b>Checked today</b>End dates and official pages are checked live. Lapsed schemes get a working alternative.</div>
+      <div class="point"><b>Your language</b>Speak or type in Telugu, Hindi or English. Listen to the answer.</div>
+    </div>
+    <div class="stories">
+      <button class="story" data-demo="lakshmi"><span class="lang">తెలుగు</span><div class="who">Lakshmi, Nirmal (Telangana)</div><div class="what">Wants to start a pickle business with ₹1 lakh of her own and a ₹4 lakh project.</div><div class="go">Try her story →</div></button>
+      <button class="story" data-demo="student"><span class="lang">English</span><div class="who">Engineering student, Pune</div><div class="what">First-year UG, CAP admission, family income ₹6 lakh. Looking for scholarships and loans.</div><div class="go">Try his story →</div></button>
+    </div>
+    <div class="how">
+      <h3>How it works</h3>
+      <ol>
+        <li><b>Main agent</b> (Gemini) understands you and asks only for missing facts.</li>
+        <li><b>Eligibility agent</b> saves your facts and runs the rules engine on 52 schemes.</li>
+        <li><b>Verifier agent</b> checks end dates and opens each official page. <b>Document agent</b> builds your checklist, and can read a photo to tick off a document. Both run at the same time.</li>
+        <li>You get cards: Verified, Check first, Needs info, Not eligible, with official links.</li>
+      </ol>
+    </div>
+    <p class="fine">Guidance only, not an approval. Always confirm on the official website or at the office. Document photos are checked in memory and never stored; ID numbers and names are not read.</p>
+  </section>
+</main>
+<footer>
+  <div id="status" aria-live="polite"></div>
+  <div class="row">
+    <button class="round" id="photo" title="Show a document photo" aria-label="Show a document photo">📄</button>
+    <input type="file" id="file" accept="image/*" capture="environment" hidden>
+    <input id="text" placeholder="Type or tap the mic…" autocomplete="off" aria-label="Your message">
+    <button class="round" id="mic" title="Record a voice message" aria-label="Record a voice message">🎤</button>
+    <button class="round" id="send" title="Send" aria-label="Send">➤</button>
+  </div>
+</footer>
+<script>
+let sessionId = null, busy = false;
+const log = document.getElementById('log'), statusEl = document.getElementById('status'), input = document.getElementById('text');
+const hero = document.getElementById('hero');
+const DEMOS = { // one message with every fact, so the real agents run end to end in one turn
+  lakshmi: 'నేను తెలంగాణలోని నిర్మల్ జిల్లాలో ఒక గ్రామంలో ఉంటాను. నేను మహిళను, జనరల్ కేటగిరీ. పచ్చళ్ళ తయారీ కొత్త వ్యాపారం ప్రారంభించాలనుకుంటున్నాను. మొత్తం ప్రాజెక్ట్ ఖర్చు 4 లక్షలు, నా దగ్గర ఒక లక్ష రూపాయలు ఉన్నాయి.',
+  student: "I'm a first-year engineering (UG) student in Pune, Maharashtra, admitted through CAP. Male, general category, family income 6 lakh a year. My Class 12 percentile was 88 and my college is on the PM Vidyalaxmi list. What scholarships or loans can I get?"
+};
+const GROUPS = ['Verified','Verify','Needs info','Not eligible'];
+
+function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function render(md){ // tiny markdown: bold, list bullets, links (https only), bare URLs
+  return esc(md).replace(/^- /gm,'• ').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
+    .replace(/\[([^\]]+)\]\((https:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/(^|\s)(https:\/\/[^\s<]+)/g,'$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+}
+function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+function link(href, text){ const a=el('a',null,text); if(/^https:\/\//.test(href||'')){ a.href=href; a.target='_blank'; a.rel='noopener'; } return a; }
+const rupees = n => '₹'+Number(n).toLocaleString('en-IN');
+const scrollEnd = () => window.scrollTo(0,document.body.scrollHeight);
+function add(role, text, extra){
+  const d=el('div','msg '+role); d.innerHTML=render(text);
+  if(extra) d.appendChild(extra);
+  log.appendChild(d); scrollEnd(); return d;
+}
+function langOf(t){ if(/[\u0C00-\u0C7F]/.test(t)) return 'te-IN'; if(/[\u0900-\u097F]/.test(t)) return 'hi-IN'; return 'en-IN'; }
+function setBusy(b){ busy=b; for(const id of ['send','mic','photo']) document.getElementById(id).disabled=b; }
+
+async function speak(text){
+  statusEl.textContent='Preparing voice…';
+  try{
+    const r=await fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
+    if(!r.ok) throw new Error('tts '+r.status);
+    new Audio(URL.createObjectURL(await r.blob())).play();
+  }catch(e){ // fallback: the browser's own voice
+    const u=new SpeechSynthesisUtterance(text.replace(/https?:\S+/g,'')); u.lang=langOf(text); speechSynthesis.speak(u);
+  }
+  statusEl.textContent='';
+}
+
+function renderCards(cards, ui){
+  ui = ui || {};
+  const T = (k, d) => ui[k] || d;
+  const box=el('div','cards');
+  for(const g of GROUPS){
+    const list=cards.filter(c=>c.label===g); if(!list.length) continue;
+    box.appendChild(el('div','group',(list[0].label_text||g)+` (${list.length})`));
+    for(const c of list){
+      const d=el('div','card '+c.label);
+      const h=el('h3',null,c.name); h.appendChild(el('span','badge',c.label_text||c.label)); d.appendChild(h);
+      const sum=el('div','sum',(c.benefit_type_text?c.benefit_type_text+' · ':'')+c.benefit_summary);
+      if(c.estimated_benefit_inr && c.label==='Verified'){ sum.append(' · '); sum.appendChild(el('span','amt',`${T('about','about')} ${rupees(c.estimated_benefit_inr)}`)); }
+      d.appendChild(sum);
+      for(const w of c.why||[]) d.appendChild(el('div','why','• '+w));
+      if(c.alternative) d.appendChild(el('div','alt',`${T('alt','A working option you also qualify for:')} ${c.alternative.name}`+(c.alternative.source_check==='unreachable'?' '+T('alt_unreachable',''):'')));
+      if(c.checks && c.checks.length){ // "How I decided": the rules engine's own result for each rule
+        const det=el('details'); det.appendChild(el('summary',null,T('how','How I decided')));
+        for(const k of c.checks) det.appendChild(el('div','chk '+k.result, k.rule+(k.value!=null&&k.value!==''?` (${T('you','you')}: ${k.value})`:'')));
+        if(!c.rules_reviewed) det.appendChild(el('div','why',T('draft','Rules are a draft summary. Confirm on the official site.')));
+        d.appendChild(det);
+      }
+      const m=el('div','meta');
+      if(c.label!=='Not eligible' && c.apply_url && c.apply_ok===false){
+        m.append(`${T('apply_down','Apply page not opening right now. Try later or ask at')} ${c.apply_help||''} · `);
+      } else if(c.label!=='Not eligible' && c.apply_url){ m.appendChild(link(c.apply_url,T('apply','Apply')+' ↗')); m.append(' · '); }
+      if(c.source_url){ m.appendChild(link(c.source_url,c.source_label||T('source','Official source'))); if(c.source_check==='live_ok') m.append(` (${T('opened','opened just now')})`); m.append(' · '); }
+      m.append(`${T('last_checked','Last checked')} ${c.last_checked||'?'}`); d.appendChild(m);
+      box.appendChild(d);
+    }
+  }
+  const act=el('div','actions');
+  const pr=el('button',null,'🖨 Print / save PDF'); pr.onclick=()=>window.print();
+  const wa=el('button',null,'Share on WhatsApp'); wa.onclick=()=>{
+    const lines=cards.filter(c=>c.label!=='Not eligible').map(c=>`${c.label_text||c.label}: ${c.name}${c.apply_url&&c.apply_ok!==false?' '+c.apply_url:''}`);
+    window.open('https://wa.me/?text='+encodeURIComponent('BharatSahayak:\n'+lines.join('\n')),'_blank','noopener');
+  };
+  act.append(pr,wa); box.appendChild(act);
+  return box;
+}
+
+// Gemini 4 double-checks each report in the background. Shown when it arrives; if it never does, nothing is shown.
+async function watchReview(id){
+  for(let i=0;i<64;i++){
+    await new Promise(r=>setTimeout(r,5000));
+    const j=await fetch('/api/review/'+encodeURIComponent(id)).then(r=>r.json()).catch(()=>null);
+    if(!j || j.status==='failed' || j.status==='unknown') return;
+    if(j.status!=='done') continue;
+    const box=el('div', j.agrees?'review':'review warn', j.agrees
+      ? `✓ Second check by ${j.model} (${j.seconds}s): agrees with the rules engine.`
+      : `⚠ Second check by ${j.model} (${j.seconds}s): ${j.issues.join(' ')}`);
+    log.appendChild(box); scrollEnd(); return;
+  }
+}
+
+async function send(text, prefix){
+  text=(text||'').trim(); if(!text || busy) return;
+  hero.style.display='none';
+  input.value=''; add('user',(prefix||'')+text); setBusy(true);
+  const prog=el('div','progress'); prog.appendChild(el('div','run','Reading your message…'));
+  log.appendChild(prog); scrollEnd();
+  const rows={}; let thinking=null;
+  try{
+    const r=await fetch('/api/chat/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:sessionId,text})});
+    if(!r.ok){ const j=await r.json().catch(()=>({})); throw new Error(j.detail||r.status); }
+    const reader=r.body.getReader(), dec=new TextDecoder(); let buf='', done=null;
+    while(true){
+      const {value, done:end}=await reader.read(); if(end) break;
+      buf+=dec.decode(value,{stream:true}); let i;
+      while((i=buf.indexOf('\n'))>=0){
+        const line=buf.slice(0,i); buf=buf.slice(i+1); if(!line.trim()) continue;
+        const ev=JSON.parse(line);
+        if(ev.type==='start'){ sessionId=ev.session_id; prog.firstChild.className='done'; prog.firstChild.textContent='✓ Message received'; thinking=prog.appendChild(el('div','run','Main agent (Gemini): working out what you need…')); }
+        else if(ev.type==='agent_start'){ if(thinking){ thinking.className='done'; thinking.textContent='✓ Main agent (Gemini): planned the next step'; thinking=null; } const row=el('div','run',ev.label+'…'); rows[ev.agent]=row; prog.appendChild(row); }
+        else if(ev.type==='agent_done'){ const row=rows[ev.agent]||prog.appendChild(el('div')); row.className='done'; row.textContent=`✓ ${ev.label} (${ev.seconds}s)`; }
+        else if(ev.type==='error') throw new Error(ev.detail);
+        else if(ev.type==='done') done=ev;
+        scrollEnd();
+      }
+    }
+    if(!done) throw new Error('no answer');
+    if(thinking){ thinking.className='done'; thinking.textContent='✓ Main agent (Gemini): replied'; }
+    prog.appendChild(el('div','total',`Answered in ${done.total_seconds}s`+(done.answered_by&&done.answered_by.length?` · ${done.answered_by.join(', ')}`:'')));
+    const b=el('button','speak','🔊 Listen'); const spoken=done.intro||done.reply; b.onclick=()=>speak(spoken);
+    const wrap=el('div'); wrap.appendChild(b);
+    if(done.intro && done.cards.length){
+      // Gemini's own words first, then the cards; the same list as plain text is kept folded below
+      add('bot', done.intro, wrap);
+      log.appendChild(renderCards(done.cards, done.ui));
+      const det=el('details','fulltext'); det.appendChild(el('summary',null,'Show the full answer as text'));
+      const t=el('div','msg bot'); t.innerHTML=render(done.reply); det.appendChild(t); log.appendChild(det);
+    } else {
+      add('bot', done.reply, wrap);
+      if(done.cards.length) log.appendChild(renderCards(done.cards, done.ui));
+    }
+    scrollEnd();
+    if(done.review_id) watchReview(done.review_id);
+  }catch(e){ add('bot','Sorry, something went wrong: '+e.message+'. Please send your message again.'); }
+  finally{ setBusy(false); }
+}
+document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{ sessionId=null; send(DEMOS[b.dataset.demo]); });
+document.getElementById('send').onclick=()=>send(input.value);
+input.addEventListener('keydown',e=>{ if(e.key==='Enter') send(input.value); });
+// A link like /#try=lakshmi starts that sample story straight away (handy for judges and the demo video)
+const tryDemo=(location.hash.match(/try=(\w+)/)||[])[1]; if(DEMOS[tryDemo]) send(DEMOS[tryDemo]);
+document.getElementById('restart').onclick=()=>{
+  sessionId=null; [...log.children].forEach(c=>{ if(c!==hero) c.remove(); }); hero.style.display=''; window.scrollTo(0,0);
+};
+
+// Voice: record a short clip, convert to 16 kHz WAV, let Gemini transcribe it. Needs https (or localhost).
+let rec=null, chunks=[];
+function toWav(buf){
+  const d=buf.getChannelData(0), out=new DataView(new ArrayBuffer(44+d.length*2)), sr=buf.sampleRate;
+  const w=(o,s)=>{for(let i=0;i<s.length;i++) out.setUint8(o+i,s.charCodeAt(i));};
+  w(0,'RIFF'); out.setUint32(4,36+d.length*2,true); w(8,'WAVE'); w(12,'fmt '); out.setUint32(16,16,true);
+  out.setUint16(20,1,true); out.setUint16(22,1,true); out.setUint32(24,sr,true); out.setUint32(28,sr*2,true);
+  out.setUint16(32,2,true); out.setUint16(34,16,true); w(36,'data'); out.setUint32(40,d.length*2,true);
+  for(let i=0;i<d.length;i++){const s=Math.max(-1,Math.min(1,d[i])); out.setInt16(44+i*2,s<0?s*0x8000:s*0x7fff,true);}
+  return new Blob([out],{type:'audio/wav'});
+}
+document.getElementById('mic').onclick=async(ev)=>{
+  const btn=ev.currentTarget;
+  if(rec && rec.state==='recording'){ rec.stop(); return; }
+  let stream;
+  try{ stream=await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e){ statusEl.textContent='Microphone not available here (it needs https and permission). Please type instead.'; return; }
+  rec=new MediaRecorder(stream); chunks=[];
+  rec.ondataavailable=e=>chunks.push(e.data);
+  rec.onstop=async()=>{
+    stream.getTracks().forEach(t=>t.stop()); btn.classList.remove('rec'); statusEl.textContent='Listening to your message…';
+    try{
+      const ctx=new AudioContext({sampleRate:16000});
+      const buf=await ctx.decodeAudioData(await new Blob(chunks).arrayBuffer());
+      const fd=new FormData(); fd.append('audio',toWav(buf),'clip.wav');
+      const r=await fetch('/api/transcribe',{method:'POST',body:fd}); if(!r.ok) throw new Error(r.status); const j=await r.json();
+      statusEl.textContent=''; if(j.text) send(j.text, '🎤 ');
+    }catch(e){ statusEl.textContent='Could not understand the audio. Please type instead.'; }
+  };
+  rec.start(); btn.classList.add('rec'); statusEl.textContent='Recording… tap 🎤 again to stop';
+};
+
+// Phone photos can be 5-10 MB: send a 1600px JPEG instead (faster on mobile data, well under Cloud Run's limit)
+async function shrink(file){
+  try{
+    const img=await createImageBitmap(file), k=Math.min(1,1600/Math.max(img.width,img.height));
+    const c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',0.85));
+  }catch(e){ return file; }
+}
+// Document photo: identify the document type (kept in memory only), then tell the agent
+document.getElementById('photo').onclick=()=>document.getElementById('file').click();
+document.getElementById('file').onchange=async(e)=>{
+  const f=e.target.files[0]; if(!f) return; statusEl.textContent='Checking the document photo…';
+  const fd=new FormData();
+  try{
+    fd.append('photo',await shrink(f),'photo.jpg');
+    const r=await fetch('/api/detect-document',{method:'POST',body:fd}); if(!r.ok) throw new Error(r.status); const j=await r.json();
+    statusEl.textContent='';
+    send(`I showed a document photo: ${j.document_type} (${j.readable?'clear':'not clear'}). Please update my checklist.`);
+  }catch(err){ statusEl.textContent='Could not check that photo. Please try again.'; }
+  e.target.value='';
+};
+</script>
+</body>
+</html>

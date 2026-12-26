@@ -359,3 +359,16 @@ def test_how_i_decided_and_documents_follow_the_language():
     assert cards["PMEGP"]["source_label"] == render.UI["te"]["source"]
     docs = render.documents(state, "te")
     assert docs and all(d["status_text"] in (render.t("have", "te"), render.t("missing", "te")) for d in docs)
+
+
+def test_hindi_farmer_story():
+    farmer = {"situation": "farmer", "state": "Maharashtra", "district": "Nashik",
+              "gender": "male", "category": "obc", "is_farmer": True,
+              "owns_cultivable_land": True, "land_hectares": 1.5, "age": 42,
+              "is_income_tax_payer": False, "is_govt_employee_or_pensioner": False}
+    r = by_id(farmer)
+    assert r["PMKISAN"]["status"] == "eligible"
+    assert r["PMFBY"]["status"] == "eligible"
+    assert r["KCC"]["status"] == "eligible"
+    assert r["PMKMY"]["status"] == "not_eligible"       # age limit
+    assert r["MH_NAMOSHETKARI"]["status"] == "needs_info"

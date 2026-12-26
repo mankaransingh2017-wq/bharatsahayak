@@ -23,7 +23,7 @@
   .points { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:0 0 16px; }
   .point { background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px; font-size:13.5px; line-height:1.4; }
   .point b { display:block; font-size:14px; margin-bottom:2px; }
-  .stories { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+  .stories { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:16px; }
   .story { text-align:left; background:#fff; border:1.5px solid var(--saffron); border-radius:14px; padding:12px; cursor:pointer; font:inherit; color:inherit; }
   .story:hover, .story:focus-visible { background:#fff7f0; outline:none; }
   .story .who { font-weight:650; font-size:15.5px; } .story .lang { float:right; font-size:12px; color:var(--saffron); font-weight:600; }
@@ -93,6 +93,7 @@
     <div class="stories">
       <button class="story" data-demo="lakshmi"><span class="lang">తెలుగు</span><div class="who">Lakshmi, Nirmal (Telangana)</div><div class="what">Wants to start a pickle business with ₹1 lakh of her own and a ₹4 lakh project.</div><div class="go">Try her story →</div></button>
       <button class="story" data-demo="student"><span class="lang">English</span><div class="who">Engineering student, Pune</div><div class="what">First-year UG, CAP admission, family income ₹6 lakh. Looking for scholarships and loans.</div><div class="go">Try his story →</div></button>
+      <button class="story" data-demo="farmer"><span class="lang">हिंदी</span><div class="who">Farmer, Nashik (Maharashtra)</div><div class="what">1.5 hectares of his own land. Which farm schemes can he get?</div><div class="go">Try his story →</div></button>
     </div>
     <div class="how">
       <h3>How it works</h3>
@@ -122,7 +123,8 @@ const log = document.getElementById('log'), statusEl = document.getElementById('
 const hero = document.getElementById('hero');
 const DEMOS = { // one message with every fact, so the real agents run end to end in one turn
   lakshmi: 'నేను తెలంగాణలోని నిర్మల్ జిల్లాలో ఒక గ్రామంలో ఉంటాను. నేను మహిళను, జనరల్ కేటగిరీ. పచ్చళ్ళ తయారీ కొత్త వ్యాపారం ప్రారంభించాలనుకుంటున్నాను. మొత్తం ప్రాజెక్ట్ ఖర్చు 4 లక్షలు, నా దగ్గర ఒక లక్ష రూపాయలు ఉన్నాయి.',
-  student: "I'm a first-year engineering (UG) student in Pune, Maharashtra, admitted through CAP. Male, general category, family income 6 lakh a year. My Class 12 percentile was 88 and my college is on the PM Vidyalaxmi list. What scholarships or loans can I get?"
+  student: "I'm a first-year engineering (UG) student in Pune, Maharashtra, admitted through CAP. Male, general category, family income 6 lakh a year. My Class 12 percentile was 88 and my college is on the PM Vidyalaxmi list. What scholarships or loans can I get?",
+  farmer: 'मैं महाराष्ट्र के नाशिक ज़िले में किसान हूँ। मेरी उम्र 42 साल है, मैं पुरुष हूँ, OBC वर्ग से। मेरे पास 1.5 हेक्टेयर अपनी खेती की ज़मीन है। मैं आयकर नहीं भरता और घर में कोई सरकारी नौकरी या पेंशन वाला नहीं है। मुझे कौन सी सरकारी योजनाएँ मिल सकती हैं?'
 };
 const GROUPS = ['Verified','Verify','Needs info','Not eligible'];
 

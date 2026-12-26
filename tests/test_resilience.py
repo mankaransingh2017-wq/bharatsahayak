@@ -188,7 +188,7 @@ def test_telugu_report_is_fully_telugu_and_complete(monkeypatch):
     texts, state = run_turn(monkeypatch, lambda m: _text("ok"))
     from bharat_sahayak import render
     st = dict(state)
-    st["apply_ok:PMEGP"] = False      # as on the Mac: kviconline doesn't resolve, the PIB release does
+    st["apply_ok:PMEGP"] = False      # as seen in testing: kviconline doesn't resolve, the PIB release does
     st["verify_url:PMEGP"] = {"id": "PMEGP", "ok": True, "reachable": True, "source_label": "PIB release, 28 Oct 2026",
                               "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2329819"}
     out = render.build(st, "te")

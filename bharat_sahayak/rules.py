@@ -72,6 +72,8 @@ REQUIRED = {
 def derive(profile: dict) -> dict:
     """Adds computed facts that rules can use."""
     p = dict(profile)
+    if p.get("state"):
+        p["state"] = canonical_state(p["state"])
     for k in ("state", "gender", "category", "area", "sector", "situation", "course_level", "course_type"):
         if isinstance(p.get(k), str):
             p[k] = norm(p[k])
@@ -343,6 +345,23 @@ def evaluate(scheme: dict, profile: dict) -> dict:
             "estimated_benefit_inr": benefit_inr, "reasons": reasons,
             "missing_facts": sorted(set(missing)), "apply_url": scheme["apply_url"],
             "checks": checks, "rules_reviewed": scheme.get("rules_reviewed", False)}
+
+
+STATE_NAMES = {
+    "telangana": "Telangana", "ts": "Telangana", "telangana state": "Telangana", "తెలంగాణ": "Telangana",
+    "తెలంగాణా": "Telangana", "तेलंगाना": "Telangana",
+    "andhra pradesh": "Andhra Pradesh", "andhra": "Andhra Pradesh", "ap": "Andhra Pradesh",
+    "ఆంధ్రప్రదేశ్": "Andhra Pradesh", "ఆంధ్ర ప్రదేశ్": "Andhra Pradesh", "आंध्र प्रदेश": "Andhra Pradesh",
+    "maharashtra": "Maharashtra", "mh": "Maharashtra", "మహారాష్ట్ర": "Maharashtra", "महाराष्ट्र": "Maharashtra",
+}
+
+
+def canonical_state(state):
+    """"TS", "Telangana State" or "తెలంగాణ" all mean Telangana, so its state schemes are never skipped."""
+    if not isinstance(state, str):
+        return state
+    key = re.sub(r"\s+", " ", state.strip().lower().replace("_", " ")).removesuffix(" state").strip()
+    return STATE_NAMES.get(key, state.strip())
 
 
 def _in_state(scheme: dict, state: str | None) -> bool:

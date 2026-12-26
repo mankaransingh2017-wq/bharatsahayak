@@ -112,16 +112,16 @@ bharat_sahayak/review.py     Background Gemini 4 second check
 bharat_sahayak/schemes.json  52 schemes: rules, documents, dates, official sources
 static/index.html            The web page
 tests/                       Automated tests
-docs/                        Architecture diagram, writeup, demo script
+docs/                        Architecture diagram, writeup, demo video script
 ```
 
-## Prepared before the event / Built during the sprint
+## Prepared before the event / Built in Antigravity and during the sprint
 
 To be open with the judges about what was done when:
 
 **Prepared before the event (16 to 27 Dec 2026):** the idea and pitch, the scheme data (`schemes.json`), the rules engine, the ADK agents and tools, the web page, the tests, the deploy script and these docs. It was tested locally with a free Gemini API key.
 
-**Built during the sprint in Antigravity (28 Dec 2026):** _to fill in on the day with what was actually built there (planned: a Hindi farmer story and certificate-photo prefill, see `docs/ANTIGRAVITY_PLAN.md`), plus the Cloud Run deploy, changes from mentor feedback and the demo video._
+**Built in Antigravity (from 27 Dec 2026) and during the sprint (28 Dec):** _to fill in with what was actually built in Antigravity (planned: a Hindi farmer story and certificate-photo prefill), plus the Cloud Run deploy, changes from mentor feedback and the demo video._
 
 ## Limits
 

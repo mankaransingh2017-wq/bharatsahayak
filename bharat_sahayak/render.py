@@ -82,20 +82,23 @@ UI = {
            "alt": "This one needs checking. A working option you also qualify for:",
            "alt_unreachable": "(its official page could not be reached just now, so please confirm it too)",
            "apply_down": "Apply page not opening right now. Try later or ask at", "about": "about",
-           "source": "Official source", "listen": "🔊 Listen", "full": "Show the full answer as text"},
+           "source": "Official scheme page", "listen": "🔊 Listen", "full": "Show the full answer as text",
+           "documents": "Documents you need", "print": "🖨 Print / save PDF", "share": "Share on WhatsApp"},
     "te": {"how": "నేను ఎలా నిర్ణయించాను", "you": "మీరు", "apply": "దరఖాస్తు", "opened": "ఇప్పుడే తెరిచి చూశాం",
            "last_checked": "చివరిగా సరిచూసింది", "draft": "నియమాలు సంక్షిప్త సారాంశం. అధికారిక సైట్‌లో నిర్ధారించుకోండి.",
            "alt": "దీన్ని సరిచూడాలి. మీకు అర్హత ఉన్న మరో పథకం:",
            "alt_unreachable": "(దీని అధికారిక పేజీ ఇప్పుడు తెరుచుకోలేదు, దీన్నీ నిర్ధారించుకోండి)",
            "apply_down": "దరఖాస్తు పేజీ ఇప్పుడు తెరుచుకోవడం లేదు. తర్వాత ప్రయత్నించండి లేదా ఇక్కడ అడగండి:",
-           "about": "సుమారు", "source": "అధికారిక ఆధారం",
-           "listen": "🔊 వినండి", "full": "పూర్తి జవాబును టెక్స్ట్‌గా చూడండి"},
+           "about": "సుమారు", "source": "అధికారిక పథకం పేజీ",
+           "listen": "🔊 వినండి", "full": "పూర్తి జవాబును టెక్స్ట్‌గా చూడండి",
+           "documents": "మీకు కావలసిన పత్రాలు", "print": "🖨 ప్రింట్ / PDF", "share": "WhatsApp లో పంపండి"},
     "hi": {"how": "मैंने कैसे तय किया", "you": "आप", "apply": "आवेदन", "opened": "अभी खोलकर देखा",
            "last_checked": "आख़िरी जाँच", "draft": "नियम संक्षिप्त सारांश हैं। आधिकारिक साइट पर पुष्टि करें।",
            "alt": "इसकी जाँच ज़रूरी है। एक और योजना जिसके आप पात्र हैं:",
            "alt_unreachable": "(इसका आधिकारिक पेज अभी नहीं खुला, कृपया इसकी भी पुष्टि करें)",
            "apply_down": "आवेदन पेज अभी नहीं खुल रहा। बाद में कोशिश करें या यहाँ पूछें:", "about": "लगभग",
-           "source": "आधिकारिक स्रोत", "listen": "🔊 सुनें", "full": "पूरा जवाब टेक्स्ट में देखें"},
+           "source": "आधिकारिक योजना पेज", "listen": "🔊 सुनें", "full": "पूरा जवाब टेक्स्ट में देखें",
+           "documents": "ज़रूरी दस्तावेज़", "print": "🖨 प्रिंट / PDF", "share": "WhatsApp पर भेजें"},
 }
 
 
@@ -110,8 +113,35 @@ def localize_cards(cards: list[dict], lang: str) -> list[dict]:
         c["benefit_summary"] = tr(c["benefit_summary"], lang)
         c["why"] = [tr(w, lang) for w in c["why"]]
         c["apply_help"] = (rules.SCHEMES.get(c["id"], {}).get("apply_help") or {}).get(lang) or c.get("apply_help")
+        c["checks"] = [{**k, "rule": tr(k["rule"], lang), "value": value_text(k.get("value"), lang)}
+                       for k in c.get("checks", [])]
+        c["source_label"] = (UI.get(lang, UI["en"])["source"] if c.get("source_label") in (None, "Official scheme page")
+                             else tr(c["source_label"], lang))
         out.append(c)
     return out
+
+
+VALUES = {True: ("yes", "అవును", "हाँ"), False: ("no", "కాదు", "नहीं"),
+          "female": ("woman", "మహిళ", "महिला"), "male": ("man", "పురుషుడు", "पुरुष"),
+          "rural": ("village", "గ్రామం", "गाँव"), "urban": ("town or city", "పట్టణం", "शहर"),
+          "general": ("general", "జనరల్", "सामान्य"), "food_processing": ("food processing", "ఆహార తయారీ", "खाद्य प्रसंस्करण"),
+          "manufacturing": ("manufacturing", "తయారీ", "विनिर्माण"), "ug": ("UG", "UG", "UG"), "pg": ("PG", "PG", "PG")}
+
+
+def value_text(v, lang: str):
+    """A rule's value in plain words: true → yes, "female" → woman, 400000 → ₹4,00,000."""
+    i = _LANG_INDEX.get(lang, 0)
+    if isinstance(v, bool) or (isinstance(v, str) and v in VALUES):
+        return VALUES[v][i]
+    if isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 1000:
+        return _rupees(v)
+    return v
+
+
+def documents(state: dict, lang: str) -> list[dict]:
+    """The documents list for the page, in the user's language."""
+    return [{"document": doc_name(d["document"], lang), "have": d["status"] == "Have",
+             "status_text": t("have" if d["status"] == "Have" else "missing", lang)} for d in checklist(state)]
 
 
 def t(key: str, lang: str) -> str:
@@ -150,7 +180,9 @@ def phrases_to_translate(state: dict, lang: str) -> list[str]:
         return []
     out = []
     for c in report.build_cards(state):
-        out += [c["benefit_summary"], *c["why"]]
+        out += [c["benefit_summary"], *c["why"], *[k["rule"] for k in c.get("checks", [])]]
+        if c.get("source_label") and c["source_label"] != "Official scheme page":
+            out.append(c["source_label"])
     for item in checklist(state):
         if item["document"] not in DOCS:
             out.append(item["document"])

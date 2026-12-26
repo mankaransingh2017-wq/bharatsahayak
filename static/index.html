@@ -50,9 +50,13 @@
   .group { font-size:13px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; margin:14px 2px 4px; }
   .card { background:#fff; border:1px solid var(--line); border-left:6px solid #999; border-radius:12px; padding:10px 12px; margin:8px 0; }
   .card.Verified { border-left-color:var(--green); } .card.Verify { border-left-color:var(--amber); }
-  .card.Needs\ info { border-left-color:var(--blue); } .card.Not\ eligible { border-left-color:#b0b0b0; opacity:.88; }
+  .card.Needs-info { border-left-color:var(--blue); } .card.Not-eligible { border-left-color:#b0b0b0; opacity:.88; }
   .badge { display:inline-block; font-size:12px; font-weight:600; border-radius:999px; padding:2px 8px; margin-left:6px; color:#fff; background:#999; vertical-align:2px; }
-  .Verified .badge { background:var(--green); } .Verify .badge { background:var(--amber); } .Needs\ info .badge { background:var(--blue); }
+  .Verified .badge { background:var(--green); } .Verify .badge { background:var(--amber); } .Needs-info .badge { background:var(--blue); }
+  .docs { background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin:8px 0; }
+  .docs ul { margin:4px 0 0; padding-left:0; list-style:none; } .docs li { padding:3px 0; font-size:14.5px; }
+  .docs li.have::before { content:"✓ "; color:var(--green); font-weight:700; } .docs li.missing::before { content:"○ "; color:var(--amber); font-weight:700; }
+  .docs .st { color:var(--muted); font-size:13px; }
   .card h3 { margin:0 0 4px; font-size:15.5px; line-height:1.35; } .card .meta { font-size:12.5px; color:var(--muted); margin-top:8px; line-height:1.5; }
   .card .sum { font-size:14px; line-height:1.45; } .card .amt { font-weight:650; color:var(--green); }
   .card .why { font-size:13.5px; margin:4px 0; } .card .alt { font-size:13.5px; background:var(--green-soft); border-radius:8px; padding:6px 8px; margin-top:6px; }
@@ -152,7 +156,7 @@ async function speak(text){
   statusEl.textContent='';
 }
 
-function renderCards(cards, ui){
+function renderCards(cards, ui, docs){
   ui = ui || {};
   const T = (k, d) => ui[k] || d;
   const box=el('div','cards');
@@ -160,7 +164,7 @@ function renderCards(cards, ui){
     const list=cards.filter(c=>c.label===g); if(!list.length) continue;
     box.appendChild(el('div','group',(list[0].label_text||g)+` (${list.length})`));
     for(const c of list){
-      const d=el('div','card '+c.label);
+      const d=el('div','card '+c.label.replace(/ /g,'-'));
       const h=el('h3',null,c.name); h.appendChild(el('span','badge',c.label_text||c.label)); d.appendChild(h);
       const sum=el('div','sum',(c.benefit_type_text?c.benefit_type_text+' · ':'')+c.benefit_summary);
       if(c.estimated_benefit_inr && c.label==='Verified'){ sum.append(' · '); sum.appendChild(el('span','amt',`${T('about','about')} ${rupees(c.estimated_benefit_inr)}`)); }
@@ -182,9 +186,15 @@ function renderCards(cards, ui){
       box.appendChild(d);
     }
   }
+  if(docs && docs.length){ // documents: their own visible section (also printed)
+    box.appendChild(el('div','group',T('documents','Documents you need')+` (${docs.length})`));
+    const dv=el('div','docs'), ul=el('ul');
+    for(const x of docs){ const li=el('li',x.have?'have':'missing',x.document+' '); li.appendChild(el('span','st','· '+x.status_text)); ul.appendChild(li); }
+    dv.appendChild(ul); box.appendChild(dv);
+  }
   const act=el('div','actions');
-  const pr=el('button',null,'🖨 Print / save PDF'); pr.onclick=()=>window.print();
-  const wa=el('button',null,'Share on WhatsApp'); wa.onclick=()=>{
+  const pr=el('button',null,T('print','🖨 Print / save PDF')); pr.onclick=()=>window.print();
+  const wa=el('button',null,T('share','Share on WhatsApp')); wa.onclick=()=>{
     const lines=cards.filter(c=>c.label!=='Not eligible').map(c=>`${c.label_text||c.label}: ${c.name}${c.apply_url&&c.apply_ok!==false?' '+c.apply_url:''}`);
     window.open('https://wa.me/?text='+encodeURIComponent('BharatSahayak:\n'+lines.join('\n')),'_blank','noopener');
   };
@@ -239,12 +249,12 @@ async function send(text, prefix){
     if(done.intro && done.cards.length){
       // Gemini's own words first, then the cards; the same list as plain text is kept folded below
       add('bot', done.intro, wrap);
-      log.appendChild(renderCards(done.cards, done.ui));
+      log.appendChild(renderCards(done.cards, done.ui, done.documents));
       const det=el('details','fulltext'); det.appendChild(el('summary',null,(done.ui&&done.ui.full)||'Show the full answer as text'));
       const t=el('div','msg bot'); t.innerHTML=render(done.reply); det.appendChild(t); log.appendChild(det);
     } else {
       add('bot', done.reply, wrap);
-      if(done.cards.length) log.appendChild(renderCards(done.cards, done.ui));
+      if(done.cards.length) log.appendChild(renderCards(done.cards, done.ui, done.documents));
     }
     scrollEnd();
     if(done.review_id) watchReview(done.review_id, log.lastElementChild);

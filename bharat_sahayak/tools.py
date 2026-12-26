@@ -48,6 +48,8 @@ def collect_profile(facts: dict[str, Any], tool_context: ToolContext) -> dict:
     new = {k: v for k, v in facts.items() if v is not None and v != ""}
     keep, dropped = rules.check_against_words(new, profile, said)
     profile.update(keep)
+    if profile.get("state"):
+        profile["state"] = rules.canonical_state(profile["state"])
     profile = rules.infer_food_processing(profile, said)
     tool_context.state[PROFILE_KEY] = profile
     missing = rules.missing_facts(profile)
@@ -266,7 +268,9 @@ def build_checklist(scheme_ids: list[str], profile: dict, documents_have: list[s
 
 
 def checklist_ids(matches: list[dict]) -> list[str]:
-    return [m["id"] for m in matches or [] if m["status"] in ("eligible", "needs_info")]
+    """Documents are listed only for schemes the person can apply for or should check first (eligible on the
+    rules), not for schemes that still need a detail or that they don't qualify for."""
+    return [m["id"] for m in matches or [] if m["status"] == "eligible"]
 
 
 def generate_checklist(scheme_ids: list[str], tool_context: ToolContext) -> dict:

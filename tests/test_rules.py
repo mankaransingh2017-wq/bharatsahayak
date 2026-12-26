@@ -334,3 +334,28 @@ def test_documents_list_is_built_in_code_whatever_tool_was_used():
     docs = [d["document"] for d in render.checklist(state)]
     assert "Aadhaar card" in docs and "Caste certificate" not in docs
     assert "**Documents**" in render.build(state, "en")
+
+
+def test_state_spellings_all_find_the_state_schemes():
+    for st in ("Telangana", "TS", "Telangana State", "తెలంగాణ", "तेलंगाना"):
+        r = by_id({**LAKSHMI, "state": st})
+        assert r["TG_RYV"]["status"] == "not_eligible" and r["TG_TPRIDE"]["status"] == "not_eligible", st
+
+
+def test_documents_only_for_schemes_the_person_qualifies_for():
+    from bharat_sahayak import render
+    m = rules.match(LAKSHMI)
+    docs = [d["document"] for d in render.checklist({"matches": m, "profile": LAKSHMI})]
+    assert not any("ending" in d for d in docs)   # no street-vendor certificate (SVANidhi only needs info)
+
+
+def test_how_i_decided_and_documents_follow_the_language():
+    from bharat_sahayak import render, report
+    state = {"matches": rules.match(LAKSHMI), "profile": LAKSHMI}
+    render.remember("te", ["New unit, not an existing business"], ["కొత్త యూనిట్"])
+    cards = {c["id"]: c for c in render.localize_cards(report.build_cards(state), "te")}
+    first = cards["PMEGP"]["checks"][0]
+    assert first["rule"] == "కొత్త యూనిట్" and first["value"] == "అవును"
+    assert cards["PMEGP"]["source_label"] == render.UI["te"]["source"]
+    docs = render.documents(state, "te")
+    assert docs and all(d["status_text"] in (render.t("have", "te"), render.t("missing", "te")) for d in docs)

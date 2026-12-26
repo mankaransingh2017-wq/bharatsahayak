@@ -133,6 +133,7 @@ async def run_turn(body: ChatIn):
         # Sent when the eligibility result or a Verifier check changed this turn.
         "cards": render.localize_cards(cards, lang) if json.dumps(cards, sort_keys=True) != cards_before else [],
         "language": lang, "ui": render.UI.get(lang, render.UI["en"]),
+        "documents": render.documents(session.state, lang) if cards else [],
         # Gemini's own short text (intro, questions, next steps) without the code-built list, when a list was built
         "intro": session.state.get("reply_intro") if built else None,
         "timings": timings, "total_seconds": round(time.perf_counter() - t0, 1),

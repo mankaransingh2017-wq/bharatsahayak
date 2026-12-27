@@ -127,7 +127,7 @@ function setPageLang(text){ if(!chosen){ const code=langOf(text).slice(0,2); sho
 // One list fills both the drop-down and the large buttons
 function fillLangs(){
   const pick=document.getElementById('langpick'), big=document.getElementById('langs');
-  pick.replaceChildren(new Option('Language','')); big.replaceChildren();
+  pick.replaceChildren(new Option('A అ अ','')); big.replaceChildren();
   for(const l of LANGS){
     pick.appendChild(new Option(l.native,l.code));
     const b=document.createElement('button'); b.textContent=l.native; b.lang=l.code; b.onclick=()=>setLang(l.code); big.appendChild(b);
@@ -171,12 +171,38 @@ async function speak(text){
   statusEl.textContent='';
 }
 
+// The whole phrase ("about ₹1,40,000", "साल में ₹6,000") with the amount in large figures inside it
+const phrase = b => b.line || [b.lead,b.amount,b.per].filter(Boolean).join(' ');
+function amountIn(p, b){
+  const line=phrase(b), at=line.indexOf(b.amount);
+  if(at<0){ p.append(el('span','words',line)); return p; }
+  const before=line.slice(0,at).trim(), after=line.slice(at+b.amount.length).trim();
+  if(before) p.append(el('small',null,before),' ');
+  p.append(el('span',null,b.amount)); if(after) p.append(' ',el('small',null,after));
+  return p;
+}
+// What the person could get: the kind of money, the amount in large figures, then what it is based on.
+// The server sends every word ready in the reply's language (b.line is the whole phrase).
+function benefit(b){
+  const g=el('div','gain '+b.kind), p=el('p','amt');
+  g.appendChild(el('p','money',b.kind_text));
+  if(b.amount) amountIn(p,b);
+  else p.appendChild(el('span','words',b.headline||''));
+  if(p.textContent) g.appendChild(p);
+  if(b.basis) g.appendChild(el('p','basis',b.basis));
+  if(b.note) g.appendChild(el('p','caution',b.note));  // e.g. check the current amount at the office
+  return g;
+}
 function renderCard(c, T){
   const d=el('article','card '+c.label.replace(/ /g,'-')), top=el('header'), body=el('div','body');
-  top.appendChild(el('h3',null,c.name)); top.appendChild(el('span','badge',c.label_text||c.label)); d.append(top,body);
-  if(c.estimated_benefit_inr && c.label==='Verified'){ const a=el('p','amt',rupees(c.estimated_benefit_inr)); a.prepend(el('small',null,T('about','about')+' ')); body.appendChild(a); }
-  const sum=el('p','sum'); if(c.benefit_type_text) sum.appendChild(el('b','kind',c.benefit_type_text)); sum.append(' '+c.benefit_summary); body.appendChild(sum);
+  const b=c.benefit, lost=c.label==='Verify', out=c.label==='Not eligible';  // no large amount on a scheme that has ended or doesn't fit
+  top.appendChild(el('span','badge',c.label_text||c.label));
+  if(b && !lost && !out) top.appendChild(benefit(b));
+  top.appendChild(el('h3',null,c.name)); d.append(top,body);
+  if(!b && c.estimated_benefit_inr && c.label==='Verified'){ const a=el('p','amt',rupees(c.estimated_benefit_inr)); a.prepend(el('small',null,T('about','about')+' ')); body.appendChild(a); }
+  const sum=el('p','sum'); if(!b && c.benefit_type_text) sum.appendChild(el('b','kind',c.benefit_type_text)); sum.append(' '+(c.about||c.benefit_summary)); body.appendChild(sum);
   for(const w of c.why||[]) body.appendChild(el('p','why',w));
+  if(b && lost) body.appendChild(benefit(b));  // small and grey, after the warning
   if(c.alternative){ const a=el('p','alt',T('alt','A working option you also qualify for:')+' '); a.appendChild(el('b',null,c.alternative.name)); if(c.alternative.source_check==='unreachable') a.append(' '+T('alt_unreachable','')); body.appendChild(a); }
   if(c.checks && c.checks.length){ // "How I decided": the rules engine's own result for each rule
     const det=el('details','rules'); det.appendChild(el('summary',null,T('how','How I decided')));
@@ -191,9 +217,10 @@ function renderCard(c, T){
   m.append(T('last_checked','Last checked')+' '+(c.last_checked||'?')); body.appendChild(m);
   return d;
 }
-function renderCards(cards, ui, docs){
+function renderCards(cards, ui, docs, total){
   ui = ui || {};
   const T = (k, d) => ui[k] || d, box=el('div','cards'), res=el('div','results'), side=el('div','side'); box.append(res,side);
+  if(total){ const t=el('div','total-sign'); t.append(amountIn(el('p','sumup'),total)); if(total.text) t.append(el('p',null,total.text)); if(total.note) t.append(el('p','basis',total.note)); res.appendChild(t); }
   for(const g of GROUPS){
     const list=cards.filter(c=>c.label===g); if(!list.length) continue;
     const title=(list[0].label_text||g)+' ('+list.length+')', grid=el('div','grid g-'+g.replace(/ /g,'-'));
@@ -210,7 +237,8 @@ function renderCards(cards, ui, docs){
   const act=el('div','actions');
   const pr=el('button',null,T('print','Print / save PDF').replace('🖨 ','')); pr.onclick=()=>window.print();
   const wa=el('button',null,T('share','Share on WhatsApp')); wa.onclick=()=>{
-    const lines=cards.filter(c=>c.label!=='Not eligible').map(c=>(c.label_text||c.label)+': '+c.name+(c.apply_url&&c.apply_ok!==false?' '+c.apply_url:''));
+    const gets=c=>{ const b=c.benefit; return b && c.label!=='Verify' ? ' ('+b.kind_text+(b.amount ? ': '+phrase(b) : b.headline ? ': '+b.headline : '')+(b.note ? '; '+b.note : '')+')' : ''; };
+    const lines=cards.filter(c=>c.label!=='Not eligible').map(c=>(c.label_text||c.label)+': '+c.name+gets(c)+(c.apply_url&&c.apply_ok!==false?' '+c.apply_url:''));
     window.open('https://wa.me/?text='+encodeURIComponent('BharatSahayak:\n'+lines.join('\n')),'_blank','noopener');
   };
   act.append(pr,wa); side.appendChild(act);
@@ -266,12 +294,12 @@ async function send(text, prefix){
     if(done.intro && done.cards.length){
       // Gemini's own words first, then the cards; the same list as plain text is kept folded below
       add('bot', done.intro, wrap);
-      log.appendChild(renderCards(done.cards, done.ui, done.documents));
+      log.appendChild(renderCards(done.cards, done.ui, done.documents, done.total));
       const det=el('details','fulltext'); det.appendChild(el('summary',null,(done.ui&&done.ui.full)||'Show the full answer as text'));
       const t=el('div','msg bot'); t.innerHTML=render(done.reply); det.appendChild(t); log.appendChild(det);
     } else {
       add('bot', done.reply, wrap);
-      if(done.cards.length) log.appendChild(renderCards(done.cards, done.ui, done.documents));
+      if(done.cards.length) log.appendChild(renderCards(done.cards, done.ui, done.documents, done.total));
     }
     scrollEnd();
     window.Account?.onCheck(done.check, sessionId, sampleChat);

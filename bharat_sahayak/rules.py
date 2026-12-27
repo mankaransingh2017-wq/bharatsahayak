@@ -496,15 +496,13 @@ def evaluate(scheme: dict, profile: dict) -> dict:
     if failed:
         missing = []  # already ruled out; no need to ask more
     benefit_inr = None
-    sub = scheme.get("subsidy")
-    if not failed and not missing and sub and sub["base"] in p:
-        for rate in sub["rates"]:
-            if _conds_hold(rate.get("when", []), p):
-                benefit_inr = int(p[sub["base"]] * rate["pct"] / 100)
-                if sub.get("cap_inr"):
-                    benefit_inr = min(benefit_inr, sub["cap_inr"])
-                reasons.append(f"{rate['pct']}% subsidy: about Rs {benefit_inr:,}.")
-                break
+    if not failed and not missing and scheme.get("subsidy"):
+        # same figure, limits and wording ("about" / "up to") as the benefit card, so the two never disagree
+        from . import benefits
+        got = benefits.figure(scheme["id"], profile)
+        if got:
+            benefit_inr, lead = got[0], got[1]
+            reasons.append(f"Subsidy: {lead} Rs {benefit_inr:,}.")
     if not failed and not missing and scheme["benefit_type"] == "loan" and "loan_needed_inr" in p:
         reasons.append(f"Loan needed: about Rs {p['loan_needed_inr']:,}.")
     status = "not_eligible" if failed else ("needs_info" if missing else "eligible")

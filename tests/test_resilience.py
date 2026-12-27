@@ -313,7 +313,8 @@ def test_list_copied_from_history_is_not_shown_twice(monkeypatch):
     final = texts[-1]
     assert final.startswith("I've noted your Aadhaar card.")
     assert final.count("You can apply now") == 1 and final.count("not an approval") == 1
-    assert state["reply_intro"] == "I've noted your Aadhaar card."
+    assert state["reply_intro"].startswith("I've noted your Aadhaar card.")
+    assert "₹1,40,000" in state["reply_intro"]  # the biggest benefit, added in code
     # a heading word mid-sentence is not a list
     assert render.without_copied_list("Keep your Documents ready.") == "Keep your Documents ready."
     assert render.without_copied_list("**आप अभी आवेदन कर सकते हैं**\n- x") == ""

@@ -213,7 +213,7 @@
     "business"
    ],
    "benefit_type": "loan",
-   "benefit_summary": "Collateral-free bank loan, not a grant. Shishu up to Rs 50,000; Kishore Rs 50,000 to 5 lakh; Tarun Rs 5 to 10 lakh; Tarun Plus Rs 10 to 20 lakh.",
+   "benefit_summary": "Collateral-free bank loan, not a grant. Shishu up to Rs 50,000; Kishore Rs 50,000 to 5 lakh; Tarun Rs 5 to 10 lakh; Tarun Plus Rs 10 to 20 lakh, only after repaying a Tarun loan.",
    "rules": [
     {
      "field": "loan_needed_inr",
@@ -1081,8 +1081,8 @@
    ],
    "end_date": null,
    "last_checked": "2026-12-25",
-   "status": "active",
-   "status_note": "",
+   "status": "verify",
+   "status_note": "Applications for this year closed on 15 Nov 2026.",
    "status_sources": [],
    "rules_reviewed": true,
    "aliases": [
@@ -1588,7 +1588,7 @@
     "farmer"
    ],
    "benefit_type": "cash",
-   "benefit_summary": "₹12,000 a year for landless agricultural labour families.",
+   "benefit_summary": "Yearly help for landless farm-labour families. The rules are not final yet and no 2026-27 budget was found, so check at the office.",
    "rules": [
     {
      "field": "owns_cultivable_land",
@@ -1615,7 +1615,7 @@
    "source_keywords": [],
    "end_date": null,
    "last_checked": "2026-12-17",
-   "status": "active",
+   "status": "verify",
    "status_note": "No official scheme web page found yet. Apply through your village or ward secretariat.",
    "status_sources": [],
    "rules_reviewed": false,
@@ -1635,7 +1635,7 @@
     "business"
    ],
    "benefit_type": "subsidy+loan",
-   "benefit_summary": "Subsidised self-employment units up to ₹3 lakh (70–100% subsidy) for SC, ST, BC, EBC/EWS and minority youth.",
+   "benefit_summary": "Subsidised self-employment units up to ₹3 lakh for SC, ST, BC, EBC/EWS and minority youth.",
    "rules": [
     {
      "field": "category",
@@ -1813,7 +1813,7 @@
     "women_welfare"
    ],
    "benefit_type": "grant",
-   "benefit_summary": "Marriage assistance of ₹1,00,116 paid to the bride's mother.",
+   "benefit_summary": "Marriage assistance of ₹1,00,116 paid to the bride's family.",
    "rules": [
     {
      "field": "bride_age",
@@ -2023,7 +2023,7 @@
     "student"
    ],
    "benefit_type": "cash",
-   "benefit_summary": "₹15,000 a year per school-going child, paid to the mother.",
+   "benefit_summary": "₹15,000 per school-going child a year, paid to the mother; part may go to the school.",
    "rules": [
     {
      "field": "class",

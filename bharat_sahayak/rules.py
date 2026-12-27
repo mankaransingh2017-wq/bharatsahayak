@@ -131,7 +131,7 @@ FOOD_INDIC = ("పచ్చడి", "పచ్చళ్ళ", "పచ్చళ్
 
 
 def _words(text: str) -> list[str]:
-    return re.findall(r"[\w\u0900-\u097f\u0c00-\u0c7f]+", text.lower())
+    return re.findall(r"[\w\u0900-\u0d7f]+", text.lower())  # letters and vowel signs of the Indian scripts
 
 
 def mentions_food(text: str) -> bool:
@@ -160,6 +160,13 @@ NUMBER_WORDS = {
     "half": 0.5, "एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पांच": 5, "पाँच": 5, "छह": 6, "सात": 7, "आठ": 8, "नौ": 9,
     "दस": 10, "आधा": 0.5, "ఒక": 1, "ఒకటి": 1, "రెండు": 2, "మూడు": 3, "నాలుగు": 4, "ఐదు": 5, "ఆరు": 6, "ఏడు": 7,
     "ఎనిమిది": 8, "తొమ్మిది": 9, "పది": 10, "అర": 0.5,
+    # Tamil, Kannada, Marathi, Bengali (digits in any script are read by numbers_said already)
+    "ஒன்று": 1, "ஒரு": 1, "இரண்டு": 2, "மூன்று": 3, "நான்கு": 4, "ஐந்து": 5, "ஆறு": 6, "ஏழு": 7, "எட்டு": 8,
+    "ஒன்பது": 9, "பத்து": 10, "அரை": 0.5,
+    "ಒಂದು": 1, "ಎರಡು": 2, "ಮೂರು": 3, "ನಾಲ್ಕು": 4, "ಐದು": 5, "ಆರು": 6, "ಏಳು": 7, "ಎಂಟು": 8, "ಒಂಬತ್ತು": 9, "ಹತ್ತು": 10,
+    "ಅರ್ಧ": 0.5,
+    "दोन": 2, "पाच": 5, "सहा": 6, "नऊ": 9, "दहा": 10, "अर्धा": 0.5,
+    "এক": 1, "দুই": 2, "তিন": 3, "চার": 4, "পাঁচ": 5, "ছয়": 6, "সাত": 7, "আট": 8, "নয়": 9, "দশ": 10, "আধা": 0.5,
 }
 NUMERIC_FACTS = ("age", "annual_family_income_inr", "project_cost_inr", "own_contribution_inr", "class12_percentile",
                  "land_hectares", "child_age", "bride_age", "attendance_pct", "mgnrega_days")
@@ -440,6 +447,11 @@ STATE_NAMES = {
     "andhra pradesh": "Andhra Pradesh", "andhra": "Andhra Pradesh", "ap": "Andhra Pradesh",
     "ఆంధ్రప్రదేశ్": "Andhra Pradesh", "ఆంధ్ర ప్రదేశ్": "Andhra Pradesh", "आंध्र प्रदेश": "Andhra Pradesh",
     "maharashtra": "Maharashtra", "mh": "Maharashtra", "మహారాష్ట్ర": "Maharashtra", "महाराष्ट्र": "Maharashtra",
+    # Tamil, Kannada and Bengali spellings
+    "தெலங்கானா": "Telangana", "தெலுங்கானா": "Telangana", "ஆந்திரப் பிரதேசம்": "Andhra Pradesh",
+    "ஆந்திரா": "Andhra Pradesh", "மகாராஷ்டிரா": "Maharashtra", "ತೆಲಂಗಾಣ": "Telangana", "ಆಂಧ್ರ ಪ್ರದೇಶ": "Andhra Pradesh",
+    "ಆಂಧ್ರಪ್ರದೇಶ": "Andhra Pradesh", "ಮಹಾರಾಷ್ಟ್ರ": "Maharashtra", "তেলেঙ্গানা": "Telangana",
+    "অন্ধ্রপ্রদেশ": "Andhra Pradesh", "অন্ধ্র প্রদেশ": "Andhra Pradesh", "মহারাষ্ট্র": "Maharashtra",
 }
 
 

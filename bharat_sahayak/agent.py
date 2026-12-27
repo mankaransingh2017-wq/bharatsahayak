@@ -14,7 +14,7 @@ from google.adk.models import Gemini, LlmResponse
 from google.adk.tools.agent_tool import AgentTool
 from google.genai import errors, types
 
-from . import render, rules, tools
+from . import languages, render, rules, tools
 
 # Orchestrator: a Gemini 4 model when one answers fast enough, else Flash-Lite. ROOT_MODELS (in .env) is the
 # list the background check goes through, in order; the first one that answers in time is used.
@@ -275,25 +275,20 @@ class ResilientGemini(Gemini):
 
 # ---------- Reply language ----------
 
-SCRIPTS = {"te": ("\u0c00", "\u0c7f", "Telugu"), "hi": ("\u0900", "\u097f", "Hindi")}
-
-
 def script_of(text: str) -> str:
-    """te, hi or en, from the letters used."""
-    letters = [c for c in text or "" if c.isalpha()]
-    for code, (lo, hi, _) in SCRIPTS.items():
-        if letters and sum(lo <= c <= hi for c in letters) / len(letters) > 0.3:
-            return code
-    return "en"
+    """The language a message is written in, from its script (en, hi, te, ta, ...)."""
+    return languages.detect(text)
 
 
 # The page's photo button sends this fixed English line; it must not switch a Telugu or Hindi chat to English.
 PHOTO_MESSAGE = "I showed a document photo:"
 
 
-def reply_language(text: str, earlier: str | None) -> str:
-    """The language to answer in: the script of the user's message, except for the photo button's fixed
-    message, which keeps the language the chat was already in."""
+def reply_language(text: str, earlier: str | None, chosen: str | None = None) -> str:
+    """The language to answer in: the one the person picked on the page if any; otherwise the script of their
+    message, except for the photo button's fixed message, which keeps the language the chat was already in."""
+    if chosen:
+        return chosen
     if text.strip().startswith(PHOTO_MESSAGE) and earlier:
         return earlier
     return script_of(text)
@@ -346,7 +341,7 @@ async def finish_reply(callback_context, llm_response):
     user = callback_context.user_content
     state = callback_context.state
     want = reply_language(" ".join(p.text or "" for p in (user.parts if user and user.parts else [])),
-                          state.get("reply_language"))
+                          state.get("reply_language"), state.get("chosen_language"))
     state["reply_language"] = want
     if any(p.function_call for p in parts):
         return run_intake_first(parts, llm_response)
@@ -356,7 +351,7 @@ async def finish_reply(callback_context, llm_response):
     # A list is shown only once the Verifier has checked the schemes: never unchecked guesses on a busy turn.
     pending = bool(state.get("report_pending")) and render.verified(state.to_dict())
     busy = text == BUSY_MESSAGE
-    translate_reply = want != "en" and bool(text) and not busy and script_of(text) != want
+    translate_reply = bool(text) and not busy and not languages.in_script(text, want)
     phrases = render.phrases_to_translate(state.to_dict(), want) if pending and want != "en" else []
     original = "".join(p.text or "" for p in parts if not p.thought).strip()
     if not pending and not translate_reply and text == original:
@@ -364,9 +359,9 @@ async def finish_reply(callback_context, llm_response):
     meta = dict(llm_response.custom_metadata or {})
     if translate_reply or phrases:
         items = ([text] if translate_reply else []) + phrases
-        out = await _translate_all(items, SCRIPTS[want][2])
+        out = await _translate_all(items, languages.name(want))
         if out:
-            if translate_reply and script_of(out[0]) == want:
+            if translate_reply and languages.in_script(out[0], want):
                 text = out[0]
                 meta["translated_to"] = want
             render.remember(want, phrases, out[1:] if translate_reply else out)
@@ -495,13 +490,16 @@ root_agent = Agent(
     model=model(ROOT_MODEL),
     description="Multilingual guide from a citizen's need to a verified, source-linked scheme application plan.",
     instruction=f"""You are BharatSahayak, a patient helper for Indian citizens. Today is {TODAY}.
-ALWAYS reply in the language and script of the user's latest message (Telugu, Hindi or English), headings included.
+{{chosen_language_note?}}
+Otherwise reply in the language and script of the user's latest message, headings included.
 Use short, simple sentences.
 
 Flow:
 1. Work out the life situation: business, farmer, student or women_welfare. Anyone who wants to start or run a
    business (a woman too) is "business": never ask a business owner whether they want business or welfare schemes.
-   women_welfare is only for a woman asking about welfare support with no business in mind.
+   women_welfare is the welfare group, for ANYONE (men too): support for women and girls, a house, an LPG
+   connection, a pension, or life or accident insurance. A short opener like "I need help with a house" or
+   "pension and insurance" is enough to pick the situation; then ask for the missing facts.
 2. Send every fact the user gives to intake_eligibility_agent, in their own words; never add a number they didn't say. If it returns still_missing, ask the user for
    at most TWO of those facts, in plain words. Never ask for a fact you already have.
 3. When it returns matched schemes, call document_assistant_agent AND scheme_verifier_agent in the SAME step,

@@ -14,6 +14,7 @@
   header { position:sticky; top:0; z-index:5; background:var(--green); color:#fff; padding:10px 16px; display:flex; align-items:center; gap:12px; }
   header .brand { flex:1; min-width:0; }
   header h1 { margin:0; font-size:19px; letter-spacing:.2px; } header p { margin:1px 0 0; font-size:12.5px; opacity:.88; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  header select { margin-left:auto; border-radius:999px; padding:5px 8px; font-size:13px; max-width:40vw; }
   header button { border:1px solid rgba(255,255,255,.6); background:transparent; color:#fff; border-radius:999px; padding:6px 12px; font-size:13px; }
   main { max-width:760px; margin:0 auto; padding:12px 12px 170px; }
   /* Opening screen */
@@ -82,6 +83,7 @@
 <body>
 <header>
   <div class="brand"><h1>BharatSahayak</h1><p>తెలుగు · हिंदी · English · Gemini agents on Google Cloud Run</p></div>
+  <select id="langpick" aria-label="Language"></select>
   <button id="restart" title="Start a new conversation">New chat</button>
 </header>
 <nav id="tabs" hidden></nav>
@@ -154,11 +156,32 @@ const PAGE = {
 };
 let P = PAGE.en;
 const PHOTO_MSG='I showed a document photo:';  // fixed text; keeps the chat's language (see agent.PHOTO_MESSAGE)
-function setPageLang(text){
-  const code = langOf(text).slice(0,2); P = PAGE[code] || PAGE.en;
-  document.documentElement.lang = code; window.Account?.setLang(code);
+// The language picked by the person (one saved choice, shared with account.js under the key bs:lang).
+// null = not picked yet: then each message's script decides, as before.
+let LANGS = [{code:'en',native:'English'},{code:'te',native:'తెలుగు'},{code:'hi',native:'हिंदी'}], UIW = {};
+let chosen = (()=>{ try{ return JSON.parse(localStorage.getItem('bs:lang')); }catch(e){ return null; } })();
+function showLang(code){
+  P = PAGE[code] || UIW[code] || PAGE.en; document.documentElement.lang = code;
   document.getElementById('restart').textContent = P.newchat; input.placeholder = P.placeholder;
+  const pick=document.getElementById('langpick'); if(pick) pick.value = chosen || '';
 }
+// One function for every language control on the page (and for the account screens' bs:lang event)
+function setLang(code){
+  if(!LANGS.some(l=>l.code===code)) return;
+  chosen = code; try{ localStorage.setItem('bs:lang', JSON.stringify(code)); }catch(e){}
+  window.Account?.setLang(code); showLang(code);
+}
+document.getElementById('langpick').onchange=e=>{ if(e.target.value) setLang(e.target.value); };
+document.addEventListener('bs:lang', e=>{ if(e.detail && e.detail!==chosen) setLang(e.detail); });
+function setPageLang(text){ if(!chosen){ const code=langOf(text).slice(0,2); showLang(code); window.Account?.setLang(code); } }
+// The offered languages and the page's words in each come from the server (only fully tested languages are offered)
+fetch('/api/languages').then(r=>r.json()).then(j=>{
+  LANGS = j.languages; for(const l of LANGS) UIW[l.code] = l.ui;
+  const pick=document.getElementById('langpick'); pick.replaceChildren();
+  pick.appendChild(new Option('Language / भाषा / భాష','')); for(const l of LANGS) pick.appendChild(new Option(l.native,l.code));
+  if(chosen && !LANGS.some(l=>l.code===chosen)) chosen=null;
+  if(chosen) showLang(chosen); else pick.value='';
+}).catch(()=>{});
 
 function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function render(md){ // tiny markdown: bold, list bullets, links (https only), bare URLs
@@ -175,13 +198,13 @@ function add(role, text, extra){
   if(extra) d.appendChild(extra);
   log.appendChild(d); scrollEnd(); return d;
 }
-function langOf(t){ if(/[\u0C00-\u0C7F]/.test(t)) return 'te-IN'; if(/[\u0900-\u097F]/.test(t)) return 'hi-IN'; return 'en-IN'; }
+function langOf(t){ if(chosen) return chosen+'-IN'; if(/[\u0C00-\u0C7F]/.test(t)) return 'te-IN'; if(/[\u0900-\u097F]/.test(t)) return 'hi-IN'; return 'en-IN'; }
 function setBusy(b){ busy=b; for(const id of ['send','mic','photo']) document.getElementById(id).disabled=b; }
 
 async function speak(text){
   statusEl.textContent='Preparing voice…';
   try{
-    const r=await fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
+    const r=await fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,lang:chosen||undefined})});
     if(!r.ok) throw new Error('tts '+r.status);
     new Audio(URL.createObjectURL(await r.blob())).play();
   }catch(e){ // fallback: the browser's own voice
@@ -259,7 +282,7 @@ async function send(text, prefix){
   const rows={}; let thinking=null;
   if(!sessionId) sampleChat=Object.values(DEMOS).includes(text);  // sample stories never use the person's own ticks
   try{
-    const r=await fetch('/api/chat/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:sessionId,text,documents_have:sampleChat?undefined:window.Account?.documentsHave()})});
+    const r=await fetch('/api/chat/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:sessionId,text,lang:chosen||undefined,documents_have:sampleChat?undefined:window.Account?.documentsHave()})});
     if(!r.ok){ const j=await r.json().catch(()=>({})); throw new Error(j.detail||r.status); }
     const reader=r.body.getReader(), dec=new TextDecoder(); let buf='', done=null;
     while(true){
@@ -272,7 +295,7 @@ async function send(text, prefix){
         else if(ev.type==='agent_start'){ if(thinking){ thinking.className='done'; thinking.textContent=P.planned; thinking=null; } const row=el('div','run',(P[ev.agent]||ev.label)+'…'); rows[ev.agent]=row; prog.appendChild(row); }
         else if(ev.type==='agent_done'){ const row=rows[ev.agent]||prog.appendChild(el('div')); row.className='done'; row.textContent=`✓ ${P[ev.agent]||ev.label} (${ev.seconds}s)`; }
         else if(ev.type==='error') throw new Error(ev.detail);
-        else if(ev.type==='done') done=ev;
+        else if(ev.type==='done'){ done=ev; if(chosen && done.language && done.language!==chosen) setLang(done.language); }
         scrollEnd();
       }
     }
@@ -332,7 +355,7 @@ document.getElementById('mic').onclick=async(ev)=>{
     try{
       const ctx=new AudioContext({sampleRate:16000});
       const buf=await ctx.decodeAudioData(await new Blob(chunks).arrayBuffer());
-      const fd=new FormData(); fd.append('audio',toWav(buf),'clip.wav');
+      const fd=new FormData(); fd.append('audio',toWav(buf),'clip.wav'); if(chosen) fd.append('lang',chosen);
       const r=await fetch('/api/transcribe',{method:'POST',body:fd}); if(!r.ok) throw new Error(r.status); const j=await r.json();
       statusEl.textContent=''; if(j.text) send(j.text, '🎤 ');
     }catch(e){ statusEl.textContent='Could not understand the audio. Please type instead.'; }

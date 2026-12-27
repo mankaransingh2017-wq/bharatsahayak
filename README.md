@@ -20,7 +20,7 @@ You describe your situation by voice or text, for example "I want to start a pic
 2. **Checks every scheme's rules in code.** It covers 52 central and state schemes for Telangana, Andhra Pradesh and Maharashtra. The model never decides eligibility.
 3. **Checks the official source today.** It checks end dates and status, and opens each scheme's official page. A scheme whose term has ended is labelled "Check first" and gets an alternative you also qualify for.
 4. **Builds your document checklist**, leaving out documents that don't apply to you. A photo of a document ticks it off. Only the document type is read; numbers and names are not read, and the photo is not stored.
-5. **Answers in your language**, with:
+5. **Answers in the language you pick** (Telugu, Hindi or English; more Indian languages are added once they pass a whole-chat test), with:
    - cards (Verified, Check first, Needs info, Not eligible) with official links;
    - a "How I decided" panel for every rule;
    - voice playback;
@@ -79,8 +79,9 @@ Needs Python 3.12 and a Gemini API key from Google AI Studio.
 uv venv --python 3.12 && source .venv/bin/activate     # or: python3.12 -m venv .venv
 pip install -r requirements.txt
 cp .env.example .env            # then put your key in .env (never commit it)
-pytest -q tests                 # 71 tests, no key or network needed
+pytest -q tests                 # 79 tests, no key or network needed
 python checks/repeat_test.py    # optional: runs the three sample stories 3 times each with your key and checks the results
+python checks/language_test.py ta kn   # optional: whole chats in each language, results checked in code
 uvicorn server:app --port 8080  # open http://localhost:8080
 ```
 
@@ -136,8 +137,15 @@ All optional. `ACCOUNT_FEATURES=none` switches them off and leaves the chat as i
 - **Login** is a demo by default: it shows its own code, sends no SMS and says so on the page. `LOGIN_MODE=sms` uses Firebase phone sign-in and keeps the same small record in Firestore. Setup is in [docs/LOGIN_SETUP.md](docs/LOGIN_SETUP.md).
 - **DigiLocker** is a plain link. Fetching documents from it needs approval for a registered organisation.
 
+## Languages
+
+People pick their language at the top of the page. The pick decides the reply, the cards, the documents list, the page's words and voice input; typing in English letters keeps it, and writing in the script of another offered language switches to that language. Telugu, Hindi and English have hand-written screen text. Another language (Tamil, Kannada, Marathi, Bengali and others are prepared) is offered only after it passes `checks/language_test.py`, which runs whole chats in that language, including short openers like "I need help with a house", and checks every saved fact, every result and the script of every card in code. Its screen words come from a language pack made by `checks/make_language_pack.py`. To offer it, add its code to `LANGUAGES` in `.env` (for example `LANGUAGES=en,hi,te,ta`).
+
+When the app misses a fact in any language, it asks for it; it never fills it with a guess. Numbers must be ones the person said, in digits or in number words.
+
 ## Limits
 
 - It covers 52 schemes: central schemes plus Telangana, Andhra Pradesh and Maharashtra. 10 have hand-checked rules. The app marks the rest as draft summaries.
 - Some official sites are slow or offline at times. The app then says so and shows the last-checked date or a backup official page.
+- Screen text in languages other than English, and scheme text in all languages, was written with AI help and has not yet been checked by native speakers.
 - This is guidance, not an approval. Always confirm at the official website or office.

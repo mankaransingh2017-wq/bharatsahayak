@@ -10,7 +10,7 @@ body[data-view="mine"] #view-ask, body[data-view="news"] #view-ask, body[data-vi
 #tabs .count { display:inline-block; min-width:19px; margin-left:5px; padding:1px 5px; border-radius:999px; background:var(--saffron); color:#1d1d1f; font-size:12px; font-weight:700; text-align:center; }
 .view h2 { font-size:21px; margin:10px 0 6px; } .view h3 { font-size:16px; margin:22px 0 6px; }
 .view p { line-height:1.5; margin:6px 0; } .view .quiet { color:var(--muted); font-size:14px; }
-.view .langs { display:flex; gap:6px; margin:4px 0 8px; }
+.view .langs { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 8px; }
 .view button { min-height:44px; padding:8px 16px; border:1px solid var(--green); border-radius:999px; background:#fff; color:var(--green); font:inherit; font-size:15px; cursor:pointer; }
 .view button.main { background:var(--green); color:#fff; } .view button.danger { border-color:#b3261e; color:#b3261e; }
 .view .langs button { padding:6px 12px; font-size:14px; } .view .langs button[aria-pressed="true"] { background:var(--green-soft); font-weight:650; }

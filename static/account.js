@@ -60,7 +60,9 @@ window.Account = (() => {
   const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/';
   const GUEST = 'bs:guest', MAX = 30;
   const $ = id => document.getElementById(id);
-  let cfg = {features:[], login:'off'}, news = null, lang = 'en', view = 'ask';
+  let cfg = {features:[], login:'off'}, news = null, view = 'ask';
+  let picked = 'en', lang = 'en';  // the page's language, and the one these screens have text for (else English)
+  let offered = [['te', 'తెలుగు'], ['hi', 'हिंदी'], ['en', 'English']];
   let user = null;          // null, {demo:true, hint} or {uid, phone} for a real SMS login
   let auth = null, fb = null, pending = null, note = '', armed = false;
 
@@ -113,8 +115,8 @@ window.Account = (() => {
   }
   function langBar() {
     const bar = mk('div', 'langs');
-    for (const [code, name] of [['te', 'తెలుగు'], ['hi', 'हिंदी'], ['en', 'English']]) {
-      const b = btn(name, () => { setLang(code); document.dispatchEvent(new CustomEvent('bs:lang', {detail:code})); }); b.lang = code; b.setAttribute('aria-pressed', String(lang === code)); bar.append(b);
+    for (const [code, name] of offered) {
+      const b = btn(name, () => { writeKey('bs:lang', code); setLang(code); document.dispatchEvent(new CustomEvent('bs:lang', {detail:code})); }); b.lang = code; b.setAttribute('aria-pressed', String(picked === code)); bar.append(b);
     }
     return bar;
   }
@@ -276,7 +278,7 @@ window.Account = (() => {
     const base = SDK;
     const [app, mod] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js')]);
     const {emulator, ...options} = cfg.firebase;
-    auth = mod.getAuth(app.initializeApp(options)); auth.languageCode = lang; fb = mod;
+    auth = mod.getAuth(app.initializeApp(options)); auth.languageCode = picked; fb = mod;
     if (emulator) mod.connectAuthEmulator(auth, emulator, {disableWarnings:true});  // local tests only
   }
   async function enter(u, bringGuest) {  // after a real SMS login, or when a signed-in person comes back
@@ -293,7 +295,9 @@ window.Account = (() => {
   }
 
   // ---- What index.html calls ----
-  function setLang(code) { if (!TEXT[code]) return; lang = code; writeKey('bs:lang', code); draw(); }
+  // Shows a language. It is saved only when the person picks it, so a language guessed from a message isn't kept.
+  function useLang(code) { picked = code; lang = TEXT[code] ? code : 'en'; }
+  function setLang(code) { if (!/^[a-z]{2,3}$/.test(code || '')) return; useLang(code); draw(); }
   function documentsHave() { return has('history') ? mine.have : undefined; }
   function onCheck(check, sessionId, sample) {  // the same chat updates its own entry instead of adding another
     if (!has('history') || !check || !sessionId) return;
@@ -304,7 +308,13 @@ window.Account = (() => {
 
   async function start() {
     try { cfg = await fetch('/api/account/config').then(r => { if (!r.ok) throw 0; return r.json(); }); } catch (e) { return; }
-    const saved = readKey('bs:lang'); if (TEXT[saved]) lang = saved;
+    const saved = readKey('bs:lang'); if (typeof saved === 'string') useLang(saved);
+    fetch('/api/languages').then(r => r.ok ? r.json() : null).then(j => {
+      if (!j) return;
+      offered = j.languages.map(l => [l.code, l.native]);
+      if (!offered.some(([code]) => code === picked)) useLang('en');
+      draw();
+    }).catch(() => {});
     if (cfg.login === 'demo') user = readKey('bs:demo');
     draw();
     if (has('news')) fetch('/api/news').then(r => r.ok ? r.json() : null).then(n => { news = n; draw(); }).catch(() => {});

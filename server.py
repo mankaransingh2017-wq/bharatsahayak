@@ -13,16 +13,17 @@ from dotenv import load_dotenv
 
 load_dotenv()  # reads GOOGLE_API_KEY from .env before the agents are created
 
-from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from google import genai
+from google.adk.events import Event, EventActions
 from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
 from pydantic import BaseModel
 
-from bharat_sahayak import account, render, report, review
+from bharat_sahayak import account, languages, render, report, review
 from bharat_sahayak.agent import root_agent
 
 APP_NAME = "bharat_sahayak"
@@ -65,6 +66,7 @@ class ChatIn(BaseModel):
     session_id: str | None = None
     text: str
     documents_have: list[str] | None = None  # documents the person ticked earlier; used when a chat starts
+    lang: str | None = None  # the language picked on the page; it decides the reply, cards and voice
 
 
 @app.get("/healthz")
@@ -85,6 +87,25 @@ AGENT_NAMES = {
 }
 
 
+async def remember_language(session, lang: str | None, text: str = ""):
+    """Saves the language picked on the page (or clears it when none is sent), for the agents and the report.
+    A message in another offered language's script switches to that language; the done event tells the page."""
+    code = languages.for_message(lang, text)
+    note = (f"The user chose to talk in {languages.name(code)} ({languages.ALL[code][1]}). Reply ONLY in "
+            f"{languages.name(code)}, in its own script, whatever language they type in.") if code else ""
+    if session.state.get("chosen_language") == code and session.state.get("chosen_language_note", "") == note:
+        return session
+    await sessions.append_event(session, Event(author="page", actions=EventActions(
+        state_delta={"chosen_language": code, "chosen_language_note": note})))
+    return await sessions.get_session(app_name=APP_NAME, user_id="web", session_id=session.id)
+
+
+@app.get("/api/languages")
+def list_languages():
+    """The languages people can pick, with the page's words in each."""
+    return {"languages": [{**l, "ui": render.ui(l["code"])} for l in languages.offered()]}
+
+
 async def run_turn(body: ChatIn):
     """Runs one chat turn and yields progress events as they really happen, then a final 'done' event.
     Each sub-agent start and finish comes from ADK's own function_call / function_response events."""
@@ -95,6 +116,7 @@ async def run_turn(body: ChatIn):
         have = account.known_documents(body.documents_have)
         session = await sessions.create_session(app_name=APP_NAME, user_id="web", session_id=sid,
                                                 state={"documents_have": have} if have else None)
+    session = await remember_language(session, body.lang, body.text)
     before = json.dumps(session.state.get("matches"), sort_keys=True)
     cards_before = json.dumps(report.build_cards(session.state) if render.verified(session.state) else [],
                               sort_keys=True)
@@ -129,7 +151,7 @@ async def run_turn(body: ChatIn):
         reply = ("Here is what I checked for you. Each scheme is shown in a card below with its official link."
                  if cards else "Sorry, I could not finish my answer. Please send your message again.")
     # Gemini 4 double-checks the report in the background; the page asks for the result later.
-    lang = session.state.get("reply_language", "en")
+    lang = session.state.get("chosen_language") or session.state.get("reply_language", "en")
     review_id = review.start(reply, session.state, gemini()) if built else None
     yield {
         "type": "done", "session_id": sid, "review_id": review_id, "reply": reply, "agents_used": agents_used,
@@ -139,7 +161,7 @@ async def run_turn(body: ChatIn):
         # Sent when a list was built this turn (e.g. a photo changed only the documents) or the cards changed.
         "cards": render.localize_cards(cards, lang) if built or json.dumps(cards, sort_keys=True) != cards_before
         else [],
-        "language": lang, "ui": render.UI.get(lang, render.UI["en"]),
+        "language": lang, "ui": render.ui(lang),
         "documents": render.documents(session.state, lang) if cards else [],
         # The short record "My schemes" keeps: scheme ids, status, state and document names only
         "check": account.check_record(session.state) if cards else None,
@@ -192,13 +214,15 @@ async def chat_stream(body: ChatIn):
 
 
 @app.post("/api/transcribe", dependencies=[Depends(daily_cap)])
-async def transcribe(audio: UploadFile = File(...)):
+async def transcribe(audio: UploadFile = File(...), lang: str | None = Form(None)):
     data = await audio.read()
+    code = languages.chosen(lang)
+    hint = f" The speaker chose {languages.name(code)}, so expect that language." if code else ""
     resp = await gemini().aio.models.generate_content(
         model=FAST_MODEL,
         contents=[types.Part.from_bytes(data=data, mime_type=audio.content_type or "audio/wav"),
-                  "Transcribe this speech exactly, in its original language and script. "
-                  "Return JSON with keys text and language (te, hi or en)."],
+                  "Transcribe this speech exactly, in its original language and script." + hint +
+                  " Return JSON with keys text and language (a two-letter code such as te, hi, ta or en)."],
         config=types.GenerateContentConfig(response_mime_type="application/json"),
     )
     return json.loads(resp.text)
@@ -206,6 +230,7 @@ async def transcribe(audio: UploadFile = File(...)):
 
 class SpeakIn(BaseModel):
     text: str
+    lang: str | None = None  # the voice reads the text in its own language; kept for the page's contract
 
 
 _voice_client = None

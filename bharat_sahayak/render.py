@@ -68,21 +68,49 @@ DOCS = {
     "CAP allotment letter": ("CAP కేటాయింపు లేఖ", "CAP आवंटन पत्र"),
     "Fee structure from the institution": ("సంస్థ ఫీజు వివరాలు", "संस्थान की फ़ीस संरचना"),
     "Vending certificate / Letter of Recommendation": ("వెండింగ్ సర్టిఫికెట్ / సిఫార్సు లేఖ", "वेंडिंग प्रमाण पत्र / सिफ़ारिश पत्र"),
+    "Bank loan sanction letter": ("బ్యాంకు రుణ మంజూరు లేఖ", "बैंक लोन मंज़ूरी पत्र"),
+    "Birth certificate": ("జనన ధృవీకరణ పత్రం", "जन्म प्रमाण पत्र"),
+    "Bride's age proof": ("వధువు వయస్సు రుజువు", "दुल्हन की उम्र का प्रमाण"),
+    "Class 10 and 12 marksheets": ("10వ, 12వ తరగతి మార్కుల జాబితాలు", "कक्षा 10 और 12 की मार्कशीट"),
+    "Girl's birth certificate": ("అమ్మాయి జనన ధృవీకరణ పత్రం", "बेटी का जन्म प्रमाण पत्र"),
+    "Income certificate / ration card": ("ఆదాయ ధృవీకరణ పత్రం / రేషన్ కార్డు", "आय प्रमाण पत्र / राशन कार्ड"),
+    "Job card": ("జాబ్ కార్డు", "जॉब कार्ड"), "MGNREGS job card": ("MGNREGS జాబ్ కార్డు", "MGNREGS जॉब कार्ड"),
+    "LPG consumer number": ("LPG కనెక్షన్ నంబర్", "LPG उपभोक्ता संख्या"),
+    "Land records / CCRC card": ("భూమి రికార్డులు / CCRC కార్డు", "ज़मीन के कागज़ात / CCRC कार्ड"),
+    "MCP card": ("MCP (తల్లీబిడ్డ సంరక్షణ) కార్డు", "MCP (माँ-बच्चा सुरक्षा) कार्ड"),
+    "Marriage proof": ("వివాహ రుజువు", "विवाह का प्रमाण"),
+    "Mother's bank account": ("తల్లి బ్యాంకు ఖాతా", "माँ का बैंक खाता"),
+    "Mother's bank passbook": ("తల్లి బ్యాంకు పాస్‌బుక్", "माँ की बैंक पासबुक"),
+    "NMMS result": ("NMMS ఫలితం", "NMMS परिणाम"), "Parent's Aadhaar": ("తల్లిదండ్రుల ఆధార్", "माता-पिता का आधार"),
+    "Pattadar passbook": ("పట్టాదారు పాస్‌బుక్", "पट्टादार पासबुक"), "Plot documents": ("స్థలం పత్రాలు", "प्लॉट के कागज़ात"),
+    "Ration card (for LPG)": ("రేషన్ కార్డు (LPG కోసం)", "राशन कार्ड (LPG के लिए)"),
+    "Residence/domicile certificate": ("నివాస ధృవీకరణ పత్రం", "निवास / अधिवास प्रमाण पत्र"),
+    "SHG membership": ("స్వయం సహాయక సంఘం సభ్యత్వం", "स्वयं सहायता समूह की सदस्यता"),
+    "SHG records": ("స్వయం సహాయక సంఘం రికార్డులు", "स्वयं सहायता समूह के रिकॉर्ड"),
+    "School enrolment": ("పాఠశాల ప్రవేశ రుజువు", "स्कूल में दाख़िले का प्रमाण"),
+    "Land records": ("భూమి రికార్డులు", "ज़मीन के कागज़ात"),
+    "Land records / sowing certificate": ("భూమి రికార్డులు / విత్తన ధృవపత్రం", "ज़मीन के कागज़ात / बुवाई प्रमाणपत्र"),
 }
 _LANG_INDEX = {"en": 0, "te": 1, "hi": 2}
 _cache: dict[tuple[str, str], str] = {}
 
 
 def _load_fixed_translations() -> None:
-    """Fixed Telugu and Hindi text for scheme phrases (translations.json, not yet checked by a native speaker), so the sample stories
-    need no live translation call. Anything not listed there is still translated live."""
+    """Fixed text in other languages, so common phrases need no live translation call:
+    translations.json (Telugu and Hindi scheme phrases for the sample stories) and the language packs in lang/
+    (made with checks/make_language_pack.py). All were written with AI help and are not yet checked by a native
+    speaker. Anything not listed is translated live and remembered."""
     import json
     import pathlib
-    path = pathlib.Path(__file__).with_name("translations.json")
+    here = pathlib.Path(__file__).parent
+    path = here / "translations.json"
     if path.exists():
         data = json.loads(path.read_text(encoding="utf-8"))
         for lang in ("te", "hi"):
             _cache.update({(lang, en): text for en, text in data.get(lang, {}).items()})
+    for pack in sorted((here / "lang").glob("*.json")):
+        data = json.loads(pack.read_text(encoding="utf-8"))
+        _cache.update({(pack.stem, en): text for en, text in data.get("phrases", {}).items() if text})
 
 
 _load_fixed_translations()
@@ -117,21 +145,48 @@ UI = {
            "documents": "ज़रूरी दस्तावेज़", "print": "🖨 प्रिंट / PDF", "share": "WhatsApp पर भेजें"},
 }
 
+# The page's own words (progress list, buttons), so the page can show any offered language.
+UI["en"].update({"received": "✓ Message received", "thinking": "Main agent (Gemini): working out what you need…", "planned": "✓ Main agent (Gemini): planned the next step", "replied": "✓ Main agent (Gemini): replied", "answered": "Answered in", "newchat": "New chat", "placeholder": "Type or tap the mic…", "intake_eligibility_agent": "Eligibility agent: checking the rules", "document_assistant_agent": "Document agent: building your checklist", "scheme_verifier_agent": "Verifier agent: checking official sources and dates", "error": "Sorry, something went wrong. Please send your message again."})
+UI["te"].update({"received": "✓ సందేశం అందింది", "thinking": "ప్రధాన ఏజెంట్ (Gemini): మీకు ఏం కావాలో చూస్తోంది…", "planned": "✓ ప్రధాన ఏజెంట్ (Gemini): తదుపరి పని నిర్ణయించింది", "replied": "✓ ప్రధాన ఏజెంట్ (Gemini): జవాబు ఇచ్చింది", "answered": "జవాబుకు పట్టిన సమయం", "newchat": "కొత్త చాట్", "placeholder": "టైప్ చేయండి లేదా మైక్ నొక్కండి…", "intake_eligibility_agent": "అర్హత ఏజెంట్: నియమాలు సరిచూస్తోంది", "document_assistant_agent": "పత్రాల ఏజెంట్: మీ పత్రాల జాబితా తయారు చేస్తోంది", "scheme_verifier_agent": "ధృవీకరణ ఏజెంట్: అధికారిక పేజీలు, తేదీలు సరిచూస్తోంది", "error": "క్షమించండి, ఏదో తప్పు జరిగింది. దయచేసి మళ్ళీ పంపండి."})
+UI["hi"].update({"received": "✓ संदेश मिला", "thinking": "मुख्य एजेंट (Gemini): समझ रहा है कि आपको क्या चाहिए…", "planned": "✓ मुख्य एजेंट (Gemini): अगला कदम तय किया", "replied": "✓ मुख्य एजेंट (Gemini): जवाब दिया", "answered": "जवाब में लगा समय", "newchat": "नई चैट", "placeholder": "लिखें या माइक दबाएँ…", "intake_eligibility_agent": "पात्रता एजेंट: नियम जाँच रहा है", "document_assistant_agent": "दस्तावेज़ एजेंट: आपकी सूची बना रहा है", "scheme_verifier_agent": "सत्यापन एजेंट: आधिकारिक पेज और तारीखें जाँच रहा है", "error": "क्षमा करें, कुछ गड़बड़ हुई। कृपया फिर से भेजें।"})
+
+
+
+def _pick(options: tuple, lang: str) -> str:
+    """One entry of an (English, Telugu, Hindi) tuple; other languages get the English text translated."""
+    if lang in _LANG_INDEX:
+        return options[_LANG_INDEX[lang]]
+    return tr(options[0], lang)
+
+
+def ui(lang: str) -> dict:
+    """The page's words in one language."""
+    if lang in UI:
+        return UI[lang]
+    return {k: tr(v, lang) for k, v in UI["en"].items()}
+
+
+def fixed_phrases() -> list[str]:
+    """Every fixed English phrase the app shows, for language packs and for first use of a new language."""
+    out = [v["en"] for v in T.values()] + [v[0] for v in BENEFIT.values()] + list(DOCS)
+    out += [v[0] for v in LABELS.values()] + list(UI["en"].values())
+    out += [v[0] for v in VALUES.values()] + [v[0] for v in STATE_TEXT.values()]
+    return [p for p in dict.fromkeys(out) if p and any(c.isalpha() for c in p)]
+
 
 def localize_cards(cards: list[dict], lang: str) -> list[dict]:
     """Copies of the cards with their status, benefit type, summary and reasons in the user's language."""
-    i = _LANG_INDEX.get(lang, 0)
     out = []
     for c in cards:
         c = dict(c)
-        c["label_text"] = LABELS[c["label"]][i]
+        c["label_text"] = _pick(LABELS[c["label"]], lang)
         c["benefit_type_text"] = benefit_name(c["benefit_type"], lang)
         c["benefit_summary"] = tr(c["benefit_summary"], lang)
         c["why"] = [tr(w, lang) for w in c["why"]]
         c["apply_help"] = (rules.SCHEMES.get(c["id"], {}).get("apply_help") or {}).get(lang) or c.get("apply_help")
         c["checks"] = [{**k, "rule": tr(k["rule"], lang), "value": value_text(k.get("value"), lang, k.get("field"))}
                        for k in c.get("checks", [])]
-        c["source_label"] = (UI.get(lang, UI["en"])["source"] if c.get("source_label") in (None, "Official scheme page")
+        c["source_label"] = (ui(lang)["source"] if c.get("source_label") in (None, "Official scheme page")
                              else tr(c["source_label"], lang))
         out.append(c)
     return out
@@ -151,11 +206,10 @@ STATE_TEXT = {"telangana": ("Telangana", "తెలంగాణ", "तेलं�
 def value_text(v, lang: str, field: str | None = None):
     """A rule's value in plain words: true → yes, "female" → woman, "telangana" → తెలంగాణ, 25 (a share) → 25%,
     400000 → ₹4,00,000."""
-    i = _LANG_INDEX.get(lang, 0)
     if isinstance(v, bool) or (isinstance(v, str) and v in VALUES):
-        return VALUES[v][i]
+        return _pick(VALUES[v], lang)
     if field == "state" and isinstance(v, str):
-        return STATE_TEXT.get(rules.norm(v), (v.replace("_", " ").title(),) * 3)[i]
+        return _pick(STATE_TEXT.get(rules.norm(v), (v.replace("_", " ").title(),) * 3), lang)
     if isinstance(v, (int, float)) and field and (field.endswith("_pct") or "percent" in field):
         return f"{v:g}%"
     if isinstance(v, (int, float)) and field and field.endswith("_inr"):
@@ -174,18 +228,18 @@ def documents(state: dict, lang: str) -> list[dict]:
 
 
 def t(key: str, lang: str) -> str:
-    return T[key].get(lang, T[key]["en"])
+    return T[key][lang] if lang in T[key] else tr(T[key]["en"], lang)
 
 
 def benefit_name(kind: str, lang: str) -> str:
     names = BENEFIT.get(kind)
-    return names[_LANG_INDEX.get(lang, 0)] if names else kind
+    return _pick(names, lang) if names else kind
 
 
 def doc_name(doc: str, lang: str) -> str:
-    if lang == "en" or doc not in DOCS:
-        return _cache.get((lang, doc), doc)
-    return DOCS[doc][_LANG_INDEX[lang] - 1]
+    if lang in ("te", "hi") and doc in DOCS:
+        return DOCS[doc][_LANG_INDEX[lang] - 1]
+    return tr(doc, lang)
 
 
 def checklist(state: dict) -> list[dict]:
@@ -213,8 +267,10 @@ def phrases_to_translate(state: dict, lang: str) -> list[str]:
         if c.get("source_label") and c["source_label"] != "Official scheme page":
             out.append(c["source_label"])
     for item in checklist(state):
-        if item["document"] not in DOCS:
+        if item["document"] not in DOCS or lang not in _LANG_INDEX:
             out.append(item["document"])
+    if lang not in _LANG_INDEX:  # a language without hand-written screen text: its fixed words too
+        out += fixed_phrases()
     return [p for p in dict.fromkeys(out) if p and (lang, p) not in _cache]
 
 

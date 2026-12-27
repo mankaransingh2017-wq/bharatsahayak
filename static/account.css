@@ -1,0 +1,33 @@
+/* Plain look for the tabs, "My schemes", "What's new" and login. Safe to restyle: account.js relies only on ids and classes. */
+.view { display:none; max-width:760px; margin:0 auto; padding:12px 14px 60px; }
+body[data-view="mine"] #view-mine, body[data-view="news"] #view-news, body[data-view="login"] #view-login { display:block; }
+body[data-view="mine"] #view-ask, body[data-view="news"] #view-ask, body[data-view="login"] #view-ask { display:none; }
+#tabs { display:flex; gap:4px; max-width:760px; margin:0 auto; padding:8px 10px 0; align-items:center; }
+#tabs[hidden] { display:none; }
+#tabs button { flex:0 1 auto; min-height:44px; padding:8px 12px; border:0; border-bottom:3px solid transparent; background:none; color:var(--muted); font:inherit; font-size:15px; cursor:pointer; }
+#tabs button[aria-current="page"] { color:var(--green); border-bottom-color:var(--green); font-weight:650; }
+#tabs .login { margin-left:auto; color:var(--green); }
+#tabs .count { display:inline-block; min-width:19px; margin-left:5px; padding:1px 5px; border-radius:999px; background:var(--saffron); color:#1d1d1f; font-size:12px; font-weight:700; text-align:center; }
+.view h2 { font-size:21px; margin:10px 0 6px; } .view h3 { font-size:16px; margin:22px 0 6px; }
+.view p { line-height:1.5; margin:6px 0; } .view .quiet { color:var(--muted); font-size:14px; }
+.view .langs { display:flex; gap:6px; margin:4px 0 8px; }
+.view button { min-height:44px; padding:8px 16px; border:1px solid var(--green); border-radius:999px; background:#fff; color:var(--green); font:inherit; font-size:15px; cursor:pointer; }
+.view button.main { background:var(--green); color:#fff; } .view button.danger { border-color:#b3261e; color:#b3261e; }
+.view .langs button { padding:6px 12px; font-size:14px; } .view .langs button[aria-pressed="true"] { background:var(--green-soft); font-weight:650; }
+.entry, .news { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px; margin:10px 0; }
+.entry h4, .news h4 { margin:0 0 4px; font-size:16px; line-height:1.4; } .entry ul { list-style:none; margin:6px 0 0; padding:0; }
+.entry li { padding:5px 0; line-height:1.4; } .entry a, .news a { color:var(--green); font-weight:600; }
+.tag { display:inline-block; margin-right:6px; padding:1px 8px; border-radius:999px; border:1px solid var(--line); font-size:12.5px; font-weight:600; }
+.tag.Verified, .tag.new { color:var(--green); border-color:var(--green); } .tag.Verify, .tag.ended { color:#8a5a00; border-color:#8a5a00; }
+.tag.deadline { color:#b3261e; border-color:#b3261e; } .tag.mine { background:var(--green-soft); }
+.ticks label { display:flex; gap:10px; align-items:center; min-height:44px; padding:4px 0; border-bottom:1px solid var(--line); }
+.ticks input, .check input { width:20px; height:20px; flex:none; accent-color:var(--green); }
+.view .field { display:block; margin:14px 0 4px; font-weight:600; } .view .phone { display:flex; gap:8px; align-items:center; }
+.view input[type="tel"], .view input[type="text"] { width:100%; max-width:260px; padding:12px; border:1px solid #8a8a8a; border-radius:10px; font-size:18px; }
+.check { display:flex; gap:10px; align-items:center; margin:14px 0; } .view .buttons { display:flex; flex-wrap:wrap; gap:10px; margin:16px 0; }
+.demo { background:#fff8e8; border:2px dashed #8a5a00; border-radius:12px; padding:10px 12px; margin:12px 0; line-height:1.5; }
+.demo .code { font-size:26px; font-weight:700; letter-spacing:4px; } .error { color:#b3261e; min-height:1.5em; }
+#newsflash { display:block; width:100%; margin:0 0 12px; padding:10px 12px; min-height:44px; text-align:left; border:1px solid var(--line); border-left:4px solid var(--saffron); border-radius:10px; background:#fff; color:inherit; font:inherit; font-size:14.5px; line-height:1.4; cursor:pointer; }
+:is(#tabs, .view) :is(button, a, input):focus-visible, #newsflash:focus-visible { outline:3px solid var(--blue); outline-offset:2px; }
+@media (max-width:420px) { #tabs { padding:6px 4px 0; gap:0; } #tabs button { padding:8px; font-size:14px; } }
+@media print { #tabs, .view, #newsflash { display:none !important; } }

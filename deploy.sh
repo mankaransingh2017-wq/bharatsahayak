@@ -51,10 +51,19 @@ gcloud secrets add-iam-policy-binding gemini-api-key \
   --member="serviceAccount:${NUMBER}-compute@developer.gserviceaccount.com" \
   --role=roles/secretmanager.secretAccessor >/dev/null
 
+# Login and the other extras: passed on only if .env sets them (see docs/LOGIN_SETUP.md). None of these is a secret.
+LOGIN_VARS=""
+for name in LOGIN_MODE FIREBASE_PROJECT_ID FIREBASE_WEB_API_KEY FIREBASE_APP_ID; do
+  value="$(grep "^${name}=" .env | cut -d= -f2- || true)"
+  if [ -n "$value" ]; then LOGIN_VARS="${LOGIN_VARS},${name}=${value}"; fi
+done
+# Turn all extras off with:  ACCOUNT_FEATURES=none bash deploy.sh YOUR-PROJECT-ID
+if [ -n "${ACCOUNT_FEATURES:-}" ]; then LOGIN_VARS="${LOGIN_VARS},ACCOUNT_FEATURES=${ACCOUNT_FEATURES}"; fi
+
 echo "Building and deploying (3-6 minutes)..."
 gcloud run deploy "$SERVICE" --source . --region "$REGION" --allow-unauthenticated \
   --min-instances 1 --max-instances 1 --memory 1Gi --timeout 300 --no-cpu-throttling \
-  --set-env-vars GOOGLE_GENAI_USE_VERTEXAI=FALSE,DAILY_REQUEST_LIMIT=400,GEMINI4=${GEMINI4:-review} \
+  --set-env-vars "GOOGLE_GENAI_USE_VERTEXAI=FALSE,DAILY_REQUEST_LIMIT=400,GEMINI4=${GEMINI4:-review}${LOGIN_VARS}" \
   --set-secrets GOOGLE_API_KEY=gemini-api-key:latest
 
 URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"

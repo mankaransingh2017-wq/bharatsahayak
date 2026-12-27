@@ -79,7 +79,7 @@ Needs Python 3.12 and a Gemini API key from Google AI Studio.
 uv venv --python 3.12 && source .venv/bin/activate     # or: python3.12 -m venv .venv
 pip install -r requirements.txt
 cp .env.example .env            # then put your key in .env (never commit it)
-pytest -q tests                 # 61 tests, no key or network needed
+pytest -q tests                 # 71 tests, no key or network needed
 python checks/repeat_test.py    # optional: runs the three sample stories 3 times each with your key and checks the results
 uvicorn server:app --port 8080  # open http://localhost:8080
 ```
@@ -126,6 +126,15 @@ To be open with the judges about what was done when:
 **Fixes found by testing the farmer story (27 Dec, outside Antigravity):** facts the person plainly states, such as "no one at home has a government job or pension", are read back from their own words if the model leaves them out; translations retry on the second Flash-Lite model; fixed Hindi and Telugu text for the sample stories' scheme details (written with AI help, not yet checked by a native speaker); a photo message keeps the chat's language.
 
 **During the sprint (28 Dec):** _to fill in: the Cloud Run deploy, changes from mentor feedback, and the demo video._
+
+## My schemes, What's new and login
+
+All optional. `ACCOUNT_FEATURES=none` switches them off and leaves the chat as it was.
+
+- **My schemes** lists the schemes the person qualified for in past checks, and a tick-list of documents they have. Ticks carry into new checks. It works without login and stays in that browser. Only scheme ids, dates, state and ticks are kept, never the person's words, income, ID numbers or files.
+- **What's new** shows scheme news from `bharat_sahayak/news.json`, written by hand from official pages. Each item links to its official source, and past last dates drop off by themselves. It is not a live feed. The Telugu and Hindi text was written with AI help and not yet checked by a native speaker.
+- **Login** is a demo by default: it shows its own code, sends no SMS and says so on the page. `LOGIN_MODE=sms` uses Firebase phone sign-in and keeps the same small record in Firestore. Setup is in [docs/LOGIN_SETUP.md](docs/LOGIN_SETUP.md).
+- **DigiLocker** is a plain link. Fetching documents from it needs approval for a registered organisation.
 
 ## Limits
 

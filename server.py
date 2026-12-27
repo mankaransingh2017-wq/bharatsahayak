@@ -15,13 +15,14 @@ load_dotenv()  # reads GOOGLE_API_KEY from .env before the agents are created
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from google import genai
 from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
 from pydantic import BaseModel
 
-from bharat_sahayak import render, report, review
+from bharat_sahayak import account, render, report, review
 from bharat_sahayak.agent import root_agent
 
 APP_NAME = "bharat_sahayak"
@@ -45,6 +46,8 @@ def daily_cap():
 
 
 app = FastAPI(title="BharatSahayak")
+app.include_router(account.router)  # past checks, documents, news and login; all optional
+app.mount("/static", StaticFiles(directory="static"), name="static")
 sessions = InMemorySessionService()
 runner = Runner(app_name=APP_NAME, agent=root_agent, session_service=sessions)
 _client = None
@@ -61,6 +64,7 @@ def gemini() -> genai.Client:
 class ChatIn(BaseModel):
     session_id: str | None = None
     text: str
+    documents_have: list[str] | None = None  # documents the person ticked earlier; used when a chat starts
 
 
 @app.get("/healthz")
@@ -88,7 +92,9 @@ async def run_turn(body: ChatIn):
     sid = body.session_id or str(uuid.uuid4())
     session = await sessions.get_session(app_name=APP_NAME, user_id="web", session_id=sid)
     if not session:
-        session = await sessions.create_session(app_name=APP_NAME, user_id="web", session_id=sid)
+        have = account.known_documents(body.documents_have)
+        session = await sessions.create_session(app_name=APP_NAME, user_id="web", session_id=sid,
+                                                state={"documents_have": have} if have else None)
     before = json.dumps(session.state.get("matches"), sort_keys=True)
     cards_before = json.dumps(report.build_cards(session.state) if render.verified(session.state) else [],
                               sort_keys=True)
@@ -135,6 +141,8 @@ async def run_turn(body: ChatIn):
         else [],
         "language": lang, "ui": render.UI.get(lang, render.UI["en"]),
         "documents": render.documents(session.state, lang) if cards else [],
+        # The short record "My schemes" keeps: scheme ids, status, state and document names only
+        "check": account.check_record(session.state) if cards else None,
         # Gemini's own short text (intro, questions, next steps) without the code-built list, when a list was built
         "intro": session.state.get("reply_intro") if built else None,
         "timings": timings, "total_seconds": round(time.perf_counter() - t0, 1),

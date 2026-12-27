@@ -33,7 +33,7 @@ Expected in the three sample stories:
 
 | Story | Button on | No button on |
 |---|---|---|
-| Lakshmi, pickle business | MUDRA, CGTMSE | PMFME (its term ended), PMEGP (reported paused) |
+| Lakshmi, pickle business | MUDRA, CGTMSE | PMFME (its term ended), PMEGP (new applications paused) |
 | Farmer in Nashik | PMKISAN, KCC, SHC | PMFBY, PMKUSUM (status unclear) |
 | Student in Pune | PM_VIDYALAXMI, MH_MAHADBT, MH_RCSM_EBC | schemes that aren't a match |
 
@@ -163,16 +163,16 @@ No test may call Gemini or open a web page.
 
 ## 8. Suggested order
 
-- **2A:** the button and the kit, with English steps; Telugu and Hindi for the headings, and for the steps of the nine schemes in the sample stories.
-- **2B:** the letter, print and WhatsApp.
-- **2C:** Telugu and Hindi for the remaining steps (about 260 short phrases in the whole file). If time is short, leave this out; the steps then show in English.
+- **3A:** the button and the kit, with English steps; Telugu and Hindi for the headings, and for the steps of the nine schemes in the sample stories.
+- **3B:** the letter, print and WhatsApp.
+- **3C:** Telugu and Hindi for the remaining steps (about 260 short phrases in the whole file). If time is short, leave this out; the steps then show in English.
 
 **What to look for:** in Lakshmi's story, tap the button on MUDRA. You should see five numbered steps in Telugu, the bank branch, and her papers. Make the letter: Telugu first, then English, with a blank line for her name. Print preview shows only the letter.
 
 ## 9. Facts to be careful about
 
 - **Ladki Bahin (Maharashtra):** a news report said new registrations were halted. No official page was found saying they have reopened, so the warning must show.
-- **PMEGP:** the portal moved to pmegp.msme.gov.in. Three non-government sources say it isn't taking new applications; no government page found confirms it. Open the portal before the demo. If it is open, set `applications_paused` to false, take the pause out of `warning`, and give PMEGP the button.
+- **PMEGP:** the portal moved to pmegp.msme.gov.in. The portal itself confirms that new applications are paused. Its notice, seen on 27 December 2026, says: "Fresh application submission under PMEGP is presently unavailable. The facility will be enabled upon approval for continuation of the Scheme with the revised guidelines by the competent authority." If it opens again, set `applications_paused` to false, take the pause out of `warning`, and give PMEGP the button.
 - **Links to change in `schemes.json` (a separate change, not part of this kit):** `apply_url` for PMEGP to https://pmegp.msme.gov.in/, for MUDRA to https://www.jansamarth.in/, and for MH_MAHADBT, MH_RCSM_EBC and MH_GIRLSFEE to https://mahadbt2.maharashtra.gov.in/. While PMEGP is paused, also set its `status` to `verify`. That takes the ₹1,40,000 total out of Lakshmi's report. The details are in `steps-check/CORRECTIONS.md`.
 - **Lek Ladki (Maharashtra):** the official steps go through the Anganwadi worker, but the app's own note says applications moved to MahaDBT 2.0.
 - **YASASVI:** the portal shows the college scheme closed on 11 December 2026, while the school scheme is open to 31 December.

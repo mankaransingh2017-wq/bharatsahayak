@@ -1,5 +1,5 @@
 {
- "_note": "How to apply for each scheme, checked 27 December 2026. English only: Telugu and Hindi must be added and marked as written with AI help and not yet checked by a native speaker. confirmed: official = the steps came from an official page or official document. It does not mean applications are open today; partly_confirmed = some of it comes from elsewhere or may have changed, so show the warning; not_confirmed = no steps found, so show the general steps. Links to apply come from schemes.json (apply_url), not from here. also_ask_about lists papers named by the source that are not in the app's own document list. applications_paused true = new applications are reported or confirmed as stopped, so the app must not offer the kit. The nine schemes of the three sample stories and SURYAGHAR were checked a second time; the others were not.",
+ "_note": "How to apply for each scheme, checked 27 December 2026. English only: Telugu and Hindi must be added and marked as written with AI help and not yet checked by a native speaker. confirmed: official = the steps came from an official page or official document. It does not mean applications are open today; partly_confirmed = some of it comes from elsewhere or may have changed, so show the warning; not_confirmed = no steps found, so show the general steps. Links to apply come from schemes.json (apply_url), not from here. also_ask_about lists papers named by the source that are not in the app's own document list. applications_paused true = new applications are confirmed as stopped by an official source, so the app must not offer the kit. The nine schemes of the three sample stories and SURYAGHAR were checked a second time; the others were not.",
  "checked_on": "2026-12-27",
  "general_steps": [
   "Go to the office named here and say which scheme you are asking about.",
@@ -25,14 +25,14 @@
     "Rural area certificate, if your unit is in a village",
     "Training certificate (EDP or skill), if you have one"
    ],
-   "warning": "The portal is reported to have stopped taking new applications in December 2026. We could not confirm this on a government page. The steps describe the earlier portal. Ask the office when it reopens. Helpdesk: 022-26712087.",
+   "warning": "The PMEGP portal says new applications are not available now. They will open again after the scheme's continuation is approved. Helpdesk: 022-26712087.",
    "last_date": null,
    "sources": [
     "https://www.myscheme.gov.in/schemes/pmegp",
     "https://msme1connect.up.gov.in/GovernmentScheme/GovernmentScheme638740881655062171.pdf",
     "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2318369&reg=48&lang=2",
-    "https://subsidysetu.com/blog/pmegp-2026-status-eligibility-documents",
-    "https://pmegp.msme.gov.in/Home/HelpDesk"
+    "https://pmegp.msme.gov.in/Home/HelpDesk",
+    "https://pmegp.msme.gov.in/"
    ],
    "applications_paused": true
   },

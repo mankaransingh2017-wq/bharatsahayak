@@ -6,18 +6,16 @@ Checked on 27 December 2026 against `apply_steps.json` and `schemes.json` in ver
 
 ## Fix before the demo
 
-### 1. PMEGP: new applications appear to be paused (Lakshmi's main scheme)
+### 1. PMEGP: new applications are paused (Lakshmi's main scheme)
 
 - The application portal is now **https://pmegp.msme.gov.in/** ([PIB, 2 Oct 2026](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2318369&reg=48&lang=2)). The app still links to the old KVIC portal.
-- Three non-government sources say new applications can't be sent now. [Subsidy Setu](https://subsidysetu.com/blog/pmegp-2026-status-eligibility-documents) quotes the portal, last checked on 5 December: "Fresh application submission under PMEGP is presently unavailable." The others are [Yojana Mitra, 13 Dec 2026](https://yojanamitra.co/blog/pmegp-application-status-check) and an [Amar Ujala report, 30 Nov 2026](https://www.newsminimalist.com/articles/pmegp-20-portal-closure-stalls-youth-business-dreams-in-una-a7654a86).
-- No government page found confirms the pause, and the portal itself couldn't be read. PIB on 24 December describes the scheme but doesn't say whether applications are open.
-- **Do first:** open https://pmegp.msme.gov.in/ and look for that notice.
-- **If the notice is there, or the page can't be checked:**
-  - In `schemes.json`, set PMEGP's `status` to `verify`, and `status_note` to "The portal is not taking new applications now, as reported in December 2026. Ask the DIC office when it reopens."
+- The portal confirms the pause. Its notice, seen on 27 December 2026, says: "Fresh application submission under PMEGP is presently unavailable. The facility will be enabled upon approval for continuation of the Scheme with the revised guidelines by the competent authority."
+- **What to change:**
+  - In `schemes.json`, set PMEGP's `status` to `verify`, and `status_note` to "The PMEGP portal says new applications are not available now. They will open again after the scheme's continuation is approved."
   - Lakshmi's report then shows MUDRA and CGTMSE under "You can apply now", and PMEGP under "Check first" with MUDRA as the alternative. The "₹1,40,000" total goes away, because the app adds up only what can be applied for now. This was tried on .24.
   - 9 of the 107 tests expect PMEGP to be available and need their expected results updated. No test should be deleted.
   - `docs/DEMO_SCRIPT.md` and `docs/WRITEUP.md` say she can apply for PMEGP now, so they need the same change. PMEGP won't have the "Help me apply" button; use MUDRA for the letter demo.
-- **Either way:** change PMEGP's `apply_url` to https://pmegp.msme.gov.in/. Helpdesk: 022-26712087, support-pmegp@msme.gov.in ([portal help page](https://pmegp.msme.gov.in/Home/HelpDesk)).
+- Also change PMEGP's `apply_url` to https://pmegp.msme.gov.in/. Helpdesk: 022-26712087, support-pmegp@msme.gov.in ([portal help page](https://pmegp.msme.gov.in/Home/HelpDesk)).
 
 ### 2. MahaDBT: wrong portal for this year (the student's two schemes)
 
@@ -62,7 +60,7 @@ Checked on 27 December 2026 against `apply_steps.json` and `schemes.json` in ver
 
 | Scheme | Steps | Office | Link to apply |
 |---|---|---|---|
-| PMEGP | Partly: an Uttar Pradesh government PDF describes the old portal | Yes | New address confirmed by PIB; page itself: no |
+| PMEGP | Partly: an Uttar Pradesh government PDF describes the old portal | Yes | Yes: the portal's notice was seen on 27 December 2026 |
 | MUDRA | Yes, SIDBI and SBI | Yes | Page itself: no |
 | CGTMSE | Yes | Yes | Yes |
 | PM Vidyalaxmi | Yes, portal FAQ | Bank: yes. College office: not in the sources | Home page: no; its FAQ page: yes |

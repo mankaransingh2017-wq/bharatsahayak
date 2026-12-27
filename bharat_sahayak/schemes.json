@@ -382,8 +382,9 @@
    "end_date": "2026-09-30",
    "last_checked": "2026-12-21",
    "status": "verify",
-   "status_note": "The extended term ended on 30 September 2026. A continuation for 2026-31 was proposed but not notified as of November 2026.",
+   "status_note": "The extended term ended in September 2026. A continuation for 2026-31 was proposed but not notified as of November 2026.",
    "status_sources": [
+    "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2264199",
     "https://www.business-standard.com/industry/news/pmfme-scheme-likely-to-get-extension-after-hitting-200-000-unit-target-126082400461_1.html"
    ],
    "rules_reviewed": true,

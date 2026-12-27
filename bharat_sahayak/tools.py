@@ -31,7 +31,8 @@ def collect_profile(facts: dict[str, Any], tool_context: ToolContext) -> dict:
 
     Args:
       facts: new facts only, using these keys:
-        situation ("business", "farmer", "student" or "women_welfare"), state, district,
+        situation ("business", "farmer", "student" or "women_welfare"; women_welfare is the welfare group for
+        anyone, men too: a house, LPG, pension, insurance, and support for women and girls), state, district,
         area ("rural"/"urban"), gender ("female"/"male"/"other"), age,
         category ("general", "sc", "st", "obc", "sebc", "minority"), annual_family_income_inr,
         sector ("manufacturing", "food_processing", "service", "trading"; making ANY food product, such as pickles,
@@ -48,6 +49,8 @@ def collect_profile(facts: dict[str, Any], tool_context: ToolContext) -> dict:
     new = {k: v for k, v in facts.items() if v is not None and v != ""}
     keep, dropped = rules.check_against_words(new, profile, said)
     profile.update(keep)
+    if profile.get("situation") == "business" and rules.welfare_not_business(said):
+        profile["situation"] = "women_welfare"  # e.g. a man asking for a house: the welfare group, not business
     if profile.get("state"):
         profile["state"] = rules.canonical_state(profile["state"])
     profile = rules.infer_food_processing(profile, said)
@@ -55,7 +58,8 @@ def collect_profile(facts: dict[str, Any], tool_context: ToolContext) -> dict:
     missing = rules.missing_facts(profile)
     result = {"profile": profile, "still_missing": missing}
     if dropped:
-        result["not_saved"] = {"facts": dropped, "why": "The user never said these numbers. Ask them instead of guessing."}
+        result["not_saved"] = {"facts": dropped, "why": ("The user never said these numbers. Ask them instead of guessing, and ask them to write the "
+                                                   "number in digits, for example 400000.")}
     if not missing:  # run the rules engine straight away: saves a model call per turn
         result["results"] = match_schemes(tool_context)["results"]
     _finish(tool_context)

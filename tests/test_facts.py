@@ -71,3 +71,54 @@ def test_own_job_says_nothing_about_the_family():
     for family in ("Nobody in my family has a government job.", "घर में कोई सरकारी नौकरी या पेंशन वाला नहीं है।",
                    "మా కుటుంబంలో ఎవరూ ప్రభుత్వ ఉద్యోగి లేరు."):
         assert f(family)["is_govt_employee_in_family"] is False
+
+
+
+WRONGLY_CHANGED_BEFORE = [  # (words, the right situation, already chosen by the model): must stay as they are
+    ("I make pickles at my house and sell them. I need a loan to buy a machine.", "business"),
+    ("I am a widow. I want to make and sell pickles, I need a loan.", "business"),
+    ("I am a farmer. I want to set up a dairy unit and need a subsidy loan.", "business"),
+    ("I left school after class 8 and want to open a beauty parlour.", "business"),
+    ("मैं घर पर अचार बनाकर बेचती हूँ, गैस और मशीन के लिए लोन चाहिए।", "business"),
+    ("నేను ఇంట్లో పచ్చళ్ళు చేసి అమ్ముతాను. పదో తరగతి వరకు చదువుకున్నాను. లోన్ కావాలి.", "business"),
+    ("My parents work in a shop. I got 88 percentile in class 12, which fees help can I get?", "student"),
+    # more everyday sentences
+    ("I want to open a tiffin centre from my house.", "business"),
+    ("मेरे पति की पेंशन आती है, मैं सिलाई की दुकान खोलना चाहती हूँ।", "business"),
+    ("నాకు పెన్షన్ వస్తుంది, కానీ కిరాణా షాప్ పెట్టాలనుకుంటున్నాను.", "business"),
+    ("I grow onions and want crop insurance.", "farmer"),
+    ("मैं किसान हूँ, फसल बीमा चाहिए।", "farmer"),
+    ("I am a student and need a hostel near my college.", "student"),
+    ("I am a widow and need a pension.", "women_welfare"),
+    ("I am a widow and I do stitching from my house. Which scheme can help me?", "business"),
+    ("I run a tea stall and want insurance for it.", "business"),
+    ("I cook food at my house for offices, about 50 tiffins a day.", "business"),
+    ("I repair mobiles from my house and want to grow.", "business"),
+    ("I am a man and I need help to get a house.", "women_welfare"),
+]
+
+
+def _save(words, situation):
+    from bharat_sahayak import tools
+
+    class Ctx:
+        state = {"user_said": [words]}
+        actions = type("A", (), {"skip_summarization": False})()
+    return tools.collect_profile({"situation": situation}, Ctx)["profile"]["situation"]
+
+
+def test_a_correct_situation_is_never_changed():
+    for words, right in WRONGLY_CHANGED_BEFORE:
+        assert _save(words, right) == right, words
+
+
+def test_only_plain_welfare_requests_are_moved_out_of_business():
+    for words in ("I am a man and I need help to get a house.", "I want to know about pension and insurance schemes.",
+                  "मुझे घर बनाने के लिए मदद चाहिए", "నాకు ఇల్లు కావాలి", "నాకు పెన్షన్ కావాలి", "मुझे पेंशन चाहिए"):
+        assert _save(words, "business") == "women_welfare", words
+    for words in ("I need help with farming.", "I want a loan to build my house for my shop",
+                  "I am a widow and I do stitching from my house. Which scheme can help me?",
+                  "I run a tea stall and want insurance for it.", "I cook food at my house for offices.",
+                  "I repair mobiles from my house and want to grow.", "I am a widow.", "I live in my own house.",
+                  "I make pickles at my house and sell them.", "I want to start a business."):
+        assert _save(words, "business") == "business", words

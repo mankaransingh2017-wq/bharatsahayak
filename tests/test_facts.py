@@ -157,6 +157,16 @@ def test_a_real_income_is_kept():
         keep, _ = rules.check_against_words({"project_cost_inr": 300000, "annual_family_income_inr": 300000}, {},
                                             [words])
         assert keep["annual_family_income_inr"] == 300000, lang
+    # answers to the app's income question that happen to equal the cost are kept: no loop
+    cost_turn = TAILOR["en"]
+    for answer in ("3 lakh", "300000", "We make about 3 lakh a year", "3 lakh per year for the whole family",
+                   "घर में साल के 3 लाख आते हैं", "సంవత్సరానికి 3 లక్షలు వస్తాయి"):
+        profile = {"project_cost_inr": 300000, "own_contribution_inr": 30000}
+        keep, dropped = rules.check_against_words({"annual_family_income_inr": 300000}, profile, [cost_turn, answer])
+        assert keep.get("annual_family_income_inr") == 300000 and not dropped, answer
+        # even when the message with the cost is no longer in the remembered words
+        keep, dropped = rules.check_against_words({"annual_family_income_inr": 300000}, profile, ["OBC", answer])
+        assert keep.get("annual_family_income_inr") == 300000, answer
     # a short answer to the app's income question (a different amount) is kept
     keep, _ = rules.check_against_words({"annual_family_income_inr": 200000}, {"project_cost_inr": 300000}, ["2 lakh"])
     assert keep["annual_family_income_inr"] == 200000

@@ -345,16 +345,32 @@ _INCOME_WORDS = (r"\bincomes?\b(?![- ]?tax)|\b(?:earn|earns|earning|earnings|sal
 _OTHER_MONEY = ("project_cost_inr", "own_contribution_inr", "loan_needed_inr")
 
 
+def _messages_with(value, texts: list[str]) -> list[int]:
+    """Which of the user's messages state this amount (directly or in thousand, lakh or crore)."""
+    return [n for n, t in enumerate(texts) if grounded(value, numbers_said([t]))]
+
+
 def income_mixed_up(new_facts: dict, profile: dict, texts: list[str]) -> bool:
-    """True when a family income looks copied from another amount: it equals the project cost, own share or loan,
-    and the person's words never mention income. (A short answer like "2 lakh" to an income question is kept.)"""
+    """True when a family income looks copied from another amount, so it is not saved and the person is asked:
+    - it equals the project cost, own share or loan, and the person's words never mention income; and
+    - the person stated that amount in only ONE message: said again in another message, it is a real answer; and
+    - that message is not their latest answer to a question about income (the latest message holding the amount
+      while the matching cost was saved earlier). A direct answer is always kept, so the question can't loop."""
     income = new_facts.get("annual_family_income_inr")
-    others = {k: new_facts.get(k, profile.get(k)) for k in _OTHER_MONEY}
     try:
-        same = any(v is not None and abs(float(v) - float(income)) < 1 for v in others.values())
+        equal = [k for k in _OTHER_MONEY
+                 if new_facts.get(k, profile.get(k)) is not None
+                 and abs(float(new_facts.get(k, profile.get(k))) - float(income)) < 1]
     except (TypeError, ValueError):
         return False
-    return same and not re.search(_INCOME_WORDS, " ".join(texts).lower())
+    if not equal or re.search(_INCOME_WORDS, " ".join(texts).lower()):
+        return False
+    where = _messages_with(income, texts)
+    if len(where) > 1:
+        return False
+    latest = bool(texts) and where == [len(texts) - 1]
+    cost_saved_earlier = all(k not in new_facts for k in equal)
+    return not (latest and cost_saved_earlier)
 
 
 def check_against_words(new_facts: dict, profile: dict, texts: list[str]) -> tuple[dict, dict]:

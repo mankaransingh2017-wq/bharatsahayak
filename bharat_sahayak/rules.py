@@ -289,26 +289,28 @@ def _yes_no_facts(text: str) -> dict:
     return out
 
 
-# Topic words for the four life situations. Used only when the user's words point to exactly ONE of them, to
-# correct the model's choice (e.g. a man asking for a house is "women_welfare", the welfare group, not "business").
-_SITUATION_WORDS = {
-    "business": (r"\b(?:business|shop|enterprise|factory|manufactur\w*|startup|start-up|self[- ]employ\w*|tailoring|"
-                 r"vendor|my unit|new unit)\b|व्यवसाय|व्यापार|दुकान|धंधा|उद्योग|कारोबार|వ్యాపార|దుకాణ|పరిశ్రమ|షాప్"),
-    "farmer": (r"\b(?:farm|farms|farmer|farmers|farming|crop|crops|agricultur\w*|kisan)\b|किसान|खेती|फ़सल|फसल|कृषि"
-               r"|రైతు|వ్యవసాయ|పంట"),
-    "student": (r"\b(?:student|students|scholarship|scholarships|college|school|study|studies|studying|course|degree|"
-                r"education loan)\b|छात्र|छात्रा|छात्रवृत्ति|कॉलेज|स्कूल|पढ़ाई|విద్యార్థి|స్కాలర్|కళాశాల|పాఠశాల|చదువు"),
-    "women_welfare": (r"\b(?:house|housing|pension|pensions|insurance|lpg|gas connection|cylinder|widow|pregnan\w*|"
-                      r"girl child|daughter's marriage)\b|मकान|आवास|पक्का घर|घर बनाने|पेंशन|बीमा|गैस|सिलेंडर|विधवा|गर्भवती"
-                      r"|ఇల్లు|ఇంటి నిర్మాణ|గృహ|పింఛ|పెన్షన్|బీమా|గ్యాస్|సిలిండర్|వితంతు|గర్భిణ"),
-}
+# Only ONE correction is made from the user's own words, and only when it is plain: a person asking about a house,
+# a pension, insurance, LPG or similar welfare support, who says nothing about work (making, selling, opening a shop,
+# a unit, a machine, a loan, a business), is in the welfare group, not "business". Everything else is left to the
+# model, because a background word ("at my house", "I am a widow", "I left school") says nothing about the need.
+_WELFARE_WORDS = (r"\b(?:house|housing|pension|pensions|insurance|lpg|gas connection|widow pension|old age pension)\b"
+                  r"|मकान|आवास|पक्का घर|घर बनाने|घर चाहिए|पेंशन|बीमा|गैस कनेक्शन|ఇల్లు కావాలి|ఇల్లు కట్టు|ఇంటి నిర్మాణ|గృహ"
+                  r"|పింఛ|పెన్షన్|బీమా|గ్యాస్ కనెక్షన్")
+_WORK_WORDS = (r"\b(?:make|makes|making|made|sell|sells|selling|sold|open|opening|start|starting|set up|setting up|unit|"
+               r"machine|machines|machinery|loan|loans|business|shop|shops|enterprise|factory|manufactur\w*|trade|"
+               r"trading|parlou?r|dairy|self[- ]employ\w*|customers?|work|job|subsidy|farm\w*|crop\w*|student|"
+               r"college|scholarship\w*|fees?|course|study\w*)\b"
+               r"|बनाकर|बनाती|बनाता|बनाते|बेच|दुकान|धंधा|व्यवसाय|व्यापार|कारोबार|उद्योग|लोन|ऋण|कर्ज|क़र्ज़|मशीन|यूनिट|खोल|शुरू|काम|किसान|खेती"
+               r"|छात्र|पढ़ाई|कॉलेज|फ़ीस|फीस|छात्रवृत्ति"
+               r"|చేసి|చేస్తా|తయారు|అమ్మ|దుకాణ|షాప్|వ్యాపార|లోన్|రుణ|యంత్ర|మెషిన్|యూనిట్|ప్రారంభ|పెట్టాల|పని|రైతు|వ్యవసాయ"
+               r"|విద్యార్థి|చదువు|కళాశాల|ఫీజు|స్కాలర్")
 
 
-def situation_from_words(texts: list[str]) -> str | None:
-    """The life situation when the user's words point to exactly one; None when unclear or mixed."""
+def welfare_not_business(texts: list[str]) -> bool:
+    """True only when the person plainly asks about welfare support (a house, pension, insurance, LPG) and says
+    nothing about work, a business, farming or studies. Used to correct a "business" situation, nothing else."""
     text = " ".join(texts).lower()
-    found = [k for k, pattern in _SITUATION_WORDS.items() if re.search(pattern, text)]
-    return found[0] if len(found) == 1 else None
+    return bool(re.search(_WELFARE_WORDS, text)) and not re.search(_WORK_WORDS, text)
 
 
 def facts_from_words(texts: list[str]) -> dict:

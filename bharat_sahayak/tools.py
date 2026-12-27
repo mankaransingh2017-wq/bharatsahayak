@@ -49,9 +49,8 @@ def collect_profile(facts: dict[str, Any], tool_context: ToolContext) -> dict:
     new = {k: v for k, v in facts.items() if v is not None and v != ""}
     keep, dropped = rules.check_against_words(new, profile, said)
     profile.update(keep)
-    plain = rules.situation_from_words(said)
-    if plain and profile.get("situation") != plain:  # the user's own words decide when they are clear
-        profile["situation"] = plain
+    if profile.get("situation") == "business" and rules.welfare_not_business(said):
+        profile["situation"] = "women_welfare"  # e.g. a man asking for a house: the welfare group, not business
     if profile.get("state"):
         profile["state"] = rules.canonical_state(profile["state"])
     profile = rules.infer_food_processing(profile, said)

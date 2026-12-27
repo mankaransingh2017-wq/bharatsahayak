@@ -1,0 +1,95 @@
+{
+  "_note": "Scheme news, written by hand from official pages only. Every item needs an official source, and a date or a last date. The Telugu and Hindi text was written with AI help and is not yet checked by a native speaker. tests/test_account.py checks the format.",
+  "checked_on": "2026-12-27",
+  "items": [
+    {
+      "id": "csss-2026-27-last-date", "type": "deadline", "date": null, "deadline": "2026-12-31",
+      "states": ["ALL"], "scheme_ids": ["CSSS"],
+      "title": {"en": "College scholarship (PM-USP CSSS): apply by 31 December 2026",
+                "te": "కాలేజీ స్కాలర్‌షిప్ (PM-USP CSSS): 31 డిసెంబర్ 2026 లోపు దరఖాస్తు చేయండి",
+                "hi": "कॉलेज छात्रवृत्ति (PM-USP CSSS): 31 दिसंबर 2026 तक आवेदन करें"},
+      "who": {"en": "College students applying for the first time or renewing for 2026-27.",
+              "te": "2026-27 కోసం మొదటిసారి దరఖాస్తు చేసే లేదా రెన్యువల్ చేసుకునే కాలేజీ విద్యార్థులు.",
+              "hi": "2026-27 के लिए पहली बार आवेदन करने वाले या नवीनीकरण कराने वाले कॉलेज छात्र।"},
+      "source_url": "https://scholarships.gov.in/", "source_name": "National Scholarship Portal"
+    },
+    {
+      "id": "tg-indiramma-life-insurance", "type": "new", "date": "2026-11-19", "deadline": null,
+      "states": ["telangana"], "scheme_ids": [],
+      "title": {"en": "Indiramma Family Life Insurance launched: ₹5 lakh cover per family",
+                "te": "ఇందిరమ్మ కుటుంబ జీవిత బీమా ప్రారంభం: ఒక్కో కుటుంబానికి ₹5 లక్షల బీమా",
+                "hi": "इंदिरम्मा परिवार जीवन बीमा शुरू: हर परिवार को ₹5 लाख का बीमा"},
+      "who": {"en": "Families in Telangana. The official release does not give age limits or how to claim, so ask at your village or ward office.",
+              "te": "తెలంగాణలోని కుటుంబాలు. వయసు పరిమితి, క్లెయిమ్ విధానం అధికారిక ప్రకటనలో లేవు. మీ గ్రామ లేదా వార్డు కార్యాలయంలో అడగండి.",
+              "hi": "तेलंगाना के परिवार। आधिकारिक विज्ञप्ति में आयु सीमा और दावा करने का तरीका नहीं दिया है, इसलिए अपने गाँव या वार्ड कार्यालय में पूछें।"},
+      "source_url": "https://www.telangana.gov.in/news/press-releases/2026/11/honble-cm-sri-a-revanth-reddy-participates-in-the-launch-of-indiramma-family-life-insurance-scheme-various-development-works-and-addresses-a-public-meeting-at-siddipet/",
+      "source_name": "Telangana State Portal"
+    },
+    {
+      "id": "standup-2031", "type": "changed", "date": "2026-11-11", "deadline": null,
+      "states": ["ALL"], "scheme_ids": ["STANDUP"],
+      "title": {"en": "Stand-Up India continues until 31 March 2031",
+                "te": "స్టాండ్-అప్ ఇండియా 31 మార్చి 2031 వరకు కొనసాగుతుంది",
+                "hi": "स्टैंड-अप इंडिया 31 मार्च 2031 तक जारी रहेगी"},
+      "who": {"en": "Women, SC and ST entrepreneurs starting a new business, for loans above ₹10 lakh and up to ₹1 crore.",
+              "te": "కొత్త వ్యాపారం ప్రారంభించే మహిళలు, SC, ST వర్గాల వారు. రుణం ₹10 లక్షల పైన, ₹1 కోటి వరకు.",
+              "hi": "नया व्यवसाय शुरू करने वाली महिलाएँ और SC, ST उद्यमी। ऋण ₹10 लाख से ऊपर और ₹1 करोड़ तक।"},
+      "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2334978&reg=48&lang=2", "source_name": "Press Information Bureau"
+    },
+    {
+      "id": "pmkisan-24", "type": "update", "date": "2026-10-30", "deadline": null,
+      "states": ["ALL"], "scheme_ids": ["PMKISAN"],
+      "title": {"en": "PM-KISAN: the 24th instalment was paid on 30 October 2026",
+                "te": "PM-KISAN: 24వ విడత 30 అక్టోబర్ 2026న విడుదలైంది",
+                "hi": "PM-KISAN: 24वीं किस्त 30 अक्टूबर 2026 को जारी हुई"},
+      "who": {"en": "Registered farmer families, who get ₹2,000 per instalment. If yours did not arrive, check your status on the PM-KISAN site.",
+              "te": "నమోదైన రైతు కుటుంబాలు, ఒక్కో విడతకు ₹2,000. మీకు రాకపోతే PM-KISAN సైట్‌లో స్టేటస్ చూడండి.",
+              "hi": "पंजीकृत किसान परिवार, हर किस्त में ₹2,000। अगर आपकी किस्त नहीं आई, तो PM-KISAN साइट पर स्थिति देखें।"},
+      "source_url": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2330414&reg=48&lang=2", "source_name": "Press Information Bureau"
+    },
+    {
+      "id": "pmegp-funds", "type": "update", "date": "2026-10-28", "deadline": null,
+      "states": ["ALL"], "scheme_ids": ["PMEGP"],
+      "title": {"en": "PMEGP: ₹1,000 crore in subsidy released for 11,333 new small businesses",
+                "te": "PMEGP: 11,333 కొత్త చిన్న వ్యాపారాలకు ₹1,000 కోట్ల సబ్సిడీ విడుదల",
+                "hi": "PMEGP: 11,333 नए छोटे व्यवसायों के लिए ₹1,000 करोड़ की सब्सिडी जारी"},
+      "who": {"en": "People starting a new small business with a bank loan.",
+              "te": "బ్యాంక్ రుణంతో కొత్త చిన్న వ్యాపారం ప్రారంభించేవారు.",
+              "hi": "बैंक ऋण लेकर नया छोटा व्यवसाय शुरू करने वाले लोग।"},
+      "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2329819", "source_name": "Press Information Bureau"
+    },
+    {
+      "id": "nsap-disability", "type": "changed", "date": "2026-10-14", "deadline": null,
+      "states": ["ALL"], "scheme_ids": [],
+      "title": {"en": "Central disability pension: eligibility to widen from 80% disability to 40%",
+                "te": "కేంద్ర దివ్యాంగుల పెన్షన్: అర్హత 80% వైకల్యం నుంచి 40%కి తగ్గనుంది",
+                "hi": "केंद्रीय दिव्यांग पेंशन: पात्रता 80% की जगह 40% दिव्यांगता पर होगी"},
+      "who": {"en": "People with 40% or more disability, of any age. The detailed guidelines were due within three months, so ask at your local office before applying.",
+              "te": "40% లేదా ఎక్కువ వైకల్యం ఉన్నవారు, ఏ వయసు వారైనా. పూర్తి మార్గదర్శకాలు మూడు నెలల్లో రావాలి, కాబట్టి దరఖాస్తుకు ముందు స్థానిక కార్యాలయంలో అడగండి.",
+              "hi": "40% या अधिक दिव्यांगता वाले लोग, किसी भी उम्र के। विस्तृत दिशानिर्देश तीन महीने में आने थे, इसलिए आवेदन से पहले स्थानीय कार्यालय में पूछें।"},
+      "source_url": "https://www.pib.gov.in/PressReleasepage.aspx?PRID=2323264&amp=&reg=48&amp=&lang=1", "source_name": "Press Information Bureau"
+    },
+    {
+      "id": "pmfme-term-ended", "type": "ended", "date": "2026-09-30", "deadline": null,
+      "states": ["ALL"], "scheme_ids": ["PMFME"],
+      "title": {"en": "PMFME (small food businesses): the approved term ran only until September 2026",
+                "te": "PMFME (చిన్న ఆహార వ్యాపారాలు): ఆమోదిత గడువు సెప్టెంబర్ 2026 వరకే",
+                "hi": "PMFME (छोटे खाद्य व्यवसाय): स्वीकृत अवधि सितंबर 2026 तक ही थी"},
+      "who": {"en": "Food businesses such as pickles or snacks. We found no official notice of an extension, so ask your District Industries Centre before applying.",
+              "te": "పచ్చళ్ళు, చిరుతిళ్ళు వంటి ఆహార వ్యాపారాలు. పొడిగింపుపై అధికారిక ప్రకటన మాకు కనిపించలేదు. దరఖాస్తుకు ముందు జిల్లా పరిశ్రమల కేంద్రంలో అడగండి.",
+              "hi": "अचार, नमकीन जैसे खाद्य व्यवसाय। अवधि बढ़ने की कोई आधिकारिक सूचना हमें नहीं मिली, इसलिए आवेदन से पहले ज़िला उद्योग केंद्र में पूछें।"},
+      "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2264199&amp=&reg=3&amp=&lang=1&amp=&noshow=1", "source_name": "Press Information Bureau (22 May 2026)"
+    },
+    {
+      "id": "pmis-final-year", "type": "changed", "date": "2026-04-22", "deadline": null,
+      "states": ["ALL"], "scheme_ids": ["PMIS"],
+      "title": {"en": "PM Internship Scheme: final-year students can now apply",
+                "te": "PM ఇంటర్న్‌షిప్ పథకం: చివరి సంవత్సరం విద్యార్థులూ దరఖాస్తు చేయవచ్చు",
+                "hi": "PM इंटर्नशिप योजना: अंतिम वर्ष के छात्र भी अब आवेदन कर सकते हैं"},
+      "who": {"en": "Final-year degree and postgraduate students aged 18 to 25, with a no-objection certificate from their college.",
+              "te": "18 నుంచి 25 ఏళ్ల చివరి సంవత్సరం డిగ్రీ, పీజీ విద్యార్థులు. కాలేజీ నుంచి నిరభ్యంతర పత్రం (NOC) కావాలి.",
+              "hi": "18 से 25 वर्ष के अंतिम वर्ष के स्नातक और स्नातकोत्तर छात्र, कॉलेज के अनापत्ति प्रमाण पत्र (NOC) के साथ।"},
+      "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2254498&reg=3&lang=1", "source_name": "Press Information Bureau"
+    }
+  ]
+}

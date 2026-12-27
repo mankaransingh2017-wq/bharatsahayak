@@ -77,12 +77,15 @@
   @media (max-width:600px) { .points { grid-template-columns:1fr; } .stories { grid-template-columns:1fr; } .hero h2 { font-size:21px; } .user { margin-left:8%; } }
   @media print { header button, footer, .speak, .actions, .progress, .hero, .review, .fulltext { display:none !important; } main { padding-bottom:0; } details { display:block; } .card { break-inside:avoid; } }
 </style>
+<link rel="stylesheet" href="/static/account.css">
 </head>
 <body>
 <header>
   <div class="brand"><h1>BharatSahayak</h1><p>తెలుగు · हिंदी · English · Gemini agents on Google Cloud Run</p></div>
   <button id="restart" title="Start a new conversation">New chat</button>
 </header>
+<nav id="tabs" hidden></nav>
+<div id="view-ask">
 <main id="log">
   <section class="hero" id="hero">
     <h2>Find the government schemes you really qualify for</h2>
@@ -119,8 +122,13 @@
     <button class="round" id="send" title="Send" aria-label="Send">➤</button>
   </div>
 </footer>
+</div>
+<section id="view-mine" class="view"></section>
+<section id="view-news" class="view"></section>
+<section id="view-login" class="view"></section>
+<script src="/static/account.js"></script>
 <script>
-let sessionId = null, busy = false;
+let sessionId = null, busy = false, sampleChat = false;
 const log = document.getElementById('log'), statusEl = document.getElementById('status'), input = document.getElementById('text');
 const hero = document.getElementById('hero');
 const DEMOS = { // one message with every fact, so the real agents run end to end in one turn
@@ -148,7 +156,7 @@ let P = PAGE.en;
 const PHOTO_MSG='I showed a document photo:';  // fixed text; keeps the chat's language (see agent.PHOTO_MESSAGE)
 function setPageLang(text){
   const code = langOf(text).slice(0,2); P = PAGE[code] || PAGE.en;
-  document.documentElement.lang = code;
+  document.documentElement.lang = code; window.Account?.setLang(code);
   document.getElementById('restart').textContent = P.newchat; input.placeholder = P.placeholder;
 }
 
@@ -161,7 +169,7 @@ function render(md){ // tiny markdown: bold, list bullets, links (https only), b
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
 function link(href, text){ const a=el('a',null,text); if(/^https:\/\//.test(href||'')){ a.href=href; a.target='_blank'; a.rel='noopener'; } return a; }
 const rupees = n => '₹'+Number(n).toLocaleString('en-IN');
-const scrollEnd = () => window.scrollTo(0,document.body.scrollHeight);
+const scrollEnd = () => { if((document.body.dataset.view||'ask')==='ask') window.scrollTo(0,document.body.scrollHeight); };
 function add(role, text, extra){
   const d=el('div','msg '+role); d.innerHTML=render(text);
   if(extra) d.appendChild(extra);
@@ -249,8 +257,9 @@ async function send(text, prefix){
   const prog=el('div','progress'); prog.appendChild(el('div','run',P.thinking));
   log.appendChild(prog); scrollEnd();
   const rows={}; let thinking=null;
+  if(!sessionId) sampleChat=Object.values(DEMOS).includes(text);  // sample stories never use the person's own ticks
   try{
-    const r=await fetch('/api/chat/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:sessionId,text})});
+    const r=await fetch('/api/chat/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:sessionId,text,documents_have:sampleChat?undefined:window.Account?.documentsHave()})});
     if(!r.ok){ const j=await r.json().catch(()=>({})); throw new Error(j.detail||r.status); }
     const reader=r.body.getReader(), dec=new TextDecoder(); let buf='', done=null;
     while(true){
@@ -283,6 +292,7 @@ async function send(text, prefix){
       if(done.cards.length) log.appendChild(renderCards(done.cards, done.ui, done.documents));
     }
     scrollEnd();
+    window.Account?.onCheck(done.check, sessionId, sampleChat);
     if(done.review_id) watchReview(done.review_id, log.lastElementChild);
   }catch(e){ add('bot',P.error+' ('+e.message+')'); }
   finally{ setBusy(false); }
@@ -293,6 +303,7 @@ input.addEventListener('keydown',e=>{ if(e.key==='Enter') send(input.value); });
 // A link like /#try=lakshmi starts that sample story straight away (handy for judges and the demo video)
 const tryDemo=(location.hash.match(/try=(\w+)/)||[])[1]; if(DEMOS[tryDemo]) send(DEMOS[tryDemo]);
 document.getElementById('restart').onclick=()=>{
+  window.Account?.show('ask');
   sessionId=null; [...log.children].forEach(c=>{ if(c!==hero) c.remove(); }); hero.style.display=''; window.scrollTo(0,0);
   P=PAGE.en; document.documentElement.lang='en'; document.getElementById('restart').textContent=P.newchat; input.placeholder=P.placeholder;
 };

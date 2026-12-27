@@ -28,6 +28,8 @@
   .story:hover, .story:focus-visible { background:#fff7f0; outline:none; }
   .story .who { font-weight:650; font-size:15.5px; } .story .lang { float:right; font-size:12px; color:var(--saffron); font-weight:600; }
   .story .what { color:var(--muted); font-size:13.5px; margin-top:4px; line-height:1.4; } .story .go { margin-top:8px; color:var(--green); font-weight:600; font-size:14px; }
+  /* Buttons centre their content by default, so a story with less text sat lower than the others: start every story at the top */
+  .story { display:flex; flex-direction:column; justify-content:flex-start; position:relative; } .story .lang { position:absolute; top:12px; right:12px; } .story .who { padding-right:64px; } .story .go { margin-top:auto; padding-top:8px; }
   .how { background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px; }
   .how h3 { margin:0 0 8px; font-size:15px; }
   .how ol { margin:0; padding-left:20px; font-size:13.5px; line-height:1.55; color:var(--muted); } .how ol b { color:var(--ink); }
@@ -125,6 +127,28 @@ const DEMOS = { // one message with every fact, so the real agents run end to en
   student: "I'm a first-year engineering (UG) student in Pune, Maharashtra, admitted through CAP. Male, general category, family income 6 lakh a year. My Class 12 percentile was 88 and my college is on the PM Vidyalaxmi list. What scholarships or loans can I get?"
 };
 const GROUPS = ['Verified','Verify','Needs info','Not eligible'];
+// Page words in the language the person writes in (the reply's own language comes from the server)
+const PAGE = {
+  en: {received:'✓ Message received', thinking:'Main agent (Gemini): working out what you need…', planned:'✓ Main agent (Gemini): planned the next step',
+       replied:'✓ Main agent (Gemini): replied', answered:'Answered in', newchat:'New chat', placeholder:'Type or tap the mic…',
+       intake_eligibility_agent:'Eligibility agent: checking the rules', document_assistant_agent:'Document agent: building your checklist',
+       scheme_verifier_agent:'Verifier agent: checking official sources and dates', error:'Sorry, something went wrong. Please send your message again.'},
+  te: {received:'✓ సందేశం అందింది', thinking:'ప్రధాన ఏజెంట్ (Gemini): మీకు ఏం కావాలో చూస్తోంది…', planned:'✓ ప్రధాన ఏజెంట్ (Gemini): తదుపరి పని నిర్ణయించింది',
+       replied:'✓ ప్రధాన ఏజెంట్ (Gemini): జవాబు ఇచ్చింది', answered:'జవాబుకు పట్టిన సమయం', newchat:'కొత్త చాట్', placeholder:'టైప్ చేయండి లేదా మైక్ నొక్కండి…',
+       intake_eligibility_agent:'అర్హత ఏజెంట్: నియమాలు సరిచూస్తోంది', document_assistant_agent:'పత్రాల ఏజెంట్: మీ పత్రాల జాబితా తయారు చేస్తోంది',
+       scheme_verifier_agent:'ధృవీకరణ ఏజెంట్: అధికారిక పేజీలు, తేదీలు సరిచూస్తోంది', error:'క్షమించండి, ఏదో తప్పు జరిగింది. దయచేసి మళ్ళీ పంపండి.'},
+  hi: {received:'✓ संदेश मिला', thinking:'मुख्य एजेंट (Gemini): समझ रहा है कि आपको क्या चाहिए…', planned:'✓ मुख्य एजेंट (Gemini): अगला कदम तय किया',
+       replied:'✓ मुख्य एजेंट (Gemini): जवाब दिया', answered:'जवाब में लगा समय', newchat:'नई चैट', placeholder:'लिखें या माइक दबाएँ…',
+       intake_eligibility_agent:'पात्रता एजेंट: नियम जाँच रहा है', document_assistant_agent:'दस्तावेज़ एजेंट: आपकी सूची बना रहा है',
+       scheme_verifier_agent:'सत्यापन एजेंट: आधिकारिक पेज और तारीखें जाँच रहा है', error:'क्षमा करें, कुछ गड़बड़ हुई। कृपया फिर से भेजें।'},
+};
+let P = PAGE.en;
+const PHOTO_MSG='I showed a document photo:';  // fixed text; keeps the chat's language (see agent.PHOTO_MESSAGE)
+function setPageLang(text){
+  const code = langOf(text).slice(0,2); P = PAGE[code] || PAGE.en;
+  document.documentElement.lang = code;
+  document.getElementById('restart').textContent = P.newchat; input.placeholder = P.placeholder;
+}
 
 function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function render(md){ // tiny markdown: bold, list bullets, links (https only), bare URLs
@@ -218,9 +242,9 @@ async function watchReview(id, after){
 
 async function send(text, prefix){
   text=(text||'').trim(); if(!text || busy) return;
-  hero.style.display='none';
+  hero.style.display='none'; if(!text.startsWith(PHOTO_MSG)) setPageLang(text);
   input.value=''; add('user',(prefix||'')+text); setBusy(true);
-  const prog=el('div','progress'); prog.appendChild(el('div','run','Reading your message…'));
+  const prog=el('div','progress'); prog.appendChild(el('div','run',P.thinking));
   log.appendChild(prog); scrollEnd();
   const rows={}; let thinking=null;
   try{
@@ -233,17 +257,17 @@ async function send(text, prefix){
       while((i=buf.indexOf('\n'))>=0){
         const line=buf.slice(0,i); buf=buf.slice(i+1); if(!line.trim()) continue;
         const ev=JSON.parse(line);
-        if(ev.type==='start'){ sessionId=ev.session_id; prog.firstChild.className='done'; prog.firstChild.textContent='✓ Message received'; thinking=prog.appendChild(el('div','run','Main agent (Gemini): working out what you need…')); }
-        else if(ev.type==='agent_start'){ if(thinking){ thinking.className='done'; thinking.textContent='✓ Main agent (Gemini): planned the next step'; thinking=null; } const row=el('div','run',ev.label+'…'); rows[ev.agent]=row; prog.appendChild(row); }
-        else if(ev.type==='agent_done'){ const row=rows[ev.agent]||prog.appendChild(el('div')); row.className='done'; row.textContent=`✓ ${ev.label} (${ev.seconds}s)`; }
+        if(ev.type==='start'){ sessionId=ev.session_id; prog.firstChild.className='done'; prog.firstChild.textContent=P.received; thinking=prog.appendChild(el('div','run',P.thinking)); }
+        else if(ev.type==='agent_start'){ if(thinking){ thinking.className='done'; thinking.textContent=P.planned; thinking=null; } const row=el('div','run',(P[ev.agent]||ev.label)+'…'); rows[ev.agent]=row; prog.appendChild(row); }
+        else if(ev.type==='agent_done'){ const row=rows[ev.agent]||prog.appendChild(el('div')); row.className='done'; row.textContent=`✓ ${P[ev.agent]||ev.label} (${ev.seconds}s)`; }
         else if(ev.type==='error') throw new Error(ev.detail);
         else if(ev.type==='done') done=ev;
         scrollEnd();
       }
     }
     if(!done) throw new Error('no answer');
-    if(thinking){ thinking.className='done'; thinking.textContent='✓ Main agent (Gemini): replied'; }
-    prog.appendChild(el('div','total',`Answered in ${done.total_seconds}s`+(done.answered_by&&done.answered_by.length?` · ${done.answered_by.join(', ')}`:'')));
+    if(thinking){ thinking.className='done'; thinking.textContent=P.replied; }
+    prog.appendChild(el('div','total',`${P.answered} ${done.total_seconds}s`+(done.answered_by&&done.answered_by.length?` · ${done.answered_by.join(', ')}`:'')));
     const b=el('button','speak',(done.ui&&done.ui.listen)||'🔊 Listen'); const spoken=done.intro||done.reply; b.onclick=()=>speak(spoken);
     const wrap=el('div'); wrap.appendChild(b);
     if(done.intro && done.cards.length){
@@ -258,7 +282,7 @@ async function send(text, prefix){
     }
     scrollEnd();
     if(done.review_id) watchReview(done.review_id, log.lastElementChild);
-  }catch(e){ add('bot','Sorry, something went wrong: '+e.message+'. Please send your message again.'); }
+  }catch(e){ add('bot',P.error+' ('+e.message+')'); }
   finally{ setBusy(false); }
 }
 document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{ sessionId=null; send(DEMOS[b.dataset.demo]); });
@@ -268,6 +292,7 @@ input.addEventListener('keydown',e=>{ if(e.key==='Enter') send(input.value); });
 const tryDemo=(location.hash.match(/try=(\w+)/)||[])[1]; if(DEMOS[tryDemo]) send(DEMOS[tryDemo]);
 document.getElementById('restart').onclick=()=>{
   sessionId=null; [...log.children].forEach(c=>{ if(c!==hero) c.remove(); }); hero.style.display=''; window.scrollTo(0,0);
+  P=PAGE.en; document.documentElement.lang='en'; document.getElementById('restart').textContent=P.newchat; input.placeholder=P.placeholder;
 };
 
 // Voice: record a short clip, convert to 16 kHz WAV, let Gemini transcribe it. Needs https (or localhost).
@@ -320,7 +345,7 @@ document.getElementById('file').onchange=async(e)=>{
     fd.append('photo',await shrink(f),'photo.jpg');
     const r=await fetch('/api/detect-document',{method:'POST',body:fd}); if(!r.ok) throw new Error(r.status); const j=await r.json();
     statusEl.textContent='';
-    send(`I showed a document photo: ${j.document_type} (${j.readable?'clear':'not clear'}). Please update my checklist.`);
+    send(`${PHOTO_MSG} ${j.document_type} (${j.readable?'clear':'not clear'}). Please update my checklist.`);
   }catch(err){ statusEl.textContent='Could not check that photo. Please try again.'; }
   e.target.value='';
 };

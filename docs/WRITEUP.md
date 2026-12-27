@@ -80,7 +80,7 @@ Gemini transcribes speech in all three languages, and Gemini text-to-speech read
 
 ## Prepared before, built during the sprint
 
-We prepared the scheme data, rules engine, agents, page and tests before the event, and tested them with a free key. During the sprint we built _[fill in: features built in Antigravity with its Gemini agent]_ and deployed to Cloud Run.
+We prepared the scheme data, rules engine, agents, page and tests before the event, and tested them with a free key. Before the event we also built the Hindi farmer story in Antigravity: its agent added the third story, its link and a test from a written prompt, changing only two files, and the full test suite passed. Testing that story led to fixes made outside Antigravity: facts the person states are kept, and translations retry on a second model. During the sprint we _[fill in: what was built on 28 Dec]_ and deployed to Cloud Run.
 
 ## What we learned
 

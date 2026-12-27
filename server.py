@@ -199,22 +199,37 @@ class SpeakIn(BaseModel):
     text: str
 
 
+_voice_client = None
+
+
+def voice_client() -> genai.Client:
+    """Speech generation is served on the v1beta API (the SDK's default version rejects speechConfig)."""
+    global _voice_client
+    if _voice_client is None:
+        _voice_client = genai.Client(http_options=types.HttpOptions(api_version="v1beta"))
+    return _voice_client
+
+
+def as_wav(audio: bytes) -> bytes:
+    """The TTS model returns a finished WAV file; older responses were raw 24 kHz 16-bit mono PCM."""
+    if audio[:4] == b"RIFF":
+        return audio
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(audio)
+    return buf.getvalue()
+
+
 @app.post("/api/speak", dependencies=[Depends(daily_cap)])
 async def speak(body: SpeakIn):
-    resp = await gemini().aio.models.generate_content(
+    # Only the reply is sent as the text to read; the speaking style goes in speech_metadata, so it isn't read aloud.
+    resp = await voice_client().aio.models.generate_content(
         model=TTS_MODEL,
-        contents=f"Read this warmly and clearly:\n{body.text[:1500]}",
-        config=types.GenerateContentConfig(
-            response_modalities=["AUDIO"],
-            speech_config=types.SpeechConfig(voice_config=types.VoiceConfig(
-                prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name="Kore"))),
-        ),
+        contents=[{"role": "user", "parts": [{"text": body.text[:1500],
+                                              "speech_metadata": {"style": "warm and clear"}}]}],
+        config={"response_modalities": ["AUDIO"], "speech_config": {"voice_config": {"voice": "Kore"}}},
     )
-    pcm = resp.candidates[0].content.parts[0].inline_data.data
-    buf = io.BytesIO()
-    with wave.open(buf, "wb") as w:  # Gemini TTS returns raw 24 kHz 16-bit mono PCM
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(pcm)
-    return Response(buf.getvalue(), media_type="audio/wav")
+    return Response(as_wav(resp.candidates[0].content.parts[0].inline_data.data), media_type="audio/wav")
 
 
 @app.post("/api/detect-document", dependencies=[Depends(daily_cap)])

@@ -72,6 +72,21 @@ _LANG_INDEX = {"en": 0, "te": 1, "hi": 2}
 _cache: dict[tuple[str, str], str] = {}
 
 
+def _load_fixed_translations() -> None:
+    """Fixed Telugu and Hindi text for scheme phrases (translations.json, not yet checked by a native speaker), so the sample stories
+    need no live translation call. Anything not listed there is still translated live."""
+    import json
+    import pathlib
+    path = pathlib.Path(__file__).with_name("translations.json")
+    if path.exists():
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for lang in ("te", "hi"):
+            _cache.update({(lang, en): text for en, text in data.get(lang, {}).items()})
+
+
+_load_fixed_translations()
+
+
 LABELS = {"Verified": ("Verified", "ధృవీకరించబడింది", "सत्यापित"), "Verify": ("Check first", "ముందు సరిచూడండి", "पहले जाँचें"),
           "Needs info": ("Needs info", "వివరాలు కావాలి", "जानकारी चाहिए"),
           "Not eligible": ("Not eligible", "అర్హత లేదు", "पात्र नहीं")}
@@ -113,7 +128,7 @@ def localize_cards(cards: list[dict], lang: str) -> list[dict]:
         c["benefit_summary"] = tr(c["benefit_summary"], lang)
         c["why"] = [tr(w, lang) for w in c["why"]]
         c["apply_help"] = (rules.SCHEMES.get(c["id"], {}).get("apply_help") or {}).get(lang) or c.get("apply_help")
-        c["checks"] = [{**k, "rule": tr(k["rule"], lang), "value": value_text(k.get("value"), lang)}
+        c["checks"] = [{**k, "rule": tr(k["rule"], lang), "value": value_text(k.get("value"), lang, k.get("field"))}
                        for k in c.get("checks", [])]
         c["source_label"] = (UI.get(lang, UI["en"])["source"] if c.get("source_label") in (None, "Official scheme page")
                              else tr(c["source_label"], lang))
@@ -128,13 +143,26 @@ VALUES = {True: ("yes", "అవును", "हाँ"), False: ("no", "కా�
           "manufacturing": ("manufacturing", "తయారీ", "विनिर्माण"), "ug": ("UG", "UG", "UG"), "pg": ("PG", "PG", "PG")}
 
 
-def value_text(v, lang: str):
-    """A rule's value in plain words: true → yes, "female" → woman, 400000 → ₹4,00,000."""
+STATE_TEXT = {"telangana": ("Telangana", "తెలంగాణ", "तेलंगाना"), "andhra_pradesh": ("Andhra Pradesh", "ఆంధ్రప్రదేశ్", "आंध्र प्रदेश"),
+              "maharashtra": ("Maharashtra", "మహారాష్ట్ర", "महाराष्ट्र")}
+
+
+def value_text(v, lang: str, field: str | None = None):
+    """A rule's value in plain words: true → yes, "female" → woman, "telangana" → తెలంగాణ, 25 (a share) → 25%,
+    400000 → ₹4,00,000."""
     i = _LANG_INDEX.get(lang, 0)
     if isinstance(v, bool) or (isinstance(v, str) and v in VALUES):
         return VALUES[v][i]
-    if isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 1000:
+    if field == "state" and isinstance(v, str):
+        return STATE_TEXT.get(rules.norm(v), (v.replace("_", " ").title(),) * 3)[i]
+    if isinstance(v, (int, float)) and field and (field.endswith("_pct") or "percent" in field):
+        return f"{v:g}%"
+    if isinstance(v, (int, float)) and field and field.endswith("_inr"):
         return _rupees(v)
+    if isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 1000 and field is None:
+        return _rupees(v)
+    if isinstance(v, str):
+        return v.replace("_", " ")
     return v
 
 

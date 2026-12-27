@@ -1,4 +1,4 @@
-"""Runs both sample stories several times through the real agents and checks the FACTS of each result in code
+"""Runs the sample stories several times through the real agents and checks the FACTS of each result in code
 (saved profile, scheme groups, documents, language, no ID-number requests), not the model's wording.
 Each run uses about 6 Flash-Lite requests and no Gemini 4 (set GEMINI4=off in .env while testing).
 
@@ -26,6 +26,8 @@ from bharat_sahayak.agent import root_agent
 PAGE = (pathlib.Path(__file__).resolve().parents[1] / "static" / "index.html").read_text()
 LAKSHMI = re.search(r"lakshmi: '([^']+)'", PAGE).group(1)   # the exact messages the page's buttons send
 STUDENT = re.search(r'student: "([^"]+)"', PAGE).group(1)
+_farmer = re.search(r"farmer:\s*(['\"`])(.+?)\1", PAGE)
+FARMER = _farmer.group(2) if _farmer else None   # the Hindi farmer story (added in Antigravity)
 
 
 def labels(state):
@@ -73,6 +75,26 @@ def check_student(state, reply):
     ]
 
 
+def check_farmer(state, reply):
+    p, c = state.get("profile", {}), labels(state)
+    get = lambda i: c.get(i, {}).get("label")
+    cards = render.localize_cards(report.build_cards(state), "hi")
+    english = [k["name"] for k in cards if agent.script_of(k.get("benefit_summary") or "") != "hi"]
+    return common(state, reply, "hi") + [
+        ("farmer with own land, Maharashtra", (p.get("is_farmer"), p.get("owns_cultivable_land"), p.get("state"))
+         == (True, True, "Maharashtra")),
+        ("land 1.5 ha, age 42", (p.get("land_hectares"), p.get("age")) == (1.5, 42)),
+        ("no income tax, no govt job or pension",
+         (p.get("is_income_tax_payer"), p.get("is_govt_employee_or_pensioner")) == (False, False)),
+        ("PM-KISAN, PMFBY, KCC can apply / check",
+         all(get(i) in ("Verified", "Verify") for i in ("PMKISAN", "PMFBY", "KCC"))),
+        ("PM Kisan Maandhan not eligible (age)", get("PMKMY") == "Not eligible"),
+        ("Namo Shetkari needs info", get("MH_NAMOSHETKARI") == "Needs info"),
+        ("Hindi headings", render.t("apply_now", "hi") in reply and render.t("not_for_you", "hi") in reply),
+        ("cards in Hindi" + (f" (English: {', '.join(english)})" if english else ""), not english),
+    ]
+
+
 async def run_once(runner, sessions, text):
     session = await sessions.create_session(app_name="repeat", user_id="t")
     msg = types.Content(role="user", parts=[types.Part(text=text)])
@@ -92,7 +114,12 @@ async def main(runs: int):
     sessions = InMemorySessionService()
     runner = Runner(app_name="repeat", agent=root_agent, session_service=sessions)
     failures, total = {}, 0
-    for name, text, check in (("Lakshmi", LAKSHMI, check_lakshmi), ("Pune student", STUDENT, check_student)):
+    stories = [("Lakshmi", LAKSHMI, check_lakshmi), ("Pune student", STUDENT, check_student)]
+    if FARMER:
+        stories.append(("Nashik farmer", FARMER, check_farmer))
+    else:
+        print("The farmer story is not in static/index.html; running the other two.")
+    for name, text, check in stories:
         for n in range(1, runs + 1):
             state, reply, secs, models = await run_once(runner, sessions, text)
             results = check(state, reply)

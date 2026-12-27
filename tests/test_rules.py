@@ -359,3 +359,13 @@ def test_how_i_decided_and_documents_follow_the_language():
     assert cards["PMEGP"]["source_label"] == render.UI["te"]["source"]
     docs = render.documents(state, "te")
     assert docs and all(d["status_text"] in (render.t("have", "te"), render.t("missing", "te")) for d in docs)
+
+
+def test_rule_values_read_as_words():
+    from bharat_sahayak import render
+    assert render.value_text("telangana", "te", "state") == "తెలంగాణ"
+    assert render.value_text("telangana", "en", "state") == "Telangana"
+    assert render.value_text(25.0, "en", "own_contribution_pct") == "25%"
+    assert render.value_text(400000, "hi", "project_cost_inr") == "₹4,00,000"
+    assert render.value_text(True, "hi", "is_new_unit") == "हाँ"
+

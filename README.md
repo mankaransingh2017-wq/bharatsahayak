@@ -79,8 +79,8 @@ Needs Python 3.12 and a Gemini API key from Google AI Studio.
 uv venv --python 3.12 && source .venv/bin/activate     # or: python3.12 -m venv .venv
 pip install -r requirements.txt
 cp .env.example .env            # then put your key in .env (never commit it)
-pytest -q tests                 # 46 tests, no key or network needed
-python checks/repeat_test.py    # optional: runs both stories 3 times with your key and checks the results
+pytest -q tests                 # 59 tests, no key or network needed
+python checks/repeat_test.py    # optional: runs the three sample stories 3 times each with your key and checks the results
 uvicorn server:app --port 8080  # open http://localhost:8080
 ```
 
@@ -121,7 +121,11 @@ To be open with the judges about what was done when:
 
 **Prepared before the event (16 to 27 Dec 2026):** the idea and pitch, the scheme data (`schemes.json`), the rules engine, the ADK agents and tools, the web page, the tests, the deploy script and these docs. It was tested locally with a free Gemini API key.
 
-**Built in Antigravity (from 27 Dec 2026) and during the sprint (28 Dec):** _to fill in with what was actually built in Antigravity (planned: a Hindi farmer story and certificate-photo prefill), plus the Cloud Run deploy, changes from mentor feedback and the demo video._
+**Built in Antigravity before the event (27 Dec 2026):** the Hindi farmer story (a farmer in Nashik, Maharashtra). A team member gave Antigravity's agent a written prompt; the agent planned the change, then added the third story button, the `#try=farmer` link and a rules test, changing only `static/index.html` and `tests/test_rules.py`. Only those two files changed, and the full test suite passed.
+
+**Fixes found by testing the farmer story (27 Dec, outside Antigravity):** facts the person plainly states, such as "no one at home has a government job or pension", are read back from their own words if the model leaves them out; translations retry on the second Flash-Lite model; fixed Hindi and Telugu text for the sample stories' scheme details (written with AI help, not yet checked by a native speaker); a photo message keeps the chat's language.
+
+**During the sprint (28 Dec):** _to fill in: the Cloud Run deploy, changes from mentor feedback, and the demo video._
 
 ## Limits
 

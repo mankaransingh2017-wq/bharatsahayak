@@ -14,7 +14,7 @@ from google.adk.models import Gemini, LlmResponse
 from google.adk.tools.agent_tool import AgentTool
 from google.genai import errors, types
 
-from . import languages, render, rules, tools
+from . import benefits, languages, render, report, rules, tools
 
 # Orchestrator: a Gemini 4 model when one answers fast enough, else Flash-Lite. ROOT_MODELS (in .env) is the
 # list the background check goes through, in order; the first one that answers in time is used.
@@ -367,6 +367,10 @@ async def finish_reply(callback_context, llm_response):
             render.remember(want, phrases, out[1:] if translate_reply else out)
     if pending:
         text = "" if busy else render.without_copied_list(text)
+        # The biggest benefit, worked out in code, so the written and spoken answer always says it
+        main = benefits.main_sentence(report.build_cards(state.to_dict()), state.get("profile") or {}, want)
+        if main and not busy:
+            text = (text + "\n\n" if text else "") + main
         state["reply_intro"] = text  # the page shows this above the cards
         if busy:  # Gemini was too busy for the last step; the results are still real, so show them
             text = render.t("intro_found", want)

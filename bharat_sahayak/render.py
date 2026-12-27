@@ -4,7 +4,7 @@ so no scheme, label, link or document can be dropped, mixed up or mistranslated.
 import logging
 import re
 
-from . import report, rules
+from . import benefits, report, rules
 
 log = logging.getLogger(__name__)
 
@@ -174,7 +174,7 @@ def fixed_phrases() -> list[str]:
     return [p for p in dict.fromkeys(out) if p and any(c.isalpha() for c in p)]
 
 
-def localize_cards(cards: list[dict], lang: str) -> list[dict]:
+def localize_cards(cards: list[dict], lang: str, profile: dict | None = None) -> list[dict]:
     """Copies of the cards with their status, benefit type, summary and reasons in the user's language."""
     out = []
     for c in cards:
@@ -186,6 +186,8 @@ def localize_cards(cards: list[dict], lang: str) -> list[dict]:
         c["apply_help"] = (rules.SCHEMES.get(c["id"], {}).get("apply_help") or {}).get(lang) or c.get("apply_help")
         c["checks"] = [{**k, "rule": tr(k["rule"], lang), "value": value_text(k.get("value"), lang, k.get("field"))}
                        for k in c.get("checks", [])]
+        c["about"] = benefits.about(c["id"], lang)
+        c["benefit"] = benefits.benefit(c["id"], profile or {}, lang)
         c["source_label"] = (ui(lang)["source"] if c.get("source_label") in (None, "Official scheme page")
                              else tr(c["source_label"], lang))
         out.append(c)
@@ -271,6 +273,7 @@ def phrases_to_translate(state: dict, lang: str) -> list[str]:
             out.append(item["document"])
     if lang not in _LANG_INDEX:  # a language without hand-written screen text: its fixed words too
         out += fixed_phrases()
+        out += benefits.english_phrases(report.build_cards(state), state.get("profile") or {})
     return [p for p in dict.fromkeys(out) if p and (lang, p) not in _cache]
 
 
@@ -333,8 +336,11 @@ def without_copied_list(text: str) -> str:
 
 def build(state: dict, lang: str = "en") -> str:
     cards = report.build_cards(state)
-    groups = {"apply_now": "Verified", "check_first": "Verify", "need_details": "Needs info", "not_for_you": "Not eligible"}
     lines = []
+    sums = benefits.total(cards, state.get("profile") or {}, lang)
+    if sums:
+        lines += [f"**{sums['line']}**" + (f" · {sums['text']}" if sums["text"] else ""), sums["note"], ""]
+    groups = {"apply_now": "Verified", "check_first": "Verify", "need_details": "Needs info", "not_for_you": "Not eligible"}
     for key, label in groups.items():
         items = [c for c in cards if c["label"] == label]
         if not items:
@@ -342,9 +348,14 @@ def build(state: dict, lang: str = "en") -> str:
         lines.append(f"**{t(key, lang)}**")
         for c in items:
             head = f"- **{c['name']}** · {benefit_name(c['benefit_type'], lang)}"
-            if c["estimated_benefit_inr"] and label == "Verified":
-                head += f" · {t('about', lang)} {_rupees(c['estimated_benefit_inr'])}"
             lines.append(head)
+            if label in ("Verified", "Verify", "Needs info"):
+                b = benefits.benefit(c["id"], state.get("profile") or {}, lang)
+                if b:
+                    basis = f" ({b['basis']})" if b["basis"] and b["amount"] else ""
+                    lines.append(f"  {b['kind_text']}: {b['line']}{basis}" if b["line"] else f"  {b['kind_text']}")
+                    if b.get("note"):
+                        lines.append(f"  {b['note']}")
             if label in ("Verified", "Verify"):
                 lines.append(f"  {tr(c['benefit_summary'], lang)}")
             for why in c["why"] if label != "Verified" else []:

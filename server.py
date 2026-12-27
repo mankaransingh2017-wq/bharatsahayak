@@ -24,7 +24,7 @@ from google.adk.sessions import InMemorySessionService
 from google.genai import errors, types
 from pydantic import BaseModel
 
-from bharat_sahayak import account, languages, render, report, review
+from bharat_sahayak import account, benefits, languages, render, report, review
 from bharat_sahayak import agent as agents
 from bharat_sahayak.agent import root_agent
 
@@ -164,10 +164,12 @@ async def run_turn(body: ChatIn):
         "decisions": matches if changed else None,
         # Report cards from real tool output (rules engine + Verifier), labelled Verified / Verify / ...
         # Sent when a list was built this turn (e.g. a photo changed only the documents) or the cards changed.
-        "cards": render.localize_cards(cards, lang) if built or json.dumps(cards, sort_keys=True) != cards_before
+        "cards": render.localize_cards(cards, lang, session.state.get("profile")) if built or json.dumps(cards, sort_keys=True) != cards_before
         else [],
         "language": lang, "ui": render.ui(lang),
         "documents": render.documents(session.state, lang) if cards else [],
+        # Money the person keeps from schemes they can apply for now, only where adding up is honest
+        "total": benefits.total(cards, session.state.get("profile") or {}, lang) if cards else None,
         # The short record "My schemes" keeps: scheme ids, status, state and document names only
         "check": account.check_record(session.state) if cards else None,
         # Gemini's own short text (intro, questions, next steps) without the code-built list, when a list was built

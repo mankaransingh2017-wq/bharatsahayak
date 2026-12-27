@@ -21,7 +21,8 @@ You describe your situation by voice or text, for example "I want to start a pic
 3. **Checks the official source today.** It checks end dates and status, and opens each scheme's official page. A scheme whose term has ended is labelled "Check first" and gets an alternative you also qualify for.
 4. **Builds your document checklist**, leaving out documents that don't apply to you. A photo of a document ticks it off. Only the document type is read; numbers and names are not read, and the photo is not stored.
 5. **Answers in the language you pick** (Telugu, Hindi or English; more Indian languages are added once they pass a whole-chat test), with:
-   - cards (Verified, Check first, Needs info, Not eligible) with official links;
+   - cards (Verified, Check first, Needs info, Not eligible) with official links, each saying in plain words what the scheme is and what it gives: the kind of money (a grant, yearly money, a loan to repay, insurance cover, fees paid) and, where the official source gives a figure, the amount worked out in code for this person ("about ₹1,40,000: 35% of your ₹4 lakh project");
+   - a total of the money you keep from schemes you can apply for now, only where adding up is honest (no loans, no schemes that can't be taken together);
    - a "How I decided" panel for every rule;
    - voice playback;
    - print and WhatsApp sharing.
@@ -58,7 +59,7 @@ Everything runs in one Cloud Run service.
 - A daily cap (`DAILY_REQUEST_LIMIT`, default 400) protects the key during public judging.
 - The code also checks the model: numbers the person never said are not saved, facts they stated are kept, and a reply that asks for an ID number has that sentence removed.
 - `GEMINI4=off|review|live` switches Gemini 4 use, so tests and rehearsals don't use up its 20 free requests a day.
-- 46 automated tests run with no key and no network. They cover rules, cards, languages, agent order, pacing, fallbacks and the server.
+- 104 automated tests run with no key and no network. They cover rules, cards, languages, agent order, pacing, fallbacks and the server.
 
 ## Google tools used
 
@@ -79,7 +80,7 @@ Needs Python 3.12 and a Gemini API key from Google AI Studio.
 uv venv --python 3.12 && source .venv/bin/activate     # or: python3.12 -m venv .venv
 pip install -r requirements.txt
 cp .env.example .env            # then put your key in .env (never commit it)
-pytest -q tests                 # 89 tests, no key or network needed
+pytest -q tests                 # 104 tests, no key or network needed
 python checks/repeat_test.py    # optional: runs the three sample stories 3 times each with your key and checks the results
 python checks/language_test.py ta kn   # optional: whole chats in each language, results checked in code
 uvicorn server:app --port 8080  # open http://localhost:8080

@@ -79,7 +79,7 @@ Needs Python 3.12 and a Gemini API key from Google AI Studio.
 uv venv --python 3.12 && source .venv/bin/activate     # or: python3.12 -m venv .venv
 pip install -r requirements.txt
 cp .env.example .env            # then put your key in .env (never commit it)
-pytest -q tests                 # 81 tests, no key or network needed
+pytest -q tests                 # 85 tests, no key or network needed
 python checks/repeat_test.py    # optional: runs the three sample stories 3 times each with your key and checks the results
 python checks/language_test.py ta kn   # optional: whole chats in each language, results checked in code
 uvicorn server:app --port 8080  # open http://localhost:8080
@@ -112,6 +112,7 @@ bharat_sahayak/render.py     Scheme list in Telugu, Hindi and English
 bharat_sahayak/review.py     Background Gemini 4 second check
 bharat_sahayak/schemes.json  52 schemes: rules, documents, dates, official sources
 static/index.html            The web page
+static/look.css              The look: layout, colours, stamps; fonts are in static/fonts (SIL Open Font License)
 tests/                       Automated tests
 docs/                        Architecture diagram, writeup, demo video script
 ```
@@ -130,11 +131,11 @@ To be open with the judges about what was done when:
 
 ## My schemes, What's new and login
 
-All optional. `ACCOUNT_FEATURES=none` switches them off and leaves the chat as it was.
+The app opens on the login screen, with the language choice on it, and the main page shows after login. `ACCOUNT_FEATURES=none` switches login, history and news off, and the page opens straight on the chat.
 
-- **My schemes** lists the schemes the person qualified for in past checks, and a tick-list of documents they have. Ticks carry into new checks. It works without login and stays in that browser. Only scheme ids, dates, state and ticks are kept, never the person's words, income, ID numbers or files.
+- **My schemes** lists the schemes the person qualified for in past checks, and a tick-list of documents they have. Ticks carry into new checks. With the demo login or as a guest, it stays in that browser. Only scheme ids, dates, state and ticks are kept, never the person's words, income, ID numbers or files.
 - **What's new** shows scheme news from `bharat_sahayak/news.json`, written by hand from official pages. Each item links to its official source, and past last dates drop off by themselves. It is not a live feed. The Telugu and Hindi text was written with AI help and not yet checked by a native speaker.
-- **Login** is a demo by default: it shows its own code, sends no SMS and says so on the page. `LOGIN_MODE=sms` uses Firebase phone sign-in and keeps the same small record in Firestore. Setup is in [docs/LOGIN_SETUP.md](docs/LOGIN_SETUP.md).
+- **Login** is a demo by default: it shows its own code, sends no SMS and says so on the page. People stay logged in until they tap Log out. "Continue as guest" skips it (`GUEST_LINK=off` removes that link), and `#try=` links open their sample story without login. `LOGIN_MODE=sms` uses Firebase phone sign-in and keeps the same small record in Firestore. Setup is in [docs/LOGIN_SETUP.md](docs/LOGIN_SETUP.md).
 - **DigiLocker** is a plain link. Fetching documents from it needs approval for a registered organisation.
 
 ## Languages

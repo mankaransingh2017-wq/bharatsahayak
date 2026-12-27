@@ -4,7 +4,7 @@ Record the screen of the **live Cloud Run URL** on a phone-sized browser window 
 
 | Time | On screen | Say |
 |---|---|---|
-| 0:00–0:15 | Opening screen | "Millions of Indians qualify for government schemes and never apply. They don't know which ones exist, whether they qualify, or whether a scheme is still open. This is BharatSahayak." |
+| 0:00–0:15 | Login screen: pick a language, type a made-up number, enter the demo code shown, tap **Log in** | "Millions of Indians qualify for government schemes and never apply. They don't know which ones exist, whether they qualify, or whether a scheme is still open. This is BharatSahayak." |
 | 0:15–0:30 | Point at the three boxes and "How it works" | "Four Gemini agents built with Google ADK, running on Cloud Run. The rules are checked in code, so the model never guesses who qualifies. And every scheme is checked against its official source today." |
 | 0:30–0:45 | Tap **Lakshmi's story** | "Lakshmi lives in a village in Nirmal, Telangana. She wants to start a pickle business, and she writes in Telugu." |
 | 0:45–1:05 | The live progress list fills in | "You can see each agent working. The eligibility agent checks the rules first. Then the verifier opens the official pages while the document agent builds her checklist, both at the same time." |

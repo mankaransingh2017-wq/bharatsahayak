@@ -1,0 +1,1185 @@
+{
+ "_note": "How to apply for each scheme, checked 27 December 2026. English only: Telugu and Hindi must be added and marked as written with AI help and not yet checked by a native speaker. confirmed: official = the steps came from an official page or official document. It does not mean applications are open today; partly_confirmed = some of it comes from elsewhere or may have changed, so show the warning; not_confirmed = no steps found, so show the general steps. Links to apply come from schemes.json (apply_url), not from here. also_ask_about lists papers named by the source that are not in the app's own document list. applications_paused true = new applications are reported or confirmed as stopped, so the app must not offer the kit. The nine schemes of the three sample stories and SURYAGHAR were checked a second time; the others were not.",
+ "checked_on": "2026-12-27",
+ "general_steps": [
+  "Go to the office named here and say which scheme you are asking about.",
+  "Ask for the application form, the documents they need and the last date.",
+  "Hand in copies of your documents, not the originals, and keep a receipt."
+ ],
+ "schemes": {
+  "PMEGP": {
+   "confirmed": "partly_confirmed",
+   "how": "online",
+   "office": "the District Industries Centre (DIC) or the KVIC / KVIB office in your district",
+   "steps": [
+    "Check first whether pmegp.msme.gov.in is taking new applications, or ask at the office.",
+    "Write a short project report: what you will make, the machines, the cost and the loan you need.",
+    "If it is open, apply there as a new unit, fill in your details and upload your documents.",
+    "Submit and write down the application number."
+   ],
+   "what_happens_next": [
+    "The application goes to the office and then to a bank. The bank decides on the loan.",
+    "The government's share is part of the loan arrangement. It is not cash in your hand."
+   ],
+   "also_ask_about": [
+    "Rural area certificate, if your unit is in a village",
+    "Training certificate (EDP or skill), if you have one"
+   ],
+   "warning": "The portal is reported to have stopped taking new applications in December 2026. We could not confirm this on a government page. The steps describe the earlier portal. Ask the office when it reopens. Helpdesk: 022-26712087.",
+   "last_date": null,
+   "sources": [
+    "https://www.myscheme.gov.in/schemes/pmegp",
+    "https://msme1connect.up.gov.in/GovernmentScheme/GovernmentScheme638740881655062171.pdf",
+    "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2318369&reg=48&lang=2",
+    "https://subsidysetu.com/blog/pmegp-2026-status-eligibility-documents",
+    "https://pmegp.msme.gov.in/Home/HelpDesk"
+   ],
+   "applications_paused": true
+  },
+  "MUDRA": {
+   "confirmed": "official",
+   "how": "online or bank",
+   "office": "your nearest bank branch",
+   "steps": [
+    "Get a quotation for the machines or goods you want to buy, with the supplier's name and price.",
+    "Apply on the Jan Samarth portal or your bank's website, or take your papers to a bank branch.",
+    "Choose the loan size: Shishu for the smallest loans, then Kishore, then Tarun. Tarun Plus, above ₹10 lakh, is only for people who have repaid a Tarun loan.",
+    "Fill in your business details and the loan you need, choose a bank and upload the documents.",
+    "Submit and keep the application number."
+   ],
+   "what_happens_next": [
+    "The bank contacts you and decides on the loan. This is a loan that you repay."
+   ],
+   "also_ask_about": [
+    "Two recent colour photos",
+    "Address proof",
+    "For ₹2 lakh or more: the last two years' balance sheets and tax returns, and projected balance sheets"
+   ],
+   "warning": "MUDRA has no agents or middlemen. Don't pay anyone who offers to arrange this loan.",
+   "last_date": null,
+   "sources": [
+    "https://www.myscheme.gov.in/schemes/pmmy",
+    "https://www.sidbi.in/blog/how-to-apply-for-pm-mudra-loan-online",
+    "https://sbi.bank.in/web/business/sme/sme-government-schemes/pmmy",
+    "https://www.mudra.org.in/"
+   ],
+   "applications_paused": false
+  },
+  "STANDUP": {
+   "confirmed": "official",
+   "how": "online or bank",
+   "office": "your nearest bank branch or your district's Lead District Manager",
+   "steps": [
+    "Choose how to apply: at a bank branch, through the Lead District Manager, or on the Stand-Up India portal.",
+    "On the portal, register and give the business location, your category and your share in the business (at least 51%).",
+    "Say what the business is, the loan you need, and whether you want help preparing.",
+    "Finish the registration and start the loan application."
+   ],
+   "what_happens_next": [
+    "A bank contacts you to complete the loan. You repay this loan."
+   ],
+   "also_ask_about": [
+    "Business address proof",
+    "Statement of what you own and owe, with recent tax returns",
+    "Rent agreement, if the place is rented"
+   ],
+   "warning": null,
+   "last_date": null,
+   "sources": [
+    "https://www.myscheme.gov.in/schemes/sui"
+   ],
+   "applications_paused": false
+  },
+  "CGTMSE": {
+   "confirmed": "official",
+   "how": "bank",
+   "office": "a bank or lender that takes part in CGTMSE",
+   "steps": [
+    "Do not apply to CGTMSE yourself. It deals only with banks and lenders.",
+    "Ask your bank for a business loan 'with CGTMSE cover', so that you don't have to give collateral.",
+    "Hand in your project report and Udyam registration with the loan application."
+   ],
+   "what_happens_next": [
+    "If the bank agrees, it arranges the guarantee. The loan must still be repaid."
+   ],
+   "also_ask_about": [],
+   "warning": "CGTMSE says it has no agents. Don't pay anyone who offers to arrange this guarantee.",
+   "last_date": null,
+   "sources": [
+    "https://www.cgtmse.in/"
+   ],
+   "applications_paused": false
+  },
+  "SVANIDHI": {
+   "confirmed": "official",
+   "how": "online or office",
+   "office": "your municipality or block office, or a Common Service Centre (CSC)",
+   "steps": [
+    "Check whether you have a vending certificate or a vendor ID card.",
+    "If you have one, apply on the PM SVANidhi portal or app and choose a lender.",
+    "If you don't, fill in the combined 'LoR cum loan application' on the same portal. Your municipality or block office checks it and issues the letter online.",
+    "Add your bank details and a UPI ID linked to your account."
+   ],
+   "what_happens_next": [
+    "After the letter is approved, the application goes to the lender. The loan is paid into your savings account."
+   ],
+   "also_ask_about": [
+    "A UPI ID linked to your bank account (required)"
+   ],
+   "warning": "A recommendation letter written by hand is not valid. It must come through the portal.",
+   "last_date": null,
+   "sources": [
+    "https://www.mohua.gov.in/static/uploads/2026/01/a3a17370145e0870a79df74bfbab766f.pdf"
+   ],
+   "applications_paused": false
+  },
+  "VISHWAKARMA": {
+   "confirmed": "official",
+   "how": "service centre",
+   "office": "a Common Service Centre (CSC)",
+   "steps": [
+    "Go to a Common Service Centre with your Aadhaar, the phone linked to it, bank details and ration card. Enrolment is free.",
+    "The operator registers you with a fingerprint or iris scan.",
+    "Give your trade, address, family and bank details."
+   ],
+   "what_happens_next": [
+    "Your gram panchayat or municipality, then a district committee, then a state committee check the application.",
+    "After approval you get a certificate and ID card, then basic training, then the toolkit voucher. A loan comes after training."
+   ],
+   "also_ask_about": [
+    "If you have no ration card: Aadhaar cards of all family members"
+   ],
+   "warning": null,
+   "last_date": null,
+   "sources": [
+    "https://www.sidbi.in/blog/how-to-apply-for-pm-vishwakarma-scheme",
+    "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/sep/doc2025916638501.pdf",
+    "https://www.myscheme.gov.in/schemes/pmv"
+   ],
+   "applications_paused": false
+  },
+  "PMKISAN": {
+   "confirmed": "official",
+   "how": "online or service centre",
+   "office": "a Common Service Centre (CSC) or your local agriculture office",
+   "steps": [
+    "Get your Farmer ID first if your state asks for it. 19 states need it for new registrations. Ask your agriculture office or a Common Service Centre.",
+    "Register on the PM-KISAN portal, in its mobile app, or at a Common Service Centre.",
+    "Give your name, Aadhaar number, bank account and mobile number, and your land details.",
+    "Complete e-KYC by OTP, fingerprint or face.",
+    "Make sure your bank account is linked to Aadhaar and your land records are added to the portal."
+   ],
+   "what_happens_next": [
+    "Your state checks your details. Payment starts only after that, into your Aadhaar-linked account.",
+    "Check progress under 'Know Your Status' on the portal."
+   ],
+   "also_ask_about": [
+    "Farmer ID, if your state asks for it"
+   ],
+   "warning": "The portal holds payments for land bought after 1 February 2019, and where more than one family member is paid, until they are checked.",
+   "last_date": null,
+   "sources": [
+    "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/jun/doc2026620898101.pdf",
+    "https://pmkisan.gov.in/",
+    "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2237740&reg=3&lang=2"
+   ],
+   "applications_paused": false
+  },
+  "KCC": {
+   "confirmed": "official",
+   "how": "online or bank",
+   "office": "your nearest bank branch",
+   "steps": [
+    "Choose the bank where you want the card.",
+    "Apply at the branch, or on the bank's website under 'Kisan Credit Card'.",
+    "If you get PM-KISAN, ask for the one-page form. The bank already has your basic details. A Common Service Centre can help you send it.",
+    "Fill in the form with your land and the crops you grow.",
+    "Hand in the documents and keep the reference number."
+   ],
+   "what_happens_next": [
+    "If you are eligible the bank contacts you, usually in 3 to 4 working days. You repay what you borrow."
+   ],
+   "also_ask_about": [
+    "Two passport-size photos",
+    "List of crops with the area of each",
+    "Security papers, only for loans above ₹2 lakh"
+   ],
+   "warning": null,
+   "last_date": null,
+   "sources": [
+    "https://www.myscheme.gov.in/schemes/kcc",
+    "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/mar/doc2026311819801.pdf"
+   ],
+   "applications_paused": false
+  },
+  "PMKMY": {
+   "confirmed": "official",
+   "how": "service centre",
+   "office": "a Common Service Centre (CSC)",
+   "steps": [
+    "Go to a Common Service Centre with your Aadhaar and bank passbook. Enrolment is free.",
+    "Give your or your spouse's name, date of birth, bank account and mobile number.",
+    "Sign the form that lets the monthly amount be taken from your bank account. People who get PM-KISAN can pay from that money."
+   ],
+   "what_happens_next": [
+    "You get a pension card. You pay a small amount every month until age 60."
+   ],
+   "also_ask_about": [],
+   "warning": null,
+   "last_date": null,
+   "sources": [
+    "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2022/jan/doc20221185101.pdf"
+   ],
+   "applications_paused": false
+  },
+  "CSSS": {
+   "confirmed": "official",
+   "how": "online",
+   "office": "your college's scholarship office",
+   "steps": [
+    "Get your one-time registration (OTR) number on the National Scholarship Portal. You need your Aadhaar and a mobile number. It is free.",
+    "Finish the face check in the portal's OTR app on an Android phone. If you can't, a Common Service Centre can do it for you.",
+    "Log in with the OTR number, choose this scholarship, fill in the form and upload your documents.",
+    "Tell your college or school that you have applied, because it must check your application on the portal."
+   ],
+   "what_happens_next": [
+    "Your institution checks the application. If something is wrong it sends it back to you to correct, so watch for SMS messages.",
+    "You can see the status after logging in with your OTR number."
+   ],
+   "also_ask_about": [
+    "Bank account linked to Aadhaar"
+   ],
+   "warning": null,
+   "last_date": "2026-12-31",
+   "sources": [
+    "https://scholarships.gov.in/public/FAQ/OTR%20FAQ%20v1.4.pdf",
+    "https://scholarships.gov.in/public/FAQ/NSPInstituteFAQV1.7.pdf",
+    "https://scholarships.gov.in/All-Scholarships"
+   ],
+   "applications_paused": false
+  },
+  "YASASVI": {
+   "confirmed": "partly_confirmed",
+   "how": "online",
+   "office": "your school or college scholarship office",
+   "steps": [
+    "Get your one-time registration (OTR) number on the National Scholarship Portal. You need your Aadhaar and a mobile number. It is free.",
+    "Finish the face check in the portal's OTR app on an Android phone. If you can't, a Common Service Centre can do it for you.",
+    "Log in with the OTR number, choose this scholarship, fill in the form and upload your documents.",
+    "Tell your college or school that you have applied, because it must check your application on the portal."
+   ],
+   "what_happens_next": [
+    "Your institution checks the application. If something is wrong it sends it back to you to correct, so watch for SMS messages.",
+    "You can see the status after logging in with your OTR number."
+   ],
+   "also_ask_about": [
+    "Bank account linked to Aadhaar"
+   ],
+   "warning": "The portal lists 31 December 2026 for the school scheme. The college scheme closed on 11 December 2026. Ask your institution which one fits you.",
+   "last_date": null,
+   "sources": [
+    "https://scholarships.gov.in/public/FAQ/OTR%20FAQ%20v1.4.pdf",
+    "https://scholarships.gov.in/public/FAQ/NSPInstituteFAQV1.7.pdf",
+    "https://scholarships.gov.in/All-Scholarships"
+   ],
+   "applications_paused": false
+  },
+  "PMS_SC": {
+   "confirmed": "not_confirmed",
+   "how": "state portal",
+   "office": "your college's scholarship office",
+   "steps": [],
+   "what_happens_next": [],
+   "also_ask_about": [],
+   "warning": "This runs through each state's own portal. The app's note names Telangana ePASS, JnanaBhumi (Andhra Pradesh) and MahaDBT (Maharashtra).",
+   "last_date": null,
+   "sources": [],
+   "applications_paused": false
+  },
+  "PM_VIDYALAXMI": {
+   "confirmed": "official",
+   "how": "online",
+   "office": "your bank branch or your college's student office",
+   "steps": [
+    "Get your admission letter and the fee structure from your college.",
+    "Register on the PM Vidyalaxmi portal and fill in the loan application. Choose up to three banks.",
+    "Upload your documents as PDF or JPEG files of at most 200 KB each, and submit."
+   ],
+   "what_happens_next": [
+    "The bank decides on the loan and pays it out. You repay this loan.",
+    "For help with the interest, apply again on the same portal after the first instalment is paid."
+   ],
+   "also_ask_about": [
+    "PAN card",
+    "Address proof",
+    "Entrance exam result",
+    "Income certificate, for help with the interest"
+   ],
+   "warning": "The portal never asks for payment. Don't pay anyone who promises quick approval.",
+   "last_date": null,
+   "sources": [
+    "https://pmvidyalaxmi.co.in/PublicFaq.aspx",
+    "https://centralbank.bank.in/en/new-pm-vidyalaxmiportal",
+    "https://www.myscheme.gov.in/schemes/pmvs"
+   ],
+   "applications_paused": false
+  },
+  "PMMVY": {
+   "confirmed": "official",
+   "how": "online or Anganwadi",
+   "office": "your Anganwadi centre or a government health centre",
+   "steps": [
+    "Open the PMMVY website and choose the citizen login. Verify your mobile number and create an account.",
+    "Log in, open 'Data Entry', then 'Beneficiary Registration'.",
+    "Fill in the mother's details, choose first or second child, and submit.",
+    "If you need help, ask at your Anganwadi centre."
+   ],
+   "what_happens_next": [
+    "The money goes to the mother's Aadhaar-linked bank or post office account."
+   ],
+   "also_ask_about": [
+    "Dates of the last period and the health check-ups",
+    "Child's birth certificate and vaccination details, after the birth",
+    "A paper showing you belong to an eligible group, such as a BPL ration card, e-Shram card or job card"
+   ],
+   "warning": null,
+   "last_date": null,
+   "sources": [
+    "https://www.myscheme.gov.in/schemes/pmmvy"
+   ],
+   "applications_paused": false
+  },
+  "SSY": {
+   "confirmed": "official",
+   "how": "post office or bank",
+   "office": "your nearest post office or a public sector bank branch",
+   "steps": [
+    "Ask for the Sukanya Samriddhi account opening form.",
+    "Fill it in as the girl's parent or legal guardian. She must be under 10.",
+    "Hand in the form with the documents and a first deposit of at least ₹250."
+   ],
+   "what_happens_next": [
+    "Deposit at least ₹250 every financial year to keep the account running. The most you can deposit in a year is ₹1,50,000."
+   ],
+   "also_ask_about": [
+    "PAN card or Form 60"
+   ],
+   "warning": null,
+   "last_date": null,
+   "sources": [
+    "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/jan/doc2026121762801.pdf"
+   ],
+   "applications_paused": false
+  },
+  "PMUY": {
+   "confirmed": "official",
+   "how": "online or gas distributor",
+   "office": "any LPG distributor near you",
+   "steps": [
+    "Pick an LPG distributor (Indane, Bharat Gas or HP Gas), or apply online from the Ujjwala website.",
+    "Fill in the KYC form and the declaration that your household is poor.",
+    "Hand in the documents for yourself and the adults in your family."
+   ],
+   "what_happens_next": [
+    "The distributor checks the papers and that no one in the home already has a connection."
+   ],
+   "also_ask_about": [
+    "Aadhaar copies of the adults on your ration card",
+    "Address proof, if you don't live at the address on your Aadhaar"
+   ],
+   "warning": null,
+   "last_date": null,
+   "sources": [
+    "https://pmuy.gov.in/ujjwala2.html"
+   ],
+   "applications_paused": false
+  },
+  "PMAYU": {
+   "confirmed": "official",
+   "how": "online or office",
+   "office": "your municipality, or a Common Service Centre (CSC)",
+   "steps": [
+    "Decide which kind of help you need: build on your own land, buy a flat, rent, or interest help on a home loan. You can't change this later.",
+    "Apply on the PMAY-U 2.0 portal, at a Common Service Centre, or at your municipality.",
+    "Give your Aadhaar, bank details and a signed statement that you meet the conditions.",
+    "Keep the application ID."
+   ],
+   "what_happens_next": [
+    "Your municipality and state check the application. Filling in the form does not guarantee the house.",
+    "If you are building on your own land, the money comes in three parts as the work moves forward.",
+    "Check the status with your application ID or mobile number."
+   ],
+   "also_ask_about": [
+    "Land ownership papers, if you are building on your own land",
+    "Affidavit that you do not own a pucca house"
+   ],
+   "warning": null,
+   "last_date": null,
+   "sources": [
+    "https://pmaymis.gov.in/PMAYMIS2_2024/faq.html",
+    "https://pmaymis.gov.in/PMAYMIS2_2024/PMAY_SURVEY/EligiblityCheck.aspx"
+   ],
+   "applications_paused": false
+  },
+  "PMAYG": {
+   "confirmed": "official",
+   "how": "survey, not a form",
+   "office": "your gram panchayat",
+   "steps": [
+    "Ask your gram panchayat whether your family is on the PMAY-G list or in the Awaas+ survey.",
+    "If not, ask whether the survey is open. A surveyor can add you, or you can use the Awaas+ app yourself where it is open.",
+    "Keep your Aadhaar ready for the face check."
+   ],
+   "what_happens_next": [
+    "The Gram Sabha checks the list. If your house is sanctioned, the money goes to your Aadhaar-linked account as the building work is photographed."
+   ],
+   "also_ask_about": [],
+   "warning": "There is no ordinary application form. Families are chosen from the survey list.",
+   "last_date": null,
+   "sources": [
+    "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/sep/doc2025924644801.pdf"
+   ],
+   "applications_paused": false
+  },
+  "JANSURAKSHA": {
+   "confirmed": "official",
+   "how": "bank or post office",
+   "office": "the bank or post office where you have an account",
+   "steps": [
+    "Ask at your bank or post office for the PMJJBY form (life cover, age 18 to 50) and the PMSBY form (accident cover, age 18 to 70).",
+    "Sign the form to join and to let the yearly premium be taken from your account.",
+    "Join through one account only."
+   ],
+   "what_happens_next": [
+    "The premium is ₹436 a year for PMJJBY and ₹20 a year for PMSBY. Cover runs from 1 June to 31 May and renews each year.",
+    "Keep enough money in the account when the premium is due."
+   ],
+   "also_ask_about": [],
+   "warning": null,
+   "last_date": null,
+   "sources": [
+    "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2259251"
+   ],
+   "applications_paused": false
+  },
+  "APY": {
+   "confirmed": "official",
+   "how": "bank or post office",
+   "office": "the bank or post office where you have an account",
+   "steps": [
+    "Ask your bank or post office to enrol you in Atal Pension Yojana. You must be 18 to 40 and not an income tax payer.",
+    "Choose the pension amount and whether to pay monthly, quarterly or half-yearly."
+   ],
+   "what_happens_next": [
+    "You pay until age 60, and the pension starts after that."
+   ],
+   "also_ask_about": [],
+   "warning": null,
+   "last_date": null,
+   "sources": [
+    "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2259251"
+   ],
+   "applications_paused": false
+  },
+  "SHC": {
+   "confirmed": "not_confirmed",
+   "how": "office",
+   "office": "your local agriculture office",
+   "steps": [],
+   "what_happens_next": [],
+   "also_ask_about": [],
+   "warning": null,
+   "last_date": null,
+   "sources": [],
+   "applications_paused": false
+  },
+  "LAKHPATI": {
+   "confirmed": "not_confirmed",
+   "how": "group",
+   "office": "your self-help group or the block NRLM office",
+   "steps": [],
+   "what_happens_next": [],
+   "also_ask_about": [],
+   "warning": null,
+   "last_date": null,
+   "sources": [],
+   "applications_paused": false
+  },
+  "TG_RYTHUBHAROSA": {
+   "confirmed": "not_confirmed",
+   "how": "office",
+   "office": "your mandal agriculture office",
+   "steps": [],
+   "what_happens_next": [],
+   "also_ask_about": [],
+   "warning": "News reports say the state has asked for applications in short windows. Ask the agriculture office whether one is open.",
+   "last_date": null,
+   "sources": [],
+   "applications_paused": false
+  },
+  "TG_TPRIDE": {
+   "confirmed": "not_confirmed",
+   "how": "office",
+   "office": "the District Industries Centre (DIC)",
+   "steps": [],
+   "what_happens_next": [],
+   "also_ask_about": [],
+   "warning": null,
+   "last_date": null,
+   "sources": [],
+   "applications_paused": false
+  },
+  "TG_EPASS": {
+   "confirmed": "partly_confirmed",
+   "how": "online and MeeSeva",
+   "office": "your college's scholarship office or a MeeSeva centre",
+   "steps": [
+    "Check that the name on your Aadhaar matches your SSC certificate. Correct the Aadhaar if it doesn't.",
+    "Do the fingerprint check at a MeeSeva centre.",
+    "Register on the ePASS website and fill in the application.",
+    "Link your bank account to Aadhaar."
+   ],
+   "what_happens_next": [
+    "Your college checks the application and sends it to the district office."
+   ],
+   "also_ask_about": [],
+   "warning": "These steps were published for SC students. ST students register through a separate OTR page. Ask your college whether registration is open now.",
+   "last_date": null,
+   "sources": [
+    "https://telanganaepass.cgg.gov.in/epassonlinelinks.jsp",
+    "https://telanganatoday.com/telangana-government-rolls-out-new-procedure-for-post-matric-scholarships"
+   ],
+   "applications_paused": false
+  },
+  "TG_KALYANALAKSHMI": {
+   "confirmed": "partly_confirmed",
+   "how": "online or MeeSeva",
+   "office": "a MeeSeva centre or your tahsildar's office",
+   "steps": [
+    "Open the Telangana ePASS website and choose Kalyana Lakshmi or Shaadi Mubarak.",
+    "Fill in the bride's details, family income, marriage details and bank account.",
+    "Upload the documents, submit and keep the reference number."
+   ],
+   "what_happens_next": [
+    "The office checks the papers. The money goes to the bride's mother's account."
+   ],
+   "also_ask_about": [],
+   "warning": "The steps come from a private guide, not an official page. Confirm them at a MeeSeva centre.",
+   "last_date": null,
+   "sources": [
+    "https://www.myscheme.gov.in/schemes/klp",
+    "https://www.citizennest.com/guide/kalyana-lakshmi-shaadi-mubarak-telangana"
+   ],
+   "applications_paused": false
+  },
+  "TG_MAHALAKSHMI": {
+   "confirmed": "not_confirmed",
+   "how": "office",
+   "office": "your gram panchayat or municipal office",
+   "steps": [],
+   "what_happens_next": [],
+   "also_ask_about": [],
+   "warning": null,
+   "last_date": null,
+   "sources": [],
+   "applications_paused": false
+  },
+  "TG_INDLU": {
+   "confirmed": "partly_confirmed",
+   "how": "office",
+   "office": "your gram panchayat, municipal office or revenue divisional office (RDO)",
+   "steps": [
+    "Ask at the Gram Sabha, or at the revenue divisional office, for the Indiramma Indlu application.",
+    "Hand in the application with your documents and keep a receipt."
+   ],
+   "what_happens_next": [
+    "Officials check your home and land before choosing families."
+   ],
+   "also_ask_about": [],
+   "warning": "This comes from a news report, not an official page. Confirm at the office.",
+   "last_date": null,
+   "sources": [
+    "https://www.siasat.com/no-application-deadlines-for-ration-card-indiramma-illu-uttam-reddy-3169230/amp/"
+   ],
+   "applications_paused": false
+  },
+  "TG_VADDILENI": {
+   "confirmed": "not_confirmed",
+   "how": "group",
+   "office": "your self-help group or village organisation",
+   "steps": [],
+   "what_happens_next": [],
+   "also_ask_about": [],
+   "warning": null,
+   "last_date": null,
+   "sources": [],
+   "applications_paused": false
+  },
+  "AP_ANNADATA": {
+   "confirmed": "not_confirmed",
+   "how": "office",
+   "office": "your Rythu Seva Kendra or your village or ward secretariat",
+   "steps": [],
+   "what_happens_next": [],
+   "also_ask_about": [],
+   "warning": null,
+   "last_date": null,
+   "sources": [],
+   "applications_paused": false
+  },
+  "AP_THALLIKI": {
+   "confirmed": "not_confirmed",
+   "how": "office",
+   "office": "your village or ward secretariat or the child's school",
+   "steps": [],
+   "what_happens_next": [],
+   "also_ask_about": [],
+   "warning": null,
+   "last_date": null,
+   "sources": [],
+   "applications_paused": false
+  },
+  "AP_JNANABHUMI": {
+   "confirmed": "partly_confirmed",
+   "how": "online",
+   "office": "your college's scholarship office",
+   "steps": [
+    "Log in to JnanaBhumi with your Aadhaar number and the OTP sent to your phone.",
+    "Check your personal, caste, income and bank details. Correct anything that is wrong.",
+    "Confirm the details.",
+    "Do the Aadhaar check at your college."
+   ],
+   "what_happens_next": [
+    "Your college and the state check the application."
+   ],
+   "also_ask_about": [],
+   "warning": "The official manual is undated and the login may have changed. Ask your college if a screen looks different.",
+   "last_date": null,
+   "sources": [
+    "https://jnanabhumi.ap.gov.in/downloads/User_manual_Student_login_ver01.pdf"
+   ],
+   "applications_paused": false
+  },
+  "AP_STREESHAKTI": {
+   "confirmed": "not_confirmed",
+   "how": "no application",
+   "office": "the nearest APSRTC bus station",
+   "steps": [],
+   "what_happens_next": [],
+   "also_ask_about": [],
+   "warning": "This is free bus travel. Ask at the bus station which ID to carry.",
+   "last_date": null,
+   "sources": [],
+   "applications_paused": false
+  },
+  "AP_DEEPAM": {
+   "confirmed": "not_confirmed",
+   "how": "office",
+   "office": "your village or ward secretariat or your LPG distributor",
+   "steps": [],
+   "what_happens_next": [],
+   "also_ask_about": [],
+   "warning": null,
+   "last_date": null,
+   "sources": [],
+   "applications_paused": false
+  },
+  "AP_NTRBHAROSA": {
+   "confirmed": "partly_confirmed",
+   "how": "office",
+   "office": "your village or ward secretariat",
+   "steps": [
+    "Go to your village or ward secretariat and ask for the NTR Bharosa pension application.",
+    "Hand in the application with your documents and keep a receipt."
+   ],
+   "what_happens_next": [
+    "The Mandal office (village) or Municipal Commissioner (town) approves pensions."
+   ],
+   "also_ask_about": [],
+   "warning": null,
+   "last_date": null,
+   "sources": [
+    "https://eluru.ap.gov.in/scheme/ntr-bharosa-pension-scheme/",
+    "https://sspensions.ap.gov.in/ssp/home/about"
+   ],
+   "applications_paused": false
+  },
+  "MH_LADKIBAHIN": {
+   "confirmed": "partly_confirmed",
+   "how": "online",
+   "office": "your Anganwadi centre or municipal office",
+   "steps": [
+    "Before anything else, ask whether new applications are being accepted.",
+    "If they are, open the scheme's website, choose 'Applicant Login' and create an account.",
+    "Enter your Aadhaar number, bank details and address, upload the documents and submit."
+   ],
+   "what_happens_next": [
+    "You get an application ID by SMS. Check it under 'Applications Made Earlier'."
+   ],
+   "also_ask_about": [
+    "Your photo",
+    "Signed affirmation letter"
+   ],
+   "warning": "A news report said new registrations were stopped. We could not confirm on an official page that they have reopened.",
+   "last_date": null,
+   "sources": [
+    "https://www.myscheme.gov.in/schemes/mmlby"
+   ],
+   "applications_paused": false
+  },
+  "MH_NAMOSHETKARI": {
+   "confirmed": "partly_confirmed",
+   "how": "no separate form",
+   "office": "your district agriculture office",
+   "steps": [
+    "Register for PM-KISAN first and complete its e-KYC. Farmers in PM-KISAN are included in this scheme without a separate form.",
+    "Check that your bank account is linked to Aadhaar."
+   ],
+   "what_happens_next": [
+    "The money goes to the same account as PM-KISAN. Check your status on the Namo Shetkari website."
+   ],
+   "also_ask_about": [],
+   "warning": null,
+   "last_date": null,
+   "sources": [
+    "https://en.vikaspedia.in/viewcontent/schemesall/state-specific-schemes/welfare-schemes-of-maharashtra/namo-shetkari-maha-samman-nidhi-yojana"
+   ],
+   "applications_paused": false
+  },
+  "MH_CMEGP": {
+   "confirmed": "official",
+   "how": "online",
+   "office": "the District Industries Centre (DIC) or KVIB office in your district",
+   "steps": [
+    "Write a short project report with the costs and the loan you need.",
+    "Apply on the CMEGP website. Paper applications are not accepted.",
+    "Upload the documents and the signed undertaking, and submit."
+   ],
+   "what_happens_next": [
+    "A district committee checks the application and sends it to a bank. The bank decides on the loan.",
+    "You complete a short business training.",
+    "The government's share is held for three years and then set against the loan if you repay on time."
+   ],
+   "also_ask_about": [
+    "PAN card",
+    "Age proof (birth or school leaving certificate)",
+    "Papers for the business place",
+    "Signed undertaking"
+   ],
+   "warning": null,
+   "last_date": null,
+   "sources": [
+    "https://www.gjepc.org/pdf/MSME/CMEGP-Cheif-minister-Employment-programme-maharashtra.pdf",
+    "https://www.myscheme.gov.in/schemes/cmegp"
+   ],
+   "applications_paused": false
+  },
+  "MH_MAHADBT": {
+   "confirmed": "partly_confirmed",
+   "how": "online",
+   "office": "your college's scholarship office",
+   "steps": [
+    "Open the MahaDBT 2.0 portal, mahadbt2.maharashtra.gov.in, and register with your Aadhaar and an OTP. Create a username and password.",
+    "Log in and fill in every part of your profile: personal, address, current course, past marks and hostel.",
+    "When the profile is 100% complete, choose this scholarship from the suggested list.",
+    "Answer its questions, upload your documents and submit. Keep the application number."
+   ],
+   "what_happens_next": [
+    "Give your college anything it asks for, because the application is checked there first."
+   ],
+   "also_ask_about": [
+    "Bank account linked to Aadhaar"
+   ],
+   "warning": "Applications for 2026-27 go only through MahaDBT 2.0. The later steps come from a 2023 guide to the old portal, so screens may differ. Ask your college for the last date.",
+   "last_date": null,
+   "sources": [
+    "https://mahadbt.maharashtra.gov.in/home/index",
+    "https://www.coeptech.ac.in/wp-content/uploads/2023/12/Guidelines-to-Apply-Scholarship-on-Maha-DBT-portal.docx.pdf"
+   ],
+   "applications_paused": false
+  },
+  "MH_RCSM_EBC": {
+   "confirmed": "partly_confirmed",
+   "how": "online",
+   "office": "your college's scholarship office",
+   "steps": [
+    "Open the MahaDBT 2.0 portal, mahadbt2.maharashtra.gov.in, and register with your Aadhaar and an OTP. Create a username and password.",
+    "Log in and fill in every part of your profile: personal, address, current course, past marks and hostel.",
+    "When the profile is 100% complete, choose this scholarship from the suggested list.",
+    "Answer its questions, upload your documents and submit. Keep the application number."
+   ],
+   "what_happens_next": [
+    "Give your college anything it asks for, because the application is checked there first."
+   ],
+   "also_ask_about": [
+    "Bank account linked to Aadhaar",
+    "Ration card with the student's name",
+    "Family declaration that this is for the first two children",
+    "Attendance certificate",
+    "Gap certificate, if there was a break in your studies"
+   ],
+   "warning": "Applications for 2026-27 go only through MahaDBT 2.0. The later steps come from a 2023 guide to the old portal, so screens may differ. Ask your college for the last date.",
+   "last_date": null,
+   "sources": [
+    "https://mahadbt.maharashtra.gov.in/home/index",
+    "https://www.coeptech.ac.in/wp-content/uploads/2023/12/Guidelines-to-Apply-Scholarship-on-Maha-DBT-portal.docx.pdf",
+    "https://tsec.edu/wp-content/uploads/2026/08/All-Category-Scholarship-Notice-2026-27.pdf",
+    "https://mahadbt.maharashtra.gov.in/SchemeData/SchemeData?str=E9DDFA703C38E51A4CECAB91C2B36920"
+   ],
+   "applications_paused": false
+  },
+  "MH_CMYKPY": {
+   "confirmed": "not_confirmed",
+   "how": "online",
+   "office": "your district skill development and employment office",
+   "steps": [],
+   "what_happens_next": [],
+   "also_ask_about": [],
+   "warning": null,
+   "last_date": null,
+   "sources": [],
+   "applications_paused": false
+  },
+  "MH_LEKLADKI": {
+   "confirmed": "official",
+   "how": "Anganwadi",
+   "office": "your Anganwadi centre",
+   "steps": [
+    "Register the girl's birth with your gram panchayat or municipality.",
+    "Ask your Anganwadi worker for the form and fill it in together.",
+    "Hand it in with the documents. The Anganwadi worker sends it on."
+   ],
+   "what_happens_next": [
+    "If something is missing you should be told in writing within 15 days. A decision should take about 2 months.",
+    "The money goes to a joint account of the girl and her mother."
+   ],
+   "also_ask_about": [
+    "Income certificate from the tahsildar (up to ₹1 lakh a year)",
+    "Joint photo of the girl and mother",
+    "Proof that you live in Maharashtra"
+   ],
+   "warning": "The app's own note says applications moved to the MahaDBT 2.0 portal in October 2026. Ask the Anganwadi worker which way is used now.",
+   "last_date": null,
+   "sources": [
+    "https://www.zpsatara.gov.in/?p=8588"
+   ],
+   "applications_paused": false
+  },
+  "VAYVANDANA": {
+   "confirmed": "official",
+   "how": "online or hospital",
+   "office": "a listed hospital; helpline 14555",
+   "steps": [
+    "Open beneficiary.nha.gov.in or the Ayushman app, or go to a hospital on the scheme's list.",
+    "Do the Aadhaar check (e-KYC).",
+    "Download or print the Ayushman card. It is free."
+   ],
+   "what_happens_next": [
+    "Show the card at a listed hospital for treatment. This is cover, not cash."
+   ],
+   "also_ask_about": [],
+   "warning": null,
+   "last_date": null,
+   "sources": [
+    "docs/NATIONAL_SCHEMES.md"
+   ],
+   "applications_paused": false
+  },
+  "AYUSHMAN": {
+   "confirmed": "official",
+   "how": "online or hospital",
+   "office": "a listed hospital; helpline 14555",
+   "steps": [
+    "First check whether your family is on the official list, on beneficiary.nha.gov.in or by calling 14555.",
+    "Do the Aadhaar check (e-KYC).",
+    "Download or print the Ayushman card. It is free."
+   ],
+   "what_happens_next": [
+    "Show the card at a listed hospital for treatment. This is cover, not cash."
+   ],
+   "also_ask_about": [],
+   "warning": null,
+   "last_date": null,
+   "sources": [
+    "docs/NATIONAL_SCHEMES.md"
+   ],
+   "applications_paused": false
+  },
+  "PENSION_OLDAGE": {
+   "confirmed": "partly_confirmed",
+   "how": "office",
+   "office": "your gram panchayat, municipality or district social welfare office",
+   "steps": [
+    "Go to the office and ask for the application form for this scheme.",
+    "Ask which documents your state needs, because this differs by state.",
+    "Hand in the form with copies of your documents and keep a receipt."
+   ],
+   "what_happens_next": [
+    "The office checks the application. Ask when to come back."
+   ],
+   "also_ask_about": [],
+   "warning": "The place to apply is confirmed. The exact form and papers differ by state.",
+   "last_date": null,
+   "sources": [
+    "docs/NATIONAL_SCHEMES.md"
+   ],
+   "applications_paused": false
+  },
+  "PENSION_WIDOW": {
+   "confirmed": "partly_confirmed",
+   "how": "office",
+   "office": "your gram panchayat, municipality or district social welfare office",
+   "steps": [
+    "Go to the office and ask for the application form for this scheme.",
+    "Ask which documents your state needs, because this differs by state.",
+    "Hand in the form with copies of your documents and keep a receipt."
+   ],
+   "what_happens_next": [
+    "The office checks the application. Ask when to come back."
+   ],
+   "also_ask_about": [],
+   "warning": "The place to apply is confirmed. The exact form and papers differ by state.",
+   "last_date": null,
+   "sources": [
+    "docs/NATIONAL_SCHEMES.md"
+   ],
+   "applications_paused": false
+  },
+  "FAMILY_BENEFIT": {
+   "confirmed": "partly_confirmed",
+   "how": "office",
+   "office": "your gram panchayat, municipality or district social welfare office",
+   "steps": [
+    "Go to the office and ask for the application form for this scheme.",
+    "Ask which documents your state needs, because this differs by state.",
+    "Hand in the form with copies of your documents and keep a receipt."
+   ],
+   "what_happens_next": [
+    "The office checks the application. Ask when to come back."
+   ],
+   "also_ask_about": [],
+   "warning": "The place to apply is confirmed. The exact form and papers differ by state.",
+   "last_date": null,
+   "sources": [
+    "docs/NATIONAL_SCHEMES.md"
+   ],
+   "applications_paused": false
+  },
+  "PENSION_DISABILITY": {
+   "confirmed": "not_confirmed",
+   "how": "office",
+   "office": "your gram panchayat, municipality or district social welfare office",
+   "steps": [],
+   "what_happens_next": [],
+   "also_ask_about": [],
+   "warning": null,
+   "last_date": null,
+   "sources": [
+    "docs/NATIONAL_SCHEMES.md"
+   ],
+   "applications_paused": false
+  },
+  "JSY": {
+   "confirmed": "partly_confirmed",
+   "how": "health centre",
+   "office": "your ASHA worker or nearest government health centre",
+   "steps": [
+    "Tell your ASHA worker or health centre about the pregnancy early and get your MCP card.",
+    "Give them your Aadhaar and bank details.",
+    "Have the baby in a government or accredited hospital."
+   ],
+   "what_happens_next": [
+    "Ask the health centre when the money will be paid."
+   ],
+   "also_ask_about": [],
+   "warning": "Where to apply is the usual route, not taken from an official page. Confirm at the health centre.",
+   "last_date": null,
+   "sources": [
+    "docs/NATIONAL_SCHEMES.md"
+   ],
+   "applications_paused": false
+  },
+  "ADIP": {
+   "confirmed": "official",
+   "how": "online or centre",
+   "office": "an ALIMCO centre; helpline 1800-180-5129",
+   "steps": [
+    "Get your disability certificate or UDID card.",
+    "Apply on adip.depwd.gov.in, or go to an ALIMCO centre.",
+    "Take your documents with you, including the income certificate."
+   ],
+   "what_happens_next": [
+    "The centre checks which aid suits you."
+   ],
+   "also_ask_about": [],
+   "warning": null,
+   "last_date": null,
+   "sources": [
+    "docs/NATIONAL_SCHEMES.md"
+   ],
+   "applications_paused": false
+  },
+  "VAYOSHRI": {
+   "confirmed": "official",
+   "how": "centre",
+   "office": "an ALIMCO centre or the district social welfare officer; helpline 1800-180-5129",
+   "steps": [
+    "Go to an ALIMCO centre or the district social welfare officer.",
+    "Say which difficulty you have, such as walking, seeing or hearing.",
+    "Show your Aadhaar and income certificate."
+   ],
+   "what_happens_next": [
+    "You are checked for the right aid. It is free."
+   ],
+   "also_ask_about": [],
+   "warning": null,
+   "last_date": null,
+   "sources": [
+    "docs/NATIONAL_SCHEMES.md"
+   ],
+   "applications_paused": false
+  },
+  "ESHRAM": {
+   "confirmed": "official",
+   "how": "online or service centre",
+   "office": "a Common Service Centre (CSC)",
+   "steps": [
+    "Check that your mobile number is linked to your Aadhaar.",
+    "Register on eshram.gov.in. If your mobile isn't linked, go to a Common Service Centre."
+   ],
+   "what_happens_next": [
+    "You get a registration number. There is no cash payment."
+   ],
+   "also_ask_about": [],
+   "warning": null,
+   "last_date": null,
+   "sources": [
+    "docs/NATIONAL_SCHEMES.md"
+   ],
+   "applications_paused": false
+  },
+  "PMSYM": {
+   "confirmed": "official",
+   "how": "online or service centre",
+   "office": "a Common Service Centre (CSC)",
+   "steps": [
+    "Go to a Common Service Centre, or open maandhan.in.",
+    "Take your Aadhaar, bank passbook and mobile phone."
+   ],
+   "what_happens_next": [
+    "You pay every month until age 60 and the government pays the same."
+   ],
+   "also_ask_about": [],
+   "warning": null,
+   "last_date": null,
+   "sources": [
+    "docs/NATIONAL_SCHEMES.md"
+   ],
+   "applications_paused": false
+  },
+  "PMVBRY": {
+   "confirmed": "official",
+   "how": "through your employer",
+   "office": "your employer",
+   "steps": [
+    "Create your UAN with the face check in the UMANG app.",
+    "Give the UAN to your employer and ask whether they have registered for the scheme."
+   ],
+   "what_happens_next": [
+    "There is no form for you to fill in. The first part comes after 6 months in the job."
+   ],
+   "also_ask_about": [],
+   "warning": null,
+   "last_date": null,
+   "sources": [
+    "docs/NATIONAL_SCHEMES.md"
+   ],
+   "applications_paused": false
+  },
+  "PMKVY": {
+   "confirmed": "not_confirmed",
+   "how": "online",
+   "office": "a Skill India training centre",
+   "steps": [],
+   "what_happens_next": [],
+   "also_ask_about": [],
+   "warning": null,
+   "last_date": null,
+   "sources": [
+    "docs/NATIONAL_SCHEMES.md"
+   ],
+   "applications_paused": false
+  },
+  "SURYAGHAR": {
+   "confirmed": "official",
+   "how": "online",
+   "office": "your electricity company's office",
+   "steps": [
+    "Register on pmsuryaghar.gov.in with your electricity consumer number.",
+    "Choose a vendor registered on the portal.",
+    "Have the system installed and checked."
+   ],
+   "what_happens_next": [
+    "The subsidy is paid after the system is installed and checked."
+   ],
+   "also_ask_about": [],
+   "warning": "New applications are paused. Watch pmsuryaghar.gov.in for new slots.",
+   "last_date": null,
+   "sources": [
+    "docs/NATIONAL_SCHEMES.md",
+    "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2351419&V=8&reg=48&lang=2"
+   ],
+   "applications_paused": true
+  },
+  "PRAGATI": {
+   "confirmed": "official",
+   "how": "online",
+   "office": "your college's scholarship office",
+   "steps": [
+    "Get your one-time registration (OTR) number on the National Scholarship Portal. You need your Aadhaar and a mobile number. It is free.",
+    "Finish the face check in the portal's OTR app on an Android phone. If you can't, a Common Service Centre can do it for you.",
+    "Log in with the OTR number, choose this scholarship, fill in the form and upload your documents.",
+    "Tell your college or school that you have applied, because it must check your application on the portal."
+   ],
+   "what_happens_next": [
+    "Your institution checks the application. If something is wrong it sends it back to you to correct, so watch for SMS messages.",
+    "You can see the status after logging in with your OTR number."
+   ],
+   "also_ask_about": [],
+   "warning": "It can't be taken together with another central, state or AICTE scholarship.",
+   "last_date": "2026-12-31",
+   "sources": [
+    "docs/NATIONAL_SCHEMES.md",
+    "https://scholarships.gov.in/public/FAQ/OTR%20FAQ%20v1.4.pdf",
+    "https://scholarships.gov.in/public/FAQ/NSPInstituteFAQV1.7.pdf",
+    "https://scholarships.gov.in/All-Scholarships"
+   ],
+   "applications_paused": false
+  },
+  "SAKSHAM": {
+   "confirmed": "official",
+   "how": "online",
+   "office": "your college's scholarship office",
+   "steps": [
+    "Get your one-time registration (OTR) number on the National Scholarship Portal. You need your Aadhaar and a mobile number. It is free.",
+    "Finish the face check in the portal's OTR app on an Android phone. If you can't, a Common Service Centre can do it for you.",
+    "Log in with the OTR number, choose this scholarship, fill in the form and upload your documents.",
+    "Tell your college or school that you have applied, because it must check your application on the portal."
+   ],
+   "what_happens_next": [
+    "Your institution checks the application. If something is wrong it sends it back to you to correct, so watch for SMS messages.",
+    "You can see the status after logging in with your OTR number."
+   ],
+   "also_ask_about": [],
+   "warning": "It can't be taken together with another central, state or AICTE scholarship.",
+   "last_date": "2026-12-31",
+   "sources": [
+    "docs/NATIONAL_SCHEMES.md",
+    "https://scholarships.gov.in/public/FAQ/OTR%20FAQ%20v1.4.pdf",
+    "https://scholarships.gov.in/public/FAQ/NSPInstituteFAQV1.7.pdf",
+    "https://scholarships.gov.in/All-Scholarships"
+   ],
+   "applications_paused": false
+  }
+ }
+}

@@ -27,7 +27,7 @@ Checked on 27 December 2026. This is input for building in Antigravity; no app c
 | PMSYM | PM Shram Yogi Maandhan | ₹3,000 a month from age 60 | active |
 | PMVBRY | PM Viksit Bharat Rozgar Yojana | Up to ₹15,000 for a first formal job | active, end date 2027-07-31 |
 | PMKVY | PM Kaushal Vikas Yojana 4.0 | Skill training | verify |
-| SURYAGHAR | PM Surya Ghar | Rooftop solar subsidy, up to ₹78,000 | active, end date 2027-03-31 |
+| SURYAGHAR | PM Surya Ghar | Rooftop solar subsidy, up to ₹78,000 | verify: new applications are paused |
 | PRAGATI | AICTE Pragati, for girls | ₹50,000 a year | active, end date 2026-12-31 |
 | SAKSHAM | AICTE Saksham, for disabled students | ₹50,000 a year | active, end date 2026-12-31 |
 
@@ -143,13 +143,14 @@ These four are the National Social Assistance Programme. The Cabinet renamed it 
 ### Home
 
 **SURYAGHAR: PM Surya Ghar Muft Bijli Yojana**
+- **Set to "verify": households can't apply on the national portal now.** The ministry paused new applications because the target of 1 crore was reached ([PIB, 18 Dec 2026](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2351419&V=8&reg=48&lang=2)). It will announce new slots on the portal. [Mercom, 22 Dec 2026](https://mercomindia.com/pm-surya-ghar-revises-timelines-portal-to-reopen-on-january-4-2027), a news site, says it reopens on 4 January 2027; no official page was found for that date. Status note: "New applications are paused. Watch pmsuryaghar.gov.in for new slots."
 - Benefit: subsidy for rooftop solar. ₹30,000 for 1 kW, ₹60,000 for 2 kW, ₹78,000 for 3 kW or more. It's paid after the system is installed and checked, so show "up to ₹78,000" and leave it out of totals.
 - Higher rates, up to ₹85,800, in Uttarakhand, Himachal Pradesh, Jammu and Kashmir, Ladakh, the North East with Sikkim, Andaman and Nicobar, and Lakshadweep.
 - Rules: `owns_house_roof eq true`, `has_electricity_connection eq true`. The system must be connected to the grid and use Indian-made panels.
 - Show only if wants_rooftop_solar: the person mentions solar or their electricity bill.
 - Documents: electricity bill with the consumer number, bank passbook or cancelled cheque.
-- Apply: pmsuryaghar.gov.in. Choose a vendor registered there.
-- Sources: [Renewable energy ministry guidelines](https://mnre.gov.in/static/uploads/2025/08/f20f6d61628866e66b612810b49abd78.pdf) (rates, conditions, end date 31 March 2027); [PIB, 13 March 2025](https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID=2111106&reg=48&lang=2) (amounts). [PIB in November 2026](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/nov/doc_10505_20261117_09330401.pdf) shows it running, but doesn't repeat the rates.
+- Apply, when it reopens: pmsuryaghar.gov.in. Choose a vendor registered there.
+- Sources: [Renewable energy ministry guidelines](https://mnre.gov.in/static/uploads/2025/08/f20f6d61628866e66b612810b49abd78.pdf) (rates, conditions; systems must be installed by 31 March 2027); [PIB, 13 March 2025](https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID=2111106&reg=48&lang=2) (amounts). 
 
 ### Students
 

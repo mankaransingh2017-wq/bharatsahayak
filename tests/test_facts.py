@@ -71,3 +71,24 @@ def test_own_job_says_nothing_about_the_family():
     for family in ("Nobody in my family has a government job.", "घर में कोई सरकारी नौकरी या पेंशन वाला नहीं है।",
                    "మా కుటుంబంలో ఎవరూ ప్రభుత్వ ఉద్యోగి లేరు."):
         assert f(family)["is_govt_employee_in_family"] is False
+
+
+def test_situation_from_the_users_own_words():
+    f = lambda t: rules.situation_from_words([t])
+    assert f("I am a man and I need help to get a house.") == "women_welfare"
+    assert f("I want to know about pension and insurance schemes.") == "women_welfare"
+    assert f("నాకు ఇల్లు కావాలి") == "women_welfare" and f("मुझे घर बनाने के लिए मदद चाहिए") == "women_welfare"
+    assert f("I need help with farming.") == "farmer"
+    assert f("I want to start a small tailoring shop.") == "business"
+    assert f(FARMER_SAYS_HI) is None            # farmer plus "pension" in one message: mixed, the model decides
+    assert f("I want a loan to build my house for my shop") is None
+
+
+def test_collect_profile_corrects_a_wrong_situation():
+    from bharat_sahayak import tools
+
+    class Ctx:
+        state = {"user_said": ["I am a man and I need help to get a house."]}
+        actions = type("A", (), {"skip_summarization": False})()
+    out = tools.collect_profile({"situation": "business", "gender": "male"}, Ctx)
+    assert out["profile"]["situation"] == "women_welfare"

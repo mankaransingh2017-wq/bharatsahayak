@@ -31,7 +31,8 @@ def collect_profile(facts: dict[str, Any], tool_context: ToolContext) -> dict:
 
     Args:
       facts: new facts only, using these keys:
-        situation ("business", "farmer", "student" or "women_welfare"), state, district,
+        situation ("business", "farmer", "student" or "women_welfare"; women_welfare is the welfare group for
+        anyone, men too: a house, LPG, pension, insurance, and support for women and girls), state, district,
         area ("rural"/"urban"), gender ("female"/"male"/"other"), age,
         category ("general", "sc", "st", "obc", "sebc", "minority"), annual_family_income_inr,
         sector ("manufacturing", "food_processing", "service", "trading"; making ANY food product, such as pickles,
@@ -48,6 +49,9 @@ def collect_profile(facts: dict[str, Any], tool_context: ToolContext) -> dict:
     new = {k: v for k, v in facts.items() if v is not None and v != ""}
     keep, dropped = rules.check_against_words(new, profile, said)
     profile.update(keep)
+    plain = rules.situation_from_words(said)
+    if plain and profile.get("situation") != plain:  # the user's own words decide when they are clear
+        profile["situation"] = plain
     if profile.get("state"):
         profile["state"] = rules.canonical_state(profile["state"])
     profile = rules.infer_food_processing(profile, said)

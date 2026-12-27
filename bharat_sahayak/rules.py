@@ -289,6 +289,28 @@ def _yes_no_facts(text: str) -> dict:
     return out
 
 
+# Topic words for the four life situations. Used only when the user's words point to exactly ONE of them, to
+# correct the model's choice (e.g. a man asking for a house is "women_welfare", the welfare group, not "business").
+_SITUATION_WORDS = {
+    "business": (r"\b(?:business|shop|enterprise|factory|manufactur\w*|startup|start-up|self[- ]employ\w*|tailoring|"
+                 r"vendor|my unit|new unit)\b|व्यवसाय|व्यापार|दुकान|धंधा|उद्योग|कारोबार|వ్యాపార|దుకాణ|పరిశ్రమ|షాప్"),
+    "farmer": (r"\b(?:farm|farms|farmer|farmers|farming|crop|crops|agricultur\w*|kisan)\b|किसान|खेती|फ़सल|फसल|कृषि"
+               r"|రైతు|వ్యవసాయ|పంట"),
+    "student": (r"\b(?:student|students|scholarship|scholarships|college|school|study|studies|studying|course|degree|"
+                r"education loan)\b|छात्र|छात्रा|छात्रवृत्ति|कॉलेज|स्कूल|पढ़ाई|విద్యార్థి|స్కాలర్|కళాశాల|పాఠశాల|చదువు"),
+    "women_welfare": (r"\b(?:house|housing|pension|pensions|insurance|lpg|gas connection|cylinder|widow|pregnan\w*|"
+                      r"girl child|daughter's marriage)\b|मकान|आवास|पक्का घर|घर बनाने|पेंशन|बीमा|गैस|सिलेंडर|विधवा|गर्भवती"
+                      r"|ఇల్లు|ఇంటి నిర్మాణ|గృహ|పింఛ|పెన్షన్|బీమా|గ్యాస్|సిలిండర్|వితంతు|గర్భిణ"),
+}
+
+
+def situation_from_words(texts: list[str]) -> str | None:
+    """The life situation when the user's words point to exactly one; None when unclear or mixed."""
+    text = " ".join(texts).lower()
+    found = [k for k, pattern in _SITUATION_WORDS.items() if re.search(pattern, text)]
+    return found[0] if len(found) == 1 else None
+
+
 def facts_from_words(texts: list[str]) -> dict:
     """A few facts read straight from the user's words, so a fact they stated is never lost."""
     text = " ".join(texts).lower()

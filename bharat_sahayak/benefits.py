@@ -84,7 +84,7 @@ WORDS = {
                      "చదువుకునే కాలంలో ₹10 లక్షల వరకు రుణంపై 3% వడ్డీ ప్రభుత్వం కడుతుంది",
                      "पढ़ाई के दौरान ₹10 लाख तक के लोन पर 3% ब्याज सरकार देती है"),
     "b_nmms": ("₹1,000 a month, Class 9 to 12", "నెలకు ₹1,000, 9 నుండి 12వ తరగతి వరకు", "₹1,000 महीना, कक्षा 9 से 12 तक"),
-    "b_pmis": ("for 12 months, plus a one-time grant", "12 నెలలు, దానితో పాటు ఒకసారి గ్రాంట్", "12 महीने, साथ में एक बार का अनुदान"),
+    "b_pmis": ("for 12 months, plus ₹6,000 once", "12 నెలల పాటు, దానితో పాటు ఒకసారి ₹6,000", "12 महीने तक, साथ में एक बार ₹6,000"),
     "b_pmmvy": ("first child; ₹6,000 for a second child if a girl", "మొదటి బిడ్డకు; రెండో బిడ్డ అమ్మాయి అయితే ₹6,000",
                 "पहले बच्चे के लिए; दूसरी संतान बेटी हो तो ₹6,000"),
     "b_jansuraksha": ("₹2 lakh life cover for ₹436 a year, and ₹2 lakh accident cover for ₹20 a year",
@@ -267,16 +267,15 @@ NOTES = {
     "VISHWAKARMA": ("Not with a PMEGP, PM SVANidhi or Mudra loan taken in the last 5 years.",
                     "గత 5 ఏళ్లలో PMEGP, PM SVANidhi లేదా Mudra రుణం తీసుకుంటే వర్తించదు.",
                     "पिछले 5 साल में PMEGP, PM SVANidhi या Mudra लोन लिया हो तो नहीं मिलेगा।"),
-    "MUDRA": ("Above ₹10 lakh only if you repaid a Tarun loan. Taking a Mudra loan rules out PM Vishwakarma for 5 years.",
-              "₹10 లక్షల పైన తరుణ్ రుణం తీర్చిన వారికే. Mudra రుణం తీసుకుంటే 5 ఏళ్ల వరకు PM Vishwakarma రాదు.",
-              "₹10 लाख से ऊपर सिर्फ़ तरुण लोन चुका देने वालों को। Mudra लोन लेने पर 5 साल तक PM Vishwakarma नहीं मिलेगा।"),
+    "MUDRA": ("Taking a Mudra loan rules out PM Vishwakarma for 5 years.",
+              "Mudra రుణం తీసుకుంటే 5 ఏళ్ల వరకు PM Vishwakarma రాదు.",
+              "Mudra लोन लेने पर 5 साल तक PM Vishwakarma नहीं मिलेगा।"),
     "PMEGP": ("Taking PMEGP rules out PM Vishwakarma for 5 years.",
               "PMEGP తీసుకుంటే 5 ఏళ్ల వరకు PM Vishwakarma రాదు.",
               "PMEGP लेने पर 5 साल तक PM Vishwakarma नहीं मिलेगा।"),
     "MH_NAMOSHETKARI": _CHECK, "MH_LADKIBAHIN": _CHECK, "TG_INDLU": _CHECK, "TG_KALYANALAKSHMI": _CHECK,
     "MH_CMYKPY": ("For up to 11 months only, cut for days absent.", "గరిష్ఠంగా 11 నెలలు మాత్రమే; గైర్హాజరు రోజులకు తగ్గిస్తారు.",
                   "सिर्फ़ 11 महीने तक; ग़ैरहाज़िरी के दिनों का पैसा कटता है।"),
-    "PMIS": ("For 12 months, plus ₹6,000 once.", "12 నెలల పాటు, దానితో పాటు ఒకసారి ₹6,000.", "12 महीने तक, साथ में एक बार ₹6,000।"),
     "MH_LEKLADKI": ("Paid in five parts until the girl turns 18.", "అమ్మాయికి 18 ఏళ్లు వచ్చే వరకు ఐదు విడతల్లో.",
                     "लड़की के 18 साल की होने तक पाँच किस्तों में।"),
     "SVANIDHI": ("Taking a PM SVANidhi loan rules out PM Vishwakarma for 5 years.",
@@ -365,7 +364,7 @@ def benefit(scheme_id: str, profile: dict, lang: str = "en") -> dict | None:
         basis = word(basis_key, lang, **params) if basis_key else ""
         return {"kind": kind, "kind_text": word(kind_key, lang), "lead": word(lead, lang) if lead else "",
                 "amount": amount_text, "amount_inr": amount, "per": word(per, lang) if per else "",
-                "headline": "", "basis": basis, "line": _line(lead, amount_text, per, lang), "note": _note(scheme_id, lang)}
+                "headline": "", "basis": basis, "line": _line(lead, amount_text, per, lang), "note": _note(scheme_id, lang, profile)}
     headline = word(headline_key, lang) if headline_key else word(kind_key, lang)
     basis = word(basis_key, lang) if basis_key and "{" not in WORDS[basis_key][0] else ""
     if scheme_id == "PM_VIDYALAXMI":  # the 3% interest help is only for family income up to ₹8 lakh
@@ -375,15 +374,29 @@ def benefit(scheme_id: str, profile: dict, lang: str = "en") -> dict | None:
     if headline == word(kind_key, lang):  # never the same words twice (label and large line)
         headline = ""
     return {"kind": kind, "kind_text": word(kind_key, lang), "lead": "", "amount": None, "amount_inr": None,
-            "per": "", "headline": headline, "basis": basis, "line": headline, "note": _note(scheme_id, lang)}
+            "per": "", "headline": headline, "basis": basis, "line": headline, "note": _note(scheme_id, lang, profile)}
 
 
-def _note(scheme_id: str, lang: str) -> str:
-    from . import render
+# The 5-year rule matters only to someone in one of PM Vishwakarma's 18 trades
+_ONLY_FOR_TRADES = {"PMEGP", "MUDRA", "SVANIDHI"}
+_TARUN_PLUS = ("Above ₹10 lakh only if you repaid a Tarun loan.", "₹10 లక్షల పైన తరుణ్ రుణం తీర్చిన వారికే.",
+               "₹10 लाख से ऊपर सिर्फ़ तरुण लोन चुका देने वालों को।")
+
+
+def _notes_for(scheme_id: str, profile: dict) -> list[tuple]:
+    p = rules.derive(profile or {})
+    out = []
+    if scheme_id == "MUDRA" and (p.get("loan_needed_inr") or 0) > 1000000:
+        out.append(_TARUN_PLUS)
     n = NOTES.get(scheme_id)
-    if not n:
-        return ""
-    return n[_I[lang]] if lang in _I else render.tr(n[0], lang)
+    if n and (scheme_id not in _ONLY_FOR_TRADES or p.get("trade_in_vishwakarma_trades") is True):
+        out.append(n)
+    return out
+
+
+def _note(scheme_id: str, lang: str, profile: dict | None = None) -> str:
+    from . import render
+    return " ".join(n[_I[lang]] if lang in _I else render.tr(n[0], lang) for n in _notes_for(scheme_id, profile))
 
 
 def _keepable(cards: list[dict], profile: dict):
@@ -459,6 +472,6 @@ def english_phrases(cards: list[dict], profile: dict) -> list[str]:
     for c in cards:
         b = benefit(c["id"], profile, "en")
         if b:
-            out += [b["kind_text"], b["headline"], b["basis"], NOTES.get(c["id"], ("",))[0]]
+            out += [b["kind_text"], b["headline"], b["basis"]] + [n[0] for n in _notes_for(c["id"], profile)]
     out += [w[0] for k, w in WORDS.items() if k in ("about", "up to", "a year", "a month", "t_note", "t_note_one")]
     return [p for p in out if p]

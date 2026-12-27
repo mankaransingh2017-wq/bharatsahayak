@@ -200,7 +200,8 @@ def test_verify_matched_schemes_groups_every_scheme(monkeypatch):
     ids = {k: [x["id"] for x in v] for k, v in out.items()}
     assert "PMEGP" in ids["apply_now"] and "MUDRA" in ids["apply_now"]
     assert ids["check_first"] == ["PMFME"] and out["check_first"][0]["alternative"]
-    assert {"SVANIDHI", "VISHWAKARMA", "CGTMSE"} <= set(ids["need_details"])
+    assert {"SVANIDHI", "VISHWAKARMA"} <= set(ids["need_details"])
+    assert "CGTMSE" in ids["apply_now"]          # a ₹4 lakh unit is micro: she isn't asked "micro or small?"
     assert "TG_TPRIDE" in ids["not_for_you"] and out["not_for_you"][0]["apply_link"] is None
     # PMFME's reason states the end of its term once, not twice
     assert len([r for r in out["check_first"][0]["reasons"] if "2026" in r and "Sep" in r or "09-30" in r]) == 1

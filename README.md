@@ -79,7 +79,7 @@ Needs Python 3.12 and a Gemini API key from Google AI Studio.
 uv venv --python 3.12 && source .venv/bin/activate     # or: python3.12 -m venv .venv
 pip install -r requirements.txt
 cp .env.example .env            # then put your key in .env (never commit it)
-pytest -q tests                 # 59 tests, no key or network needed
+pytest -q tests                 # 61 tests, no key or network needed
 python checks/repeat_test.py    # optional: runs the three sample stories 3 times each with your key and checks the results
 uvicorn server:app --port 8080  # open http://localhost:8080
 ```

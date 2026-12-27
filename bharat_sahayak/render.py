@@ -2,6 +2,7 @@
 Gemini writes the short explanation and next steps around it; the list itself is never left to the model,
 so no scheme, label, link or document can be dropped, mixed up or mistranslated."""
 import logging
+import re
 
 from . import report, rules
 
@@ -261,6 +262,17 @@ def _rupees(n) -> str:
         groups.insert(0, head[-2:])
         head = head[:-2]
     return "₹" + ",".join(([head] if head else []) + groups + [tail]) if head or groups else "₹" + tail
+
+
+_LIST_START = ("apply_now", "check_first", "need_details", "not_for_you", "documents", "disclaimer")
+
+
+def without_copied_list(text: str) -> str:
+    """Gemini sometimes copies an earlier scheme list from the chat into its reply. The list is always added in
+    code, so Gemini's text is cut at the first list heading (in any of the three languages)."""
+    names = "|".join(re.escape(T[k][lang]) for k in _LIST_START for lang in ("en", "te", "hi"))
+    m = re.search(rf"^[ \t>#*_-]*(?:{names})", text, re.M)  # a heading at the start of a line, not a word mid-sentence
+    return text if not m else re.sub(r"[\s*#_:-]+$", "", text[:m.start()]).rstrip()
 
 
 def build(state: dict, lang: str = "en") -> str:

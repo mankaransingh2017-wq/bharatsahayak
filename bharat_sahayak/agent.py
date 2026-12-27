@@ -371,7 +371,8 @@ async def finish_reply(callback_context, llm_response):
                 meta["translated_to"] = want
             render.remember(want, phrases, out[1:] if translate_reply else out)
     if pending:
-        state["reply_intro"] = "" if busy else text  # the page shows this above the cards
+        text = "" if busy else render.without_copied_list(text)
+        state["reply_intro"] = text  # the page shows this above the cards
         if busy:  # Gemini was too busy for the last step; the results are still real, so show them
             text = render.t("intro_found", want)
         text = (text + "\n\n" if text else "") + render.build(state.to_dict(), want)

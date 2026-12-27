@@ -97,3 +97,19 @@ def test_speak_sends_only_the_reply_and_keeps_the_wav(monkeypatch):
     assert part["text"] == "नमस्ते" and part["speech_metadata"] == {"style": "warm and clear"}
     assert sent["config"]["speech_config"] == {"voice_config": {"voice": "Kore"}}
     assert server.as_wav(b"\0\0" * 4)[:4] == b"RIFF"
+
+
+def test_cards_sent_again_when_a_photo_only_changes_the_documents(monkeypatch):
+    # second turn: same schemes, a list was built again (documents changed) -> cards must still be sent
+    monkeypatch.setattr(server.runner, "run_async", fake_run_async)
+    client = TestClient(server.app)
+    first = [json.loads(x) for x in client.post("/api/chat/stream", json={"text": "hello"}).text.splitlines() if x.strip()][-1]
+    assert first["cards"]
+
+    async def photo_turn(user_id, session_id, new_message):
+        yield Event(author="bharat_sahayak", content=types.Content(role="model", parts=[types.Part(text="Updated.")]),
+                    custom_metadata={"report": "built-from-tool-results"})
+    monkeypatch.setattr(server.runner, "run_async", photo_turn)
+    second = [json.loads(x) for x in client.post("/api/chat/stream", json={"session_id": first["session_id"],
+              "text": "I showed a document photo: Aadhaar card (clear)."}).text.splitlines() if x.strip()][-1]
+    assert second["cards"] and second["documents"]

@@ -293,12 +293,22 @@ def _yes_no_facts(text: str) -> dict:
 # a pension, insurance, LPG or similar welfare support, who says nothing about work (making, selling, opening a shop,
 # a unit, a machine, a loan, a business), is in the welfare group, not "business". Everything else is left to the
 # model, because a background word ("at my house", "I am a widow", "I left school") says nothing about the need.
-_WELFARE_WORDS = (r"\b(?:house|housing|pension|pensions|insurance|lpg|gas connection|widow pension|old age pension)\b"
-                  r"|मकान|आवास|पक्का घर|घर बनाने|घर चाहिए|पेंशन|बीमा|गैस कनेक्शन|ఇల్లు కావాలి|ఇల్లు కట్టు|ఇంటి నిర్మాణ|గృహ"
-                  r"|పింఛ|పెన్షన్|బీమా|గ్యాస్ కనెక్షన్")
+# A plain request for the thing itself: get/need/want/buy/build + a house, or asking for a pension or insurance.
+# "At my house" or "from my house" is not a request.
+_WELFARE_REQUEST = (r"\b(?:get|need|want|buy|build|construct|apply for|looking for)\b[^.?!,]{0,20}?"
+                    r"\b(?:a|an|my|our|own|pucca|new)?\s*(?:own\s+|pucca\s+|new\s+)?(?:house|home)\b(?!\s+(?:loan for|for my))"
+                    r"|\bhousing scheme"
+                    r"|\b(?:need|want|get|apply for|looking for|know about|tell me about|eligible for)\b[^.?!,]{0,25}?"
+                    r"\b(?:pension|insurance|lpg connection|gas connection)\b"
+                    r"|घर बनाने|घर बनवाने|घर चाहिए|मकान चाहिए|मकान बनाने|आवास योजना|पक्का घर"
+                    r"|(?:पेंशन|बीमा|गैस कनेक्शन)\s*(?:चाहिए|के बारे में|कैसे मिल|मिल सकती|मिल सकता)"
+                    r"|ఇల్లు కావాలి|ఇల్లు కట్ట|ఇంటి నిర్మాణ|గృహ పథక|సొంత ఇల్లు"
+                    r"|(?:పెన్షన్|పింఛను|పింఛన్|బీమా|గ్యాస్ కనెక్షన్)\s*(?:కావాలి|గురించి|ఎలా పొంద)")
 _WORK_WORDS = (r"\b(?:make|makes|making|made|sell|sells|selling|sold|open|opening|start|starting|set up|setting up|unit|"
                r"machine|machines|machinery|loan|loans|business|shop|shops|enterprise|factory|manufactur\w*|trade|"
                r"trading|parlou?r|dairy|self[- ]employ\w*|customers?|work|job|subsidy|farm\w*|crop\w*|student|"
+               r"run|runs|running|stall|stitch\w*|tailor\w*|sew\w*|cook\w*|tiffins?|catering|repair\w*|vendor|"
+               r"vending|grow my|orders?|"
                r"college|scholarship\w*|fees?|course|study\w*)\b"
                r"|बनाकर|बनाती|बनाता|बनाते|बेच|दुकान|धंधा|व्यवसाय|व्यापार|कारोबार|उद्योग|लोन|ऋण|कर्ज|क़र्ज़|मशीन|यूनिट|खोल|शुरू|काम|किसान|खेती"
                r"|छात्र|पढ़ाई|कॉलेज|फ़ीस|फीस|छात्रवृत्ति"
@@ -310,7 +320,7 @@ def welfare_not_business(texts: list[str]) -> bool:
     """True only when the person plainly asks about welfare support (a house, pension, insurance, LPG) and says
     nothing about work, a business, farming or studies. Used to correct a "business" situation, nothing else."""
     text = " ".join(texts).lower()
-    return bool(re.search(_WELFARE_WORDS, text)) and not re.search(_WORK_WORDS, text)
+    return bool(re.search(_WELFARE_REQUEST, text)) and not re.search(_WORK_WORDS, text)
 
 
 def facts_from_words(texts: list[str]) -> dict:

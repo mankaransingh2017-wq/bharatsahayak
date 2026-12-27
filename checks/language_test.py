@@ -53,6 +53,13 @@ SCENARIOS = [
 ]
 
 
+# A reply that asks for facts: a question mark, or a polite request ("Please tell me your age ...") in any language
+ASKS = re.compile(r"[?？]|\b(?:tell me|let me know|please (?:tell|share|say|give|provide)|could you|can you|share your)\b"
+                  r"|बताइए|बताइये|बताएं|बताएँ|बताओ|बता दें|दीजिए|सांगा|कळवा|చెప్పండి|తెలపండి|తెలియజేయండి|ఇవ్వండి"
+                  r"|சொல்லுங்கள்|தெரிவிக்கவும்|கூறுங்கள்|தெரிவியுங்கள்|ತಿಳಿಸಿ|ಹೇಳಿ|বলুন|জানান|জানাবেন|કહો|જણાવો|പറയൂ|അറിയിക്കുക"
+                  r"|ਦੱਸੋ|ଜଣାନ୍ତୁ|କୁହନ୍ତୁ", re.I)
+
+
 def same(a, b) -> bool:
     if isinstance(b, bool) or isinstance(a, bool):
         return a is b
@@ -106,11 +113,11 @@ def check(code, done, state, expected, must_not_exclude, results_expected):
         if labels.get(i) == "Not eligible":
             problems.append(f"WRONGLY RULED OUT {i}")
     if results_expected and not done.get("cards"):
-        if "?" not in reply:
+        if not ASKS.search(reply):
             problems.append("no results and no question")
     if not results_expected and done.get("cards"):
         problems.append("results shown before the facts were asked")
-    if not results_expected and "?" not in reply and "？" not in reply:
+    if not results_expected and not ASKS.search(reply):
         problems.append("did not ask a question")
     for c in done.get("cards") or []:
         if code != "en" and not languages.in_script(c["label_text"] + " " + (c.get("benefit_summary") or ""), code):

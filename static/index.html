@@ -88,6 +88,13 @@ const PAGE = {
        intake_eligibility_agent:'पात्रता एजेंट: नियम जाँच रहा है', document_assistant_agent:'दस्तावेज़ एजेंट: आपकी सूची बना रहा है',
        scheme_verifier_agent:'सत्यापन एजेंट: आधिकारिक पेज और तारीखें जाँच रहा है', error:'क्षमा करें, कुछ गड़बड़ हुई। कृपया फिर से भेजें।'},
 };
+// Mic, voice and photo messages in the language the page shows
+const STATUS = {
+  en: {voicePrep:'Preparing voice…', noMic:'Microphone not available here (it needs https and permission). Please type instead.', listening:'Listening to your message…', noAudio:'Could not understand the audio. Please type instead.', recording:'Recording… tap the mic again to stop', photoCheck:'Checking the document photo…', noPhoto:'Could not check that photo. Please try again.'},
+  te: {voicePrep:'వాయిస్ సిద్ధం చేస్తోంది…', noMic:'ఇక్కడ మైక్ పని చేయడం లేదు (https, అనుమతి కావాలి). దయచేసి టైప్ చేయండి.', listening:'మీ సందేశం వింటోంది…', noAudio:'మీ మాటలు అర్థం కాలేదు. దయచేసి టైప్ చేయండి.', recording:'రికార్డ్ అవుతోంది… ఆపడానికి మైక్ మళ్ళీ నొక్కండి', photoCheck:'పత్రం ఫోటో చూస్తోంది…', noPhoto:'ఆ ఫోటోను చూడలేకపోయాం. దయచేసి మళ్ళీ ప్రయత్నించండి.'},
+  hi: {voicePrep:'आवाज़ तैयार हो रही है…', noMic:'यहाँ माइक नहीं चल रहा (https और अनुमति चाहिए)। कृपया लिखकर भेजें।', listening:'आपका संदेश सुना जा रहा है…', noAudio:'आवाज़ समझ नहीं आई। कृपया लिखकर भेजें।', recording:'रिकॉर्ड हो रहा है… रोकने के लिए माइक फिर दबाएँ', photoCheck:'दस्तावेज़ की फ़ोटो जाँची जा रही है…', noPhoto:'यह फ़ोटो जाँची नहीं जा सकी। कृपया फिर कोशिश करें।'},
+};
+const showStatus = key => { statusEl.textContent = (STATUS[document.documentElement.lang] || STATUS.en)[key]; };
 let P = PAGE.en;
 const PHOTO_MSG='I showed a document photo:';  // fixed text; keeps the chat's language (see agent.PHOTO_MESSAGE)
 // The opening screen's words and the six topics' first messages
@@ -153,7 +160,7 @@ function langOf(t){ if(chosen) return chosen+'-IN'; if(/[\u0C00-\u0C7F]/.test(t)
 function setBusy(b){ busy=b; for(const id of ['send','mic','photo']) document.getElementById(id).disabled=b; }
 
 async function speak(text){
-  statusEl.textContent='Preparing voice…';
+  showStatus('voicePrep');
   try{
     const r=await fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,lang:chosen||undefined})});
     if(!r.ok) throw new Error('tts '+r.status);
@@ -302,20 +309,20 @@ document.getElementById('mic').onclick=async(ev)=>{
   if(rec && rec.state==='recording'){ rec.stop(); return; }
   let stream;
   try{ stream=await navigator.mediaDevices.getUserMedia({audio:true}); }
-  catch(e){ statusEl.textContent='Microphone not available here (it needs https and permission). Please type instead.'; return; }
+  catch(e){ showStatus('noMic'); return; }
   rec=new MediaRecorder(stream); chunks=[];
   rec.ondataavailable=e=>chunks.push(e.data);
   rec.onstop=async()=>{
-    stream.getTracks().forEach(t=>t.stop()); btn.classList.remove('rec'); statusEl.textContent='Listening to your message…';
+    stream.getTracks().forEach(t=>t.stop()); btn.classList.remove('rec'); showStatus('listening');
     try{
       const ctx=new AudioContext({sampleRate:16000});
       const buf=await ctx.decodeAudioData(await new Blob(chunks).arrayBuffer());
       const fd=new FormData(); fd.append('audio',toWav(buf),'clip.wav'); if(chosen) fd.append('lang',chosen);
       const r=await fetch('/api/transcribe',{method:'POST',body:fd}); if(!r.ok) throw new Error(r.status); const j=await r.json();
-      statusEl.textContent=''; if(j.text) send(j.text);
-    }catch(e){ statusEl.textContent='Could not understand the audio. Please type instead.'; }
+      statusEl.textContent=''; if(j.text) send(j.text); else showStatus('noAudio');
+    }catch(e){ showStatus('noAudio'); }
   };
-  rec.start(); btn.classList.add('rec'); statusEl.textContent='Recording… tap the mic again to stop';
+  rec.start(); btn.classList.add('rec'); showStatus('recording');
 };
 
 // Phone photos can be 5-10 MB: send a 1600px JPEG instead (faster on mobile data, well under Cloud Run's limit)
@@ -330,14 +337,14 @@ async function shrink(file){
 // Document photo: identify the document type (kept in memory only), then tell the agent
 document.getElementById('photo').onclick=()=>document.getElementById('file').click();
 document.getElementById('file').onchange=async(e)=>{
-  const f=e.target.files[0]; if(!f) return; statusEl.textContent='Checking the document photo…';
+  const f=e.target.files[0]; if(!f) return; showStatus('photoCheck');
   const fd=new FormData();
   try{
     fd.append('photo',await shrink(f),'photo.jpg');
     const r=await fetch('/api/detect-document',{method:'POST',body:fd}); if(!r.ok) throw new Error(r.status); const j=await r.json();
     statusEl.textContent='';
     send(`${PHOTO_MSG} ${j.document_type} (${j.readable?'clear':'not clear'}). Please update my checklist.`);
-  }catch(err){ statusEl.textContent='Could not check that photo. Please try again.'; }
+  }catch(err){ showStatus('noPhoto'); }
   e.target.value='';
 };
 </script>

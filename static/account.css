@@ -31,3 +31,10 @@ body[data-view="mine"] #view-ask, body[data-view="news"] #view-ask, body[data-vi
 :is(#tabs, .view) :is(button, a, input):focus-visible, #newsflash:focus-visible { outline:3px solid var(--blue); outline-offset:2px; }
 @media (max-width:420px) { #tabs { padding:6px 4px 0; gap:0; } #tabs button { padding:8px; font-size:14px; } }
 @media print { #tabs, .view, #newsflash { display:none !important; } }
+/* Login first: while <body> has data-gate, only the login screen shows */
+body[data-gate] > :not(#view-login):not(script) { display:none !important; }
+body[data-gate] #view-login { display:grid; place-items:center; min-height:100vh; min-height:100dvh; padding:20px 14px; }
+body[data-gate="wait"] #view-login { visibility:hidden; }
+body[data-gate] .login-card { width:100%; max-width:440px; background:#fff; border:1px solid var(--line); border-radius:16px; padding:22px 20px; }
+.login-card h1 { font-size:21px; margin:14px 0 6px; } .login-card .brand { font-size:24px; font-weight:750; color:var(--green); margin:0; } .login-card .tagline { margin:2px 0 14px; color:var(--muted); }
+.view button.guest { display:block; margin:4px auto 0; border:0; background:none; text-decoration:underline; }

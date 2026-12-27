@@ -1,9 +1,9 @@
-"""Optional extras around the chat: past checks ("My schemes"), a document tick-list, scheme news and phone login.
+"""Around the chat: the login screen people see first, past checks ("My schemes"), a document tick-list and news.
 
 Kept apart from the agents on purpose. With ACCOUNT_FEATURES empty, the page and the chat work as before.
 
 Where data lives:
-- Without login, and with the demo login, past checks and ticks stay in the person's own browser.
+- As a guest, and with the demo login, past checks and ticks stay in the person's own browser.
 - With LOGIN_MODE=sms, Firebase sends and checks the code, and the same small record is kept in Firestore under
   the Firebase user id, because Cloud Run's own disk does not last.
 A record holds only the date, state, situation, scheme ids with their status, and document names. It never holds
@@ -58,6 +58,11 @@ def login_mode() -> str:
     return "demo"
 
 
+def guest_link() -> bool:
+    """Whether the login screen offers 'Continue as guest'. GUEST_LINK=off removes it."""
+    return os.getenv("GUEST_LINK", "on").strip().lower() not in ("off", "false", "0", "no")
+
+
 # ---------- What a finished check looks like ----------
 
 def known_documents(names: list[str] | None) -> list[str]:
@@ -83,7 +88,7 @@ def check_record(state: dict) -> dict | None:
 @router.get("/account/config")
 def config():
     mode, on = login_mode(), features()
-    out = {"features": on, "login": mode, "firebase": firebase_config() if mode == "sms" else None}
+    out = {"features": on, "login": mode, "guest": mode != "off" and guest_link(), "firebase": firebase_config() if mode == "sms" else None}
     if "history" in on:
         out["schemes"] = {s["id"]: {"name": s["name"], "url": s.get("source_url"), "status": s.get("status", "active")}
                           for s in rules.SCHEMES.values()}

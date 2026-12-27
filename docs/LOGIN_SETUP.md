@@ -1,4 +1,4 @@
-# Real SMS login (optional)
+# Real SMS login
 
 The app runs with a labelled demo login until these steps are done. About 15 minutes.
 

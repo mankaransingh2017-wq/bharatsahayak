@@ -1,4 +1,5 @@
-/* Tabs, "My schemes" (past checks and document ticks), "What's new" and the optional phone login.
+/* The login screen people see first, the tabs, "My schemes" (past checks and document ticks) and "What's new".
+   While <body> has data-gate, only the login screen shows. The server sets it, so the page never flashes first.
    The chat works without this file: index.html only calls window.Account if it exists. */
 window.Account = (() => {
   const TEXT = {
@@ -13,11 +14,11 @@ window.Account = (() => {
       business:'Business', farmer:'Farming', student:'Studies', women_welfare:'Family and welfare', check:'Scheme check',
       newsLead:'Picked from official government pages. Last checked on', matched:'You matched this scheme', who:'Who it is for:', source:'Official source', lastDate:'Last date', allIndia:'All India',
       new:'New', update:'Update', deadline:'Last date', ended:'Ended', changedTag:'Changed', newsDown:'News could not be loaded. Please try again later.',
-      loginHead:'Log in with your phone', loginOptional:'You can use everything without logging in.',
+      loginHead:'Log in with your phone', tagline:'Find the government schemes you qualify for', guest:'Continue as guest',
       loginWhy:'Logging in lets you see your past checks on another phone.', phone:'Mobile number', send:'Send code', code:'6-digit code', verify:'Log in',
       demoTitle:'Demo: no SMS is sent and your number is not checked.', demoNote:'Your number stays on this page and is not sent anywhere. Your checks stay in this browser.', demoCode:'Demo code:',
       smsNote:'We will send a code by SMS. Google Firebase sends it and stores your number to run the login. Your operator may charge for SMS.',
-      sent:'Code sent to', badPhone:'Enter a 10-digit Indian mobile number.', badCode:'That code is not right. Please check it.', tooMany:'Too many tries. Please wait and try again.', smsFail:'The code could not be sent. Please try again later. Everything else works without login.',
+      sent:'Code sent to', badPhone:'Enter a 10-digit Indian mobile number.', badCode:'That code is not right. Please check it.', tooMany:'Too many tries. Please wait and try again.', smsFail:'The code could not be sent. Please try again later.',
       bring:'Also add the checks already on this device', inDemo:'You are using the demo login', notVerified:'This is a demo. The number was not verified.', inSms:'You are logged in as', logout:'Log out',
       saveFail:'Could not save to your account. Your last changes are only on this device.', removeFail:'Your data could not be deleted. Please try again.', relogin:'Your saved checks were deleted. To remove your phone number too, log out, log in again and tap Delete.'},
     te: {ask:'అడగండి', mine:'నా పథకాలు', news:'కొత్తవి', login:'లాగిన్', demoIn:'డెమో లాగిన్', account:'ఖాతా',
@@ -31,11 +32,11 @@ window.Account = (() => {
       business:'వ్యాపారం', farmer:'వ్యవసాయం', student:'చదువు', women_welfare:'కుటుంబం, సంక్షేమం', check:'పథకాల తనిఖీ',
       newsLead:'అధికారిక ప్రభుత్వ పేజీల నుంచి ఎంచుకున్నవి. చివరిగా చూసిన తేదీ', matched:'మీకు సరిపోయిన పథకం', who:'ఎవరికి:', source:'అధికారిక ఆధారం', lastDate:'చివరి తేదీ', allIndia:'దేశమంతా',
       new:'కొత్త', update:'అప్‌డేట్', deadline:'చివరి తేదీ', ended:'ముగిసింది', changedTag:'మార్పు', newsDown:'వార్తలు తెరుచుకోలేదు. తర్వాత ప్రయత్నించండి.',
-      loginHead:'ఫోన్ నంబర్‌తో లాగిన్', loginOptional:'లాగిన్ లేకుండానే అన్నీ వాడవచ్చు.',
+      loginHead:'ఫోన్ నంబర్‌తో లాగిన్', tagline:'మీకు అర్హత ఉన్న ప్రభుత్వ పథకాలు తెలుసుకోండి', guest:'అతిథిగా కొనసాగండి',
       loginWhy:'లాగిన్ అయితే మీ పాత ఫలితాలు మరో ఫోన్‌లో కూడా కనిపిస్తాయి.', phone:'మొబైల్ నంబర్', send:'కోడ్ పంపండి', code:'6 అంకెల కోడ్', verify:'లాగిన్',
       demoTitle:'డెమో: SMS పంపడం లేదు, మీ నంబర్‌ను సరిచూడడం లేదు.', demoNote:'మీ నంబర్ ఈ పేజీలోనే ఉంటుంది, ఎక్కడికీ పంపము. మీ ఫలితాలు ఈ బ్రౌజర్‌లోనే ఉంటాయి.', demoCode:'డెమో కోడ్:',
       smsNote:'SMS ద్వారా కోడ్ పంపుతాం. Google Firebase దీన్ని పంపి, లాగిన్ కోసం మీ నంబర్‌ను భద్రపరుస్తుంది. SMS ఛార్జీలు ఉండవచ్చు.',
-      sent:'కోడ్ పంపిన నంబర్', badPhone:'10 అంకెల భారతీయ మొబైల్ నంబర్ ఇవ్వండి.', badCode:'కోడ్ సరిగా లేదు. మళ్ళీ చూడండి.', tooMany:'చాలాసార్లు ప్రయత్నించారు. కాసేపు ఆగి ప్రయత్నించండి.', smsFail:'కోడ్ పంపలేకపోయాం. తర్వాత ప్రయత్నించండి. లాగిన్ లేకుండా మిగతావన్నీ పనిచేస్తాయి.',
+      sent:'కోడ్ పంపిన నంబర్', badPhone:'10 అంకెల భారతీయ మొబైల్ నంబర్ ఇవ్వండి.', badCode:'కోడ్ సరిగా లేదు. మళ్ళీ చూడండి.', tooMany:'చాలాసార్లు ప్రయత్నించారు. కాసేపు ఆగి ప్రయత్నించండి.', smsFail:'కోడ్ పంపలేకపోయాం. తర్వాత ప్రయత్నించండి.',
       bring:'ఈ ఫోన్‌లో ఉన్న పాత ఫలితాలను కూడా చేర్చండి', inDemo:'మీరు డెమో లాగిన్ వాడుతున్నారు', notVerified:'ఇది డెమో. నంబర్‌ను సరిచూడలేదు.', inSms:'మీరు లాగిన్ అయిన నంబర్', logout:'లాగౌట్',
       saveFail:'ఖాతాలో భద్రపరచలేకపోయాం. చివరి మార్పులు ఈ ఫోన్‌లో మాత్రమే ఉన్నాయి.', removeFail:'తొలగించలేకపోయాం. మళ్ళీ ప్రయత్నించండి.', relogin:'మీ ఫలితాలు తొలగించాం. ఫోన్ నంబర్ కూడా తొలగించడానికి లాగౌట్ చేసి, మళ్ళీ లాగిన్ అయి తొలగించండి.'},
     hi: {ask:'पूछें', mine:'मेरी योजनाएँ', news:'नया क्या है', login:'लॉग इन', demoIn:'डेमो लॉग इन', account:'खाता',
@@ -49,22 +50,23 @@ window.Account = (() => {
       business:'व्यवसाय', farmer:'खेती', student:'पढ़ाई', women_welfare:'परिवार और कल्याण', check:'योजना जाँच',
       newsLead:'आधिकारिक सरकारी पेजों से चुना गया। आख़िरी जाँच', matched:'आप इस योजना के पात्र थे', who:'किसके लिए:', source:'आधिकारिक स्रोत', lastDate:'आख़िरी तारीख', allIndia:'पूरा भारत',
       new:'नई', update:'अपडेट', deadline:'आख़िरी तारीख', ended:'समाप्त', changedTag:'बदलाव', newsDown:'समाचार नहीं खुले। बाद में कोशिश करें।',
-      loginHead:'फ़ोन नंबर से लॉग इन', loginOptional:'बिना लॉग इन के भी सब कुछ इस्तेमाल कर सकते हैं।',
+      loginHead:'फ़ोन नंबर से लॉग इन', tagline:'जानें कि आप किन सरकारी योजनाओं के पात्र हैं', guest:'मेहमान के रूप में जारी रखें',
       loginWhy:'लॉग इन करने पर पुरानी जाँचें दूसरे फ़ोन पर भी दिखेंगी।', phone:'मोबाइल नंबर', send:'कोड भेजें', code:'6 अंकों का कोड', verify:'लॉग इन',
       demoTitle:'डेमो: कोई SMS नहीं भेजा जाता और आपका नंबर जाँचा नहीं जाता।', demoNote:'आपका नंबर इसी पेज पर रहता है, कहीं नहीं भेजा जाता। आपकी जाँचें इसी ब्राउज़र में रहती हैं।', demoCode:'डेमो कोड:',
       smsNote:'हम SMS से कोड भेजेंगे। Google Firebase इसे भेजता है और लॉग इन के लिए आपका नंबर रखता है। SMS का शुल्क लग सकता है।',
-      sent:'कोड इस नंबर पर भेजा:', badPhone:'10 अंकों का भारतीय मोबाइल नंबर लिखें।', badCode:'कोड सही नहीं है। फिर देखें।', tooMany:'बहुत बार कोशिश हुई। थोड़ी देर बाद कोशिश करें।', smsFail:'कोड नहीं भेजा जा सका। बाद में कोशिश करें। बाकी सब बिना लॉग इन के चलता है।',
+      sent:'कोड इस नंबर पर भेजा:', badPhone:'10 अंकों का भारतीय मोबाइल नंबर लिखें।', badCode:'कोड सही नहीं है। फिर देखें।', tooMany:'बहुत बार कोशिश हुई। थोड़ी देर बाद कोशिश करें।', smsFail:'कोड नहीं भेजा जा सका। बाद में कोशिश करें।',
       bring:'इस फ़ोन की पुरानी जाँचें भी जोड़ें', inDemo:'आप डेमो लॉग इन इस्तेमाल कर रहे हैं', notVerified:'यह डेमो है। नंबर की पुष्टि नहीं हुई।', inSms:'आप इस नंबर से लॉग इन हैं:', logout:'लॉग आउट',
       saveFail:'खाते में सहेजा नहीं जा सका। आख़िरी बदलाव सिर्फ़ इस फ़ोन पर हैं।', removeFail:'डेटा हटाया नहीं जा सका। फिर कोशिश करें।', relogin:'आपकी जाँचें हटा दी गईं। फ़ोन नंबर भी हटाने के लिए लॉग आउट करें, फिर लॉग इन करके हटाएँ।'},
   };
   const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/';
-  const GUEST = 'bs:guest', MAX = 30;
+  const GUEST = 'bs:guest', PASS = 'bs:pass', NOTE = 'bs:note', MAX = 30;
   const $ = id => document.getElementById(id);
   let cfg = {features:[], login:'off'}, news = null, view = 'ask';
   let picked = 'en', lang = 'en';  // the page's language, and the one these screens have text for (else English)
   let offered = [['te', 'తెలుగు'], ['hi', 'हिंदी'], ['en', 'English']];
   let user = null;          // null, {demo:true, hint} or {uid, phone} for a real SMS login
-  let auth = null, fb = null, pending = null, note = '', armed = false;
+  let auth = null, fb = null, pending = null, note = '', armed = false, typed = '';
+  let passed = false;       // looking around without a login: as a guest, or through a sample-story link
 
   const T = k => (TEXT[lang] || TEXT.en)[k] ?? TEXT.en[k] ?? k;
   const has = f => cfg.features.includes(f);
@@ -79,7 +81,10 @@ window.Account = (() => {
   const writeKey = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode: nothing is kept */ } };
   const blank = () => ({checks:[], have:[]});
   const valid = r => r && Array.isArray(r.checks) && Array.isArray(r.have) ? r : blank();
-  const myKey = () => user && user.uid ? 'bs:u:' + user.uid : GUEST;
+  const session = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { return null; } };
+  const myKey = () => user && user.uid ? 'bs:u:' + user.uid : user && user.key ? 'bs:d:' + user.key : GUEST;
+  // Demo logins on one device keep separate lists. This short code can't be turned back into the number.
+  const shortCode = n => { let h = 7; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h % 65536).toString(16); };
   let mine = valid(readKey(GUEST));
   const merge = (a, b) => ({
     checks: [...new Map([...b.checks, ...a.checks].map(c => [c.id, c])).values()].sort((x, y) => y.at.localeCompare(x.at)).slice(0, MAX),
@@ -104,6 +109,16 @@ window.Account = (() => {
       if (view === 'mine') draw();
     });
   }
+
+  // ---- Login first ----
+  const gated = () => 'gate' in document.body.dataset;
+  function lock() { passed = false; session(PASS, null); document.body.dataset.gate = 'login'; view = 'login'; document.body.dataset.view = view; draw(); window.scrollTo(0, 0); }
+  function unlock() { delete document.body.dataset.gate; show('ask'); }
+  function leave(message) {  // a fresh page, so the next person never sees this person's chat
+    session(PASS, null); session(NOTE, message || null);
+    history.replaceState(null, '', location.pathname + location.search); location.reload();
+  }
+  function enterSample() { passed = true; if (gated()) unlock(); }  // a #try= link opens its story straight away
 
   // ---- Views ----
   function show(v) { view = v; note = ''; armed = false; document.body.dataset.view = v; draw(); window.scrollTo(0, 0); }
@@ -131,7 +146,10 @@ window.Account = (() => {
       const b = tab('news', T('news')), s = seen(), n = news ? news.items.filter(i => !s.has(i.id)).length : 0;
       if (n) b.append(mk('span', 'count', n));
     }
-    if (cfg.login !== 'off') tab('login', user ? (user.demo ? T('demoIn') : T('account')) : T('login'), 'login');
+    if (cfg.login !== 'off') {
+      const b = tab('login', user ? (user.demo ? T('demoIn') : T('account')) : T('login'), 'login');
+      if (!user) b.onclick = lock;
+    }
     nav.hidden = !(has('history') || has('news') || cfg.login !== 'off');
   }
 
@@ -191,10 +209,10 @@ window.Account = (() => {
       await saving;
       try { await api('DELETE'); } catch (e) { note = T('removeFail'); draw(); return; }
       writeKey(myKey(), null);
-      try { await fb.deleteUser(auth.currentUser); user = null; writeKey('bs:signedin', null); }  // removes the phone number too
+      try { await fb.deleteUser(auth.currentUser); writeKey('bs:signedin', null); leave(message); return; }  // removes the phone number too
       catch (e) { message = T('relogin'); }
-      mine = user ? blank() : valid(readKey(GUEST));
-    } else { writeKey(GUEST, null); mine = blank(); }
+      mine = blank();
+    } else { writeKey(myKey(), null); mine = blank(); }
     note = message; draw();
   }
 
@@ -218,13 +236,16 @@ window.Account = (() => {
 
   // ---- Login ----
   function drawLogin() {
-    const v = page('view-login', user ? T(user.demo ? 'demoIn' : 'account') : T('loginHead')), demo = cfg.login === 'demo';
+    const section = $('view-login'), v = mk('div', 'login-card'), demo = cfg.login === 'demo'; section.lang = lang; section.replaceChildren(v);
+    if (gated()) v.append(mk('p', 'brand', 'BharatSahayak'), mk('p', 'tagline', T('tagline')));
+    if (cfg.login === 'off') return;  // the settings have not arrived yet
+    v.append(langBar(), mk(gated() ? 'h1' : 'h2', null, user ? T(user.demo ? 'demoIn' : 'account') : T('loginHead')));
     if (user) {
       if (user.demo) { const d = mk('div', 'demo'); d.append(mk('b', null, `${T('inDemo')} (…${user.hint})`), mk('div', null, T('notVerified'))); v.append(d); }
       else v.append(mk('p', null, `${T('inSms')} ${user.phone || ''}`));
       const row = mk('div', 'buttons'); if (has('history')) row.append(btn(T('mine'), () => show('mine'), 'main')); row.append(btn(T('logout'), logout)); v.append(row); return;
     }
-    v.append(mk('p', null, T('loginOptional')));
+    if (note) { const m = mk('p', 'quiet', note); m.setAttribute('role', 'status'); v.append(m); }
     if (demo) { const d = mk('div', 'demo'); d.append(mk('b', null, T('demoTitle')), mk('div', null, T('demoNote'))); v.append(d); }
     else v.append(mk('p', null, T('loginWhy')), mk('p', 'quiet', T('smsNote')));
     const err = mk('p', 'error'); err.setAttribute('role', 'alert');
@@ -232,6 +253,7 @@ window.Account = (() => {
     if (!pending) {
       const label = mk('label', 'field', T('phone')), row = mk('div', 'phone'), i = mk('input');
       i.type = 'tel'; i.id = 'phone'; i.inputMode = 'numeric'; i.autocomplete = 'tel-national'; i.maxLength = 16; label.htmlFor = 'phone';
+      i.value = typed; i.oninput = () => { typed = i.value; };
       row.append(mk('span', null, '+91'), i); form.append(label, row);
       const go = mk('button', 'main', T('send')); go.type = 'submit'; const b = mk('div', 'buttons'); b.append(go); form.append(b, err);
       form.onsubmit = async ev => {
@@ -254,7 +276,7 @@ window.Account = (() => {
       const label = mk('label', 'field', T('code')), i = mk('input'); i.type = 'text'; i.id = 'code'; i.inputMode = 'numeric'; i.autocomplete = 'one-time-code'; i.maxLength = 6; label.htmlFor = 'code';
       form.append(label, i);
       const guest = valid(readKey(GUEST)); let bring = null;
-      if (!demo && (guest.checks.length || guest.have.length)) {
+      if (guest.checks.length || guest.have.length) {
         const l = mk('label', 'check'); bring = mk('input'); bring.type = 'checkbox'; l.append(bring, T('bring')); form.append(l);
       }
       const go = mk('button', 'main', T('verify')); go.type = 'submit'; const b = mk('div', 'buttons'); b.append(go, btn('←', () => { pending = null; draw(); })); form.append(b, err);
@@ -264,13 +286,16 @@ window.Account = (() => {
         try {
           if (demo) {
             if (code !== pending.code) throw {code:'auth/invalid-verification-code'};
-            user = {demo:true, hint:pending.phone.slice(-2)}; writeKey('bs:demo', user);
+            user = {demo:true, hint:pending.phone.slice(-2), key:shortCode(pending.phone)}; writeKey('bs:demo', user);
+            mine = valid(readKey(myKey()));
+            if (bring && bring.checked) { mine = merge(mine, guest); writeKey(GUEST, null); save(); }
           } else { const u = (await pending.sent.confirm(code)).user; await enter(u, bring && bring.checked); }
-          pending = null; show(has('history') ? 'mine' : 'ask');
+          pending = null; typed = ''; passed = false; session(PASS, null); unlock();
         } catch (e) { console.warn('login', e.code || e); err.textContent = T(e.code === 'auth/too-many-requests' ? 'tooMany' : e.code?.startsWith('auth/invalid') || e.code === 'auth/missing-code' ? 'badCode' : 'smsFail'); go.disabled = false; }
       };
     }
     v.append(form);
+    if (cfg.guest) v.append(btn(T('guest'), () => { user = null; mine = valid(readKey(GUEST)); passed = true; session(PASS, 'guest'); unlock(); }, 'guest'));
   }
 
   async function loadFirebase() {
@@ -291,7 +316,7 @@ window.Account = (() => {
   }
   async function logout() {
     if (user && user.uid) { await saving; writeKey(myKey(), null); try { await fb.signOut(auth); } catch (e) { /* already out */ } writeKey('bs:signedin', null); }
-    user = null; writeKey('bs:demo', null); mine = valid(readKey(GUEST)); show('login');
+    writeKey('bs:demo', null); leave();
   }
 
   // ---- What index.html calls ----
@@ -307,7 +332,7 @@ window.Account = (() => {
   }
 
   async function start() {
-    try { cfg = await fetch('/api/account/config').then(r => { if (!r.ok) throw 0; return r.json(); }); } catch (e) { return; }
+    try { cfg = await fetch('/api/account/config').then(r => { if (!r.ok) throw 0; return r.json(); }); } catch (e) { delete document.body.dataset.gate; show('ask'); return; }
     const saved = readKey('bs:lang'); if (typeof saved === 'string') useLang(saved);
     fetch('/api/languages').then(r => r.ok ? r.json() : null).then(j => {
       if (!j) return;
@@ -315,14 +340,24 @@ window.Account = (() => {
       if (!offered.some(([code]) => code === picked)) useLang('en');
       draw();
     }).catch(() => {});
-    if (cfg.login === 'demo') user = readKey('bs:demo');
-    draw();
+    if (cfg.login === 'demo') { user = readKey('bs:demo'); mine = valid(readKey(myKey())); }
+    if (cfg.guest && session(PASS)) passed = true;
+    note = session(NOTE) || ''; session(NOTE, null);
+    const back = cfg.login === 'sms' && readKey('bs:signedin');  // logged in before: wait for Firebase, not the form
+    if (cfg.login === 'off' || user || passed) { if (gated()) unlock(); else draw(); }
+    else if (back) document.body.dataset.gate = 'wait';
+    else { const kept = note; lock(); note = kept; draw(); }
     if (has('news')) fetch('/api/news').then(r => r.ok ? r.json() : null).then(n => { news = n; draw(); }).catch(() => {});
-    if (cfg.login === 'sms' && readKey('bs:signedin')) {
-      try { await loadFirebase(); await auth.authStateReady(); if (auth.currentUser) { await enter(auth.currentUser, false); draw(); } else writeKey('bs:signedin', null); } catch (e) { console.warn('login', e); }
+    if (back) {
+      const slow = new Promise((_, no) => setTimeout(no, 10000, 'Firebase did not answer'));
+      try {
+        await Promise.race([loadFirebase().then(() => auth.authStateReady()), slow]);
+        if (auth.currentUser) await enter(auth.currentUser, false); else writeKey('bs:signedin', null);
+      } catch (e) { console.warn('login', e); }
+      if (!user && !passed) lock(); else if (gated()) unlock(); else draw();
     }
   }
-  document.body.dataset.view = 'ask';
+  view = gated() ? 'login' : 'ask'; document.body.dataset.view = view;
   setTimeout(start);  // after index.html's own script, so a #try= link starts first
-  return {setLang, documentsHave, onCheck, show};
+  return {setLang, documentsHave, onCheck, show, enterSample};
 })();

@@ -93,7 +93,7 @@ def test_ticked_documents_start_a_new_chat_and_unknown_names_are_dropped(monkeyp
 
 def test_all_extras_can_be_switched_off(monkeypatch):
     monkeypatch.setenv("ACCOUNT_FEATURES", "none")
-    assert client.get("/api/account/config").json() == {"features": [], "login": "off", "firebase": None}
+    assert client.get("/api/account/config").json() == {"features": [], "login": "off", "guest": False, "firebase": None}
     assert client.get("/api/news").status_code == 404
 
 
@@ -132,3 +132,18 @@ def test_page_has_the_places_the_script_fills():
     for i in ("tabs", "view-ask", "view-mine", "view-news", "view-login", "hero"):
         assert f'id="{i}"' in html
     assert client.get("/static/account.js").status_code == 200 and client.get("/static/account.css").status_code == 200
+
+
+def test_login_comes_first_unless_it_is_switched_off(monkeypatch):
+    monkeypatch.delenv("ACCOUNT_FEATURES", raising=False)
+    assert '<body data-gate="login"' in client.get("/").text
+    for value in ("none", "history,news"):
+        monkeypatch.setenv("ACCOUNT_FEATURES", value)
+        assert "data-gate=" not in client.get("/").text.split("<main")[0]
+
+
+def test_the_guest_link_can_be_removed(monkeypatch):
+    monkeypatch.delenv("GUEST_LINK", raising=False)
+    assert client.get("/api/account/config").json()["guest"] is True
+    monkeypatch.setenv("GUEST_LINK", "off")
+    assert client.get("/api/account/config").json()["guest"] is False

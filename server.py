@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 load_dotenv()  # reads GOOGLE_API_KEY from .env before the agents are created
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, Response, StreamingResponse
+from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from google import genai
 from google.adk.events import Event, EventActions
@@ -77,7 +77,10 @@ def healthz():
 
 @app.get("/")
 def index():
-    return FileResponse("static/index.html")
+    html = open("static/index.html", encoding="utf-8").read()
+    if account.login_mode() != "off":  # login comes first: account.js opens the page after it
+        html = html.replace("<body", '<body data-gate="login"', 1)
+    return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
 
 
 AGENT_NAMES = {

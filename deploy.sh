@@ -53,7 +53,7 @@ gcloud secrets add-iam-policy-binding gemini-api-key \
 
 # Login and the other extras: passed on only if .env sets them (see docs/LOGIN_SETUP.md). None of these is a secret.
 LOGIN_VARS=""
-for name in LOGIN_MODE FIREBASE_PROJECT_ID FIREBASE_WEB_API_KEY FIREBASE_APP_ID; do
+for name in LOGIN_MODE GUEST_LINK FIREBASE_PROJECT_ID FIREBASE_WEB_API_KEY FIREBASE_APP_ID; do
   value="$(grep "^${name}=" .env | cut -d= -f2- || true)"
   if [ -n "$value" ]; then LOGIN_VARS="${LOGIN_VARS},${name}=${value}"; fi
 done

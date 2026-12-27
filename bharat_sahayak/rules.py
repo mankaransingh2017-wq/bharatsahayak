@@ -84,6 +84,10 @@ def derive(profile: dict) -> dict:
     if cost and own is not None:
         p["own_contribution_pct"] = round(100 * own / cost, 1)
         p["loan_needed_inr"] = cost - own
+    # A project this small is a micro enterprise under any MSME limit (micro: investment up to ₹2.5 crore since
+    # April 2025, ₹1 crore before), so nobody is asked "micro or small?" for it
+    if "enterprise_size" not in p and cost and 0 < cost <= 10000000:
+        p["enterprise_size"] = "micro"
     return p
 
 

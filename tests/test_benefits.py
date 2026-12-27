@@ -131,7 +131,8 @@ def test_stipends_and_lek_ladki_never_in_totals():
 def test_vishwakarma_and_loans_are_marked_as_conflicting():
     for sid in ("VISHWAKARMA", "MUDRA", "PMEGP", "SVANIDHI"):
         for lang in ("en", "te", "hi"):
-            assert any(w in benefits.benefit(sid, {}, lang)["note"] for w in ("Vishwakarma", "PMEGP")), (sid, lang)
+            assert any(w in benefits.benefit(sid, {"trade_in_vishwakarma_trades": True}, lang)["note"]
+                       for w in ("Vishwakarma", "PMEGP")), (sid, lang)
     assert benefits.benefit("VISHWAKARMA", {}, "en")["lead"] == "up to"
 
 
@@ -177,3 +178,23 @@ def test_unconfirmed_figures_have_a_check_note_and_stay_out_of_totals():
     for sid in ("TG_ATMIYA", "AP_THALLIKI"):
         assert benefits.benefit(sid, {}, "en")["amount"] is None
     assert "11 months" in benefits.benefit("MH_CMYKPY", {}, "en")["note"]
+
+
+def test_notes_only_where_they_apply():
+    # the 5-year Vishwakarma rule is shown only to someone in one of its trades
+    for sid in ("PMEGP", "MUDRA", "SVANIDHI"):
+        assert benefits.benefit(sid, LAKSHMI, "en")["note"] == ""
+        assert "Vishwakarma" in benefits.benefit(sid, dict(LAKSHMI, trade_in_vishwakarma_trades=True), "en")["note"]
+    # Tarun Plus only above ₹10 lakh
+    assert "Tarun" not in benefits.benefit("MUDRA", {"project_cost_inr": 500000, "own_contribution_inr": 50000}, "en")["note"]
+    assert "Tarun" in benefits.benefit("MUDRA", {"project_cost_inr": 1500000, "own_contribution_inr": 100000}, "en")["note"]
+    # PMIS says "12 months" once
+    b = benefits.benefit("PMIS", {}, "en")
+    assert (b["line"] + b["basis"] + b["note"]).count("12 months") == 1
+
+
+def test_small_project_is_micro_without_asking():
+    p = rules.derive({"project_cost_inr": 400000})
+    assert p["enterprise_size"] == "micro"
+    assert "enterprise_size" not in rules.derive({"project_cost_inr": 50000000})
+    assert rules.derive({"project_cost_inr": 400000, "enterprise_size": "small"})["enterprise_size"] == "small"

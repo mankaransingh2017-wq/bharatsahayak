@@ -59,7 +59,7 @@ Everything runs in one Cloud Run service.
 - A daily cap (`DAILY_REQUEST_LIMIT`, default 400) protects the key during public judging.
 - The code also checks the model: numbers the person never said are not saved, facts they stated are kept, and a reply that asks for an ID number has that sentence removed.
 - `GEMINI4=off|review|live` switches Gemini 4 use, so tests and rehearsals don't use up its 20 free requests a day.
-- 104 automated tests run with no key and no network. They cover rules, cards, languages, agent order, pacing, fallbacks and the server.
+- 107 automated tests run with no key and no network. They cover rules, cards, languages, agent order, pacing, fallbacks and the server.
 
 ## Google tools used
 
@@ -80,7 +80,7 @@ Needs Python 3.12 and a Gemini API key from Google AI Studio.
 uv venv --python 3.12 && source .venv/bin/activate     # or: python3.12 -m venv .venv
 pip install -r requirements.txt
 cp .env.example .env            # then put your key in .env (never commit it)
-pytest -q tests                 # 104 tests, no key or network needed
+pytest -q tests                 # 107 tests, no key or network needed
 python checks/repeat_test.py    # optional: runs the three sample stories 3 times each with your key and checks the results
 python checks/language_test.py ta kn   # optional: whole chats in each language, results checked in code
 uvicorn server:app --port 8080  # open http://localhost:8080

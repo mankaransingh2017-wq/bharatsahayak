@@ -198,6 +198,90 @@ _FACT_PATTERNS = [  # (fact, value, pattern on the user's words): only used to f
 ]
 
 
+# Yes/no facts read from the user's words clause by clause. A "no" is saved only when EVERY clause that mentions
+# the topic is plainly negated and none of them is a question or says "not sure": a wrong "no" would show
+# schemes the person can't get, while a missing fact only makes the app ask.
+_NEG = (r"\b(?:no|not|never|nobody|none|don'?t|doesn'?t|didn'?t|isn'?t|aren'?t|haven'?t|hasn'?t)\b|n't\b"
+        r"|नहीं|नही|न तो|కాదు|కాను|లేదు|లేరు|లేను|లేవు|చేయను|కట్టను|చెల్లించను")
+_UNSURE = r"\b(?:sure|know|maybe|might|whether|if)\b|पता|शायद|मालूम|क्या|తెలియ|ఏమో|ఒకవేళ"
+_CLAUSE_SPLIT = (r"(?<!\d)[.](?!\d)|[?!।,;:\n]+|\s(?:but|and|however|while|whereas|also)\s|\s(?:लेकिन|पर|मगर|परंतु|और|तथा)\s"
+                 r"|\s(?:కానీ|మరియు)\s")
+_TOPICS = {
+    "income_tax": r"income[- ]?tax|\bitr\b|आयकर|इनकम टैक्स|ఆదాయపు పన్ను|ఇన్కమ్ ట్యాక్స్|ఆదాయ పన్ను",
+    "govt_job": (r"\b(?:government|govt|sarkari|public sector)\s+(?:job|jobs|employee|employees|servant|servants|service|"
+                 r"employment)|\bpension(?:er|ers)?\b|सरकारी (?:नौकरी|कर्मचारी|सेवा)|पेंशन|पेन्शन"
+                 r"|ప్రభుత్వ (?:ఉద్యోగ\w*|ఉద్యోగి)|పెన్షన్|పింఛను|పింఛన్"),
+    "land": (r"\b(?:land|farm|field|fields|hectares?|acres?)\b|ज़मीन|जमीन|खेत|हेक्टेयर|एकड़|भूमि"
+             r"|భూమి|పొలం|ఎకరా\w*|హెక్టార్\w*"),
+}
+_HOUSEHOLD = (r"\b(?:family|families|household|home|house|nobody|no one|none of us|anyone|anybody)\b"
+              r"|परिवार|घर|किसी|कोई|కుటుంబ|ఇంట్ల|ఇంటి|ఎవరూ|ఎవరికీ")
+_TENANT = r"\b(?:lease|leased|tenant|rent|rented|sharecrop\w*)\b|पट्टे|बटाई|किराए|ठेके|కౌలు"
+_HAVE_LAND = (r"\b(?:i|we|my family)\s+(?:own|have|has|hold)\b|\bmy own\b|\bour own\b|(?:मेरे|हमारे|मेरी|हमारी) (?:पास|अपनी|खुद)"
+              r"|अपनी[^।]{0,20}(?:ज़मीन|जमीन)|నా(?:కు)? |మా(?:కు)? |సొంత")
+_FAMILY = (r"\b(?:father|mother|dad|mom|son|daughter|brother|sister|wife|husband|child|grand\w+)\b"
+           r"|पिता|पिताजी|माँ|माता|बेटा|बेटी|भाई|बहन|पत्नी|पति|बच्च|తండ్రి|తల్లి|కొడుకు|కూతురు|అన్న|తమ్ముడు|భార్య|భర్త|పిల్ల")
+_FARMER_ME = (r"\b(?:i am|i'm|im|i work as)\s+(?:a|an)\s+(?:\w+\s+){0,2}farmer\b|\bi (?:farm|grow crops|do farming)\b"
+              r"|किसान हूँ|किसान हूं|खेती करता हूँ|खेती करती हूँ|खेती करता हूं|खेती करती हूं"
+              r"|రైతును|రైతుని|నేను (?:ఒక )?రైతు|వ్యవసాయం చేస్తాను|వ్యవసాయం చేస్తున్నాను")
+_HECTARE = r"(\d+(?:\.\d+)?)\s*(?:hectares?|ha\b|हेक्टेयर|హెక్టార్\w*)"
+_ACRE = r"(\d+(?:\.\d+)?)\s*(?:acres?\b|एकड़|ఎకరా\w*)"
+_AGE = (r"(?:\bage\b|\baged\b|उम्र|आयु|వయస్సు|వయసు)\D{0,15}?(\d{1,3})\b"
+        r"|\b(?:i am|i'm|im)\s+(\d{1,3})\b(?!\s*(?:lakh|%|rs|₹|acres?|hectares?))"
+        r"|\b(\d{1,3})\s*(?:years? old|yrs? old|-year-old|साल का|साल की|वर्ष का|वर्ष की|ఏళ్ల వాడిని|ఏళ్ల దాన్ని|సంవత్సరాల వయస్సు)")
+
+
+def _clauses(text: str) -> list[tuple[str, bool]]:
+    """(clause, is_question) pairs; a clause is part of a sentence between "and", "but", commas and the like."""
+    out = []
+    for sentence in re.split(r"(?<=[?!।\n])|(?<=[^\d][.])|(?<=[.])(?=\D)", text):
+        question = "?" in sentence
+        out += [(c.strip(), question) for c in re.split(_CLAUSE_SPLIT, sentence) if c and c.strip()]
+    return out
+
+
+def _all_negated(clauses, topic: str) -> bool | None:
+    """True if every clause about the topic is a plain denial, False if one plainly isn't, None if unclear."""
+    hits = [(c, q) for c, q in clauses if re.search(_TOPICS[topic], c)]
+    if not hits or any(q or re.search(_UNSURE, c) for c, q in hits):
+        return None
+    negated = [bool(re.search(_NEG, c)) for c, _ in hits]
+    return True if all(negated) else (False if not any(negated) else None)
+
+
+def _yes_no_facts(text: str) -> dict:
+    out, clauses = {}, _clauses(text)
+    if _all_negated(clauses, "income_tax") is True:
+        out["is_income_tax_payer"] = False
+    if _all_negated(clauses, "govt_job") is True:
+        out["is_govt_employee_or_pensioner"] = False
+        govt = [c for c, _ in clauses if re.search(_TOPICS["govt_job"], c)]
+        if any(re.search(_HOUSEHOLD, c) for c in govt):  # "nobody at home", not just "I am not"
+            out["is_govt_employee_in_family"] = False
+    if re.search(_FARMER_ME, text):
+        out["is_farmer"] = True
+    land = [(c, q) for c, q in clauses if re.search(_TOPICS["land"], c)]
+    if land and not re.search(_TENANT, text) and not any(q or re.search(_UNSURE, c) or re.search(_FAMILY, c)
+                                                          for c, q in land):
+        owned = [c for c, _ in land if re.search(_HAVE_LAND, c)]
+        if owned and not any(re.search(_NEG, c) for c in owned):
+            out["owns_cultivable_land"] = True
+            hectares = [float(m) for c in owned for m in re.findall(_HECTARE, c)]
+            acres = [float(m) for c in owned for m in re.findall(_ACRE, c)]
+            if len(hectares) + len(acres) == 1:
+                out["land_hectares"] = hectares[0] if hectares else round(acres[0] * 0.4047, 2)
+    ages = []
+    for c, q in clauses:
+        if q or re.search(_FAMILY, c):
+            continue
+        for m in re.finditer(_AGE, c):
+            ages.append(int(next(g for g in m.groups() if g)))
+    ages = {a for a in ages if 10 <= a <= 100}
+    if len(ages) == 1:
+        out["age"] = ages.pop()
+    return out
+
+
 def facts_from_words(texts: list[str]) -> dict:
     """A few facts read straight from the user's words, so a fact they stated is never lost."""
     text = " ".join(texts).lower()
@@ -205,6 +289,8 @@ def facts_from_words(texts: list[str]) -> dict:
     for fact, value, pattern in _FACT_PATTERNS:
         if fact not in out and re.search(pattern, text):
             out[fact] = value
+    for fact, value in _yes_no_facts(text).items():
+        out.setdefault(fact, value)
     return out
 
 
@@ -306,7 +392,7 @@ def evaluate(scheme: dict, profile: dict) -> dict:
         else:
             ok = p["state"] in [norm(s) for s in scheme["states"]]
             checks.append({"rule": f"state is {', '.join(scheme['states'])}", "result": "pass" if ok else "fail",
-                           "value": p["state"]})
+                           "value": p["state"], "field": "state"})
             if not ok:
                 failed = True
                 reasons.append(f"Only for residents of {', '.join(scheme['states'])}.")
@@ -321,7 +407,8 @@ def evaluate(scheme: dict, profile: dict) -> dict:
             checks.append({"rule": describe(rule), "result": "unknown", "value": None})
             continue
         ok = _check(p[rule["field"]], rule["op"], rule["value"])
-        checks.append({"rule": describe(rule), "result": "pass" if ok else "fail", "value": p[rule["field"]]})
+        checks.append({"rule": describe(rule), "result": "pass" if ok else "fail", "value": p[rule["field"]],
+                       "field": rule["field"]})
         if not ok:
             failed = True
             reasons.append(rule["fail"])

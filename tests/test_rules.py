@@ -372,3 +372,12 @@ def test_hindi_farmer_story():
     assert r["KCC"]["status"] == "eligible"
     assert r["PMKMY"]["status"] == "not_eligible"       # age limit
     assert r["MH_NAMOSHETKARI"]["status"] == "needs_info"
+
+
+def test_rule_values_read_as_words():
+    from bharat_sahayak import render
+    assert render.value_text("telangana", "te", "state") == "తెలంగాణ"
+    assert render.value_text("telangana", "en", "state") == "Telangana"
+    assert render.value_text(25.0, "en", "own_contribution_pct") == "25%"
+    assert render.value_text(400000, "hi", "project_cost_inr") == "₹4,00,000"
+    assert render.value_text(True, "hi", "is_new_unit") == "हाँ"

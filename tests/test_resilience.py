@@ -1,6 +1,7 @@
 """Runs a whole Lakshmi turn through the real ADK agents with a scripted stand-in for Gemini, and checks that
 model errors on the last step still end in a visible reply. No API key or network needed."""
 import asyncio
+import pathlib
 import os
 
 os.environ.setdefault("GOOGLE_API_KEY", "test-key-not-real")
@@ -273,3 +274,33 @@ def test_gemini4_is_off_unless_switched_on():
     from bharat_sahayak import review
     assert agent.GEMINI4 == "off" and not agent.PROBE_ENABLED   # default: tests and rehearsals use none of it
     assert review.REVIEW_MODELS == [agent.ROOT_MODELS[0]]         # one model, one try per report
+
+
+def test_translation_tries_the_other_fast_model(monkeypatch):
+    from google.genai import errors as gerrors
+    agent.Pace.calls.clear()
+    agent.Pace.blocked_until.clear()
+    used = []
+
+    class Models:
+        async def generate_content(self, model, contents, config):
+            used.append(model)
+            if len(used) == 1:
+                raise gerrors.ServerError(503, {"error": {"code": 503, "status": "UNAVAILABLE", "message": "overloaded"}})
+            return type("R", (), {"text": '["नमस्ते", "किसान"]'})()
+
+    fake = type("C", (), {"aio": type("A", (), {"models": Models()})()})()
+    monkeypatch.setattr(agent, "model", lambda name: type("M", (), {"api_client": fake})())
+    out = asyncio.run(agent._translate_all(["hello", "farmer"], "Hindi"))
+    assert out == ["नमस्ते", "किसान"]
+    assert len(used) == 2 and used[0] != used[1]
+
+
+def test_photo_message_keeps_the_chat_language():
+    photo = f"{agent.PHOTO_MESSAGE} Aadhaar card (clear). Please update my checklist."
+    assert agent.reply_language(photo, "te") == "te"
+    assert agent.reply_language(photo, "hi") == "hi"
+    assert agent.reply_language(photo, None) == "en"
+    assert agent.reply_language("Hello, I need a loan", "te") == "en"  # a real English message still switches
+    page = (pathlib.Path(__file__).resolve().parents[1] / "static" / "index.html").read_text()
+    assert f"PHOTO_MSG='{agent.PHOTO_MESSAGE}'" in page

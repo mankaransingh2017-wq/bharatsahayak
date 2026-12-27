@@ -1,0 +1,73 @@
+"""Facts read from the user's own words when the model leaves them out."""
+from bharat_sahayak import rules
+
+
+FARMER_SAYS_HI = ("मैं महाराष्ट्र के नाशिक ज़िले में किसान हूँ। मेरी उम्र 42 साल है, मैं पुरुष हूँ, OBC वर्ग से। मेरे पास 1.5 "
+                  "हेक्टेयर अपनी खेती की ज़मीन है। मैं आयकर नहीं भरता और घर में कोई सरकारी नौकरी या पेंशन वाला नहीं है। "
+                  "मुझे कौन सी सरकारी योजनाएँ मिल सकती हैं?")
+
+
+def test_farmer_facts_kept_when_the_model_drops_them():
+    # the model saved only some facts; the rest come back from the user's own words
+    keep, dropped = rules.check_against_words({"situation": "farmer", "state": "Maharashtra"}, {}, [FARMER_SAYS_HI])
+    assert not dropped
+    assert keep["is_govt_employee_or_pensioner"] is False and keep["is_income_tax_payer"] is False
+    assert keep["is_farmer"] is True and keep["owns_cultivable_land"] is True
+    assert keep["land_hectares"] == 1.5 and keep["age"] == 42
+    statuses = {m["id"]: m["status"] for m in rules.match(keep | {"gender": "male", "category": "obc"})}
+    assert statuses["PMKISAN"] == "eligible"
+
+
+def test_yes_no_facts_in_three_languages():
+    f = lambda t: rules.facts_from_words([t])
+    en = f("I am a farmer, 35 years old. I own 3 acres. I don't pay income tax and nobody in my family has a government job.")
+    assert en["is_income_tax_payer"] is False and en["is_govt_employee_or_pensioner"] is False
+    assert en["land_hectares"] == 1.21 and en["age"] == 35 and en["is_farmer"] is True
+    te = f("నేను రైతును. నాకు 2 ఎకరాల పొలం ఉంది. నేను ఆదాయపు పన్ను కట్టను.")
+    assert te["is_income_tax_payer"] is False and te["owns_cultivable_land"] is True and te["is_farmer"] is True
+
+
+def test_no_guessed_no():
+    # a wrong "no" is worse than asking: unclear, mixed, questioned or someone else's facts are left out
+    f = lambda t: rules.facts_from_words([t])
+    unsure = f("I'm not sure whether my father gets a pension.")
+    assert "is_govt_employee_or_pensioner" not in unsure
+    assert "is_govt_employee_or_pensioner" not in f("I am not a government employee but my wife gets a pension.")
+    assert "is_income_tax_payer" not in f("Do I need to pay income tax?")
+    assert "is_income_tax_payer" not in f("My business is 5 years old and I pay income tax.")
+    assert "age" not in f("My business is 5 years old.")
+    assert "age" not in f("My father is 60 and I am a student.")
+    assert "owns_cultivable_land" not in f("I farm 2 acres on lease.")
+    assert "owns_cultivable_land" not in f("We have no land.")
+    assert "is_farmer" not in f("मैं किसान नहीं हूँ।")
+    assert "is_govt_employee_or_pensioner" not in f("मुझे पता नहीं कि घर में किसी को पेंशन मिलती है या नहीं।")
+
+
+def test_sample_stories_need_no_live_translation():
+    from bharat_sahayak import render, tools
+    farmer = {"situation": "farmer", "state": "Maharashtra", "district": "Nashik", "gender": "male", "category": "obc",
+              "is_farmer": True, "owns_cultivable_land": True, "land_hectares": 1.5, "age": 42,
+              "is_income_tax_payer": False, "is_govt_employee_or_pensioner": False}
+    state = {"profile": farmer, "matches": rules.match(farmer)}
+
+    class Ctx:
+        pass
+    Ctx.state = state
+    for m in state["matches"]:
+        if m["status"] == "eligible":
+            tools.check_end_date(m["id"], Ctx)
+    assert render.phrases_to_translate(state, "hi") == []
+    from bharat_sahayak import report
+    cards = {c["id"]: c for c in render.localize_cards(report.build_cards(state), "hi")}
+    assert "किसान" in cards["PMKISAN"]["benefit_summary"]
+
+
+def test_own_job_says_nothing_about_the_family():
+    f = lambda t: rules.facts_from_words([t])
+    for own in ("I am not a government employee.", "मैं सरकारी कर्मचारी नहीं हूँ।"):
+        facts = f(own)
+        assert facts["is_govt_employee_or_pensioner"] is False
+        assert "is_govt_employee_in_family" not in facts
+    for family in ("Nobody in my family has a government job.", "घर में कोई सरकारी नौकरी या पेंशन वाला नहीं है।",
+                   "మా కుటుంబంలో ఎవరూ ప్రభుత్వ ఉద్యోగి లేరు."):
+        assert f(family)["is_govt_employee_in_family"] is False

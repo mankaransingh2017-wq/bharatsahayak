@@ -287,30 +287,52 @@ def script_of(text: str) -> str:
     return "en"
 
 
+# The page's photo button sends this fixed English line; it must not switch a Telugu or Hindi chat to English.
+PHOTO_MESSAGE = "I showed a document photo:"
+
+
+def reply_language(text: str, earlier: str | None) -> str:
+    """The language to answer in: the script of the user's message, except for the photo button's fixed
+    message, which keeps the language the chat was already in."""
+    if text.strip().startswith(PHOTO_MESSAGE) and earlier:
+        return earlier
+    return script_of(text)
+
+
 async def _translate_all(items: list[str], language: str) -> list[str] | None:
-    """One Gemini call translates a list of strings (the reply and any new phrases from the scheme data)."""
-    name = await Pace.acquire(FAST_MODELS, ATTEMPT_TIMEOUT)
-    if name is None:
-        log.warning("Translation to %s skipped: fast models at their limit", language)
-        return None
-    client = model(FALLBACK_MODEL).api_client
+    """Translates a list of strings (the reply and any new phrases from the scheme data) in one Gemini call.
+    If a fast model fails (503, 429, a hang or a wrong answer), the other fast model is tried, all within
+    STEP_BUDGET seconds. Returns None if no model managed it; the caller then keeps the original text."""
     prompt = (f"Translate each string in this JSON list into simple {language}, in {language} script. "
               "Keep scheme names, numbers, amounts, dates and links exactly as they are. "
               "Return only a JSON list of the translations, in the same order and of the same length.\n\n"
               + json.dumps(items, ensure_ascii=False))
-    try:
-        r = await asyncio.wait_for(client.aio.models.generate_content(
-            model=name, contents=prompt,
-            config=types.GenerateContentConfig(response_mime_type="application/json")), ATTEMPT_TIMEOUT * 2)
-        out = json.loads(r.text)
-        if isinstance(out, list) and len(out) == len(items) and all(isinstance(x, str) for x in out):
-            return out
-        log.warning("Translation to %s came back in the wrong shape", language)
-    except errors.APIError as e:
-        log.warning("Translation to %s failed: %s", language, describe_error(e))
-        Pace.after_error(name, e)
-    except Exception as e:  # noqa: BLE001 - keep the original text if translation fails
-        log.warning("Translation to %s failed (%s)", language, type(e).__name__)
+    client = model(FALLBACK_MODEL).api_client
+    deadline = time.monotonic() + STEP_BUDGET
+    tried: list[str] = []
+    while len(tried) < len(FAST_MODELS):
+        left = deadline - time.monotonic()
+        if left < 3:
+            break
+        name = await Pace.acquire([m for m in FAST_MODELS if m not in tried], min(ATTEMPT_TIMEOUT, left - 3))
+        if name is None:
+            log.warning("Translation to %s skipped: fast models at their limit", language)
+            break
+        tried.append(name)
+        try:
+            r = await asyncio.wait_for(client.aio.models.generate_content(
+                model=name, contents=prompt,
+                config=types.GenerateContentConfig(response_mime_type="application/json")),
+                max(1.0, min(ATTEMPT_TIMEOUT * 2, deadline - time.monotonic())))
+            out = json.loads(r.text)
+            if isinstance(out, list) and len(out) == len(items) and all(isinstance(x, str) for x in out):
+                return out
+            log.warning("Translation to %s on %s came back in the wrong shape", language, name)
+        except errors.APIError as e:
+            log.warning("Translation to %s on %s failed: %s", language, name, describe_error(e))
+            Pace.after_error(name, e)
+        except Exception as e:  # noqa: BLE001 - try the other model, else keep the original text
+            log.warning("Translation to %s on %s failed (%s)", language, name, type(e).__name__)
     return None
 
 
@@ -322,8 +344,9 @@ async def finish_reply(callback_context, llm_response):
     The reply text and any new data phrases are translated together in one call."""
     parts = (llm_response.content.parts if llm_response.content else None) or []
     user = callback_context.user_content
-    want = script_of(" ".join(p.text or "" for p in (user.parts if user and user.parts else [])))
     state = callback_context.state
+    want = reply_language(" ".join(p.text or "" for p in (user.parts if user and user.parts else [])),
+                          state.get("reply_language"))
     state["reply_language"] = want
     if any(p.function_call for p in parts):
         return run_intake_first(parts, llm_response)

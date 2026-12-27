@@ -72,3 +72,28 @@ def test_no_cards_before_the_verifier_has_checked(monkeypatch):
         VERIFY = True
     done = [json.loads(line) for line in r.text.splitlines() if line.strip()][-1]
     assert done["cards"] == []
+
+
+def test_speak_sends_only_the_reply_and_keeps_the_wav(monkeypatch):
+    import io, wave
+    import server
+    sent = {}
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(b"\0\0" * 10)
+    wav = buf.getvalue()
+
+    class Models:
+        async def generate_content(self, model, contents, config):
+            sent.update(contents=contents, config=config)
+            part = type("P", (), {"inline_data": type("D", (), {"data": wav})()})()
+            return type("R", (), {"candidates": [type("C", (), {"content": type("X", (), {"parts": [part]})()})()]})()
+
+    fake = type("Client", (), {"aio": type("A", (), {"models": Models()})()})()
+    monkeypatch.setattr(server, "voice_client", lambda: fake)
+    r = TestClient(server.app).post("/api/speak", json={"text": "नमस्ते"})
+    assert r.status_code == 200 and r.content == wav  # one header, not two
+    part = sent["contents"][0]["parts"][0]
+    assert part["text"] == "नमस्ते" and part["speech_metadata"] == {"style": "warm and clear"}
+    assert sent["config"]["speech_config"] == {"voice_config": {"voice": "Kore"}}
+    assert server.as_wav(b"\0\0" * 4)[:4] == b"RIFF"

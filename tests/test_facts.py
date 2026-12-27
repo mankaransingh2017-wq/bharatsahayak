@@ -94,6 +94,11 @@ WRONGLY_CHANGED_BEFORE = [  # (words, the right situation, already chosen by the
     ("I run a tea stall and want insurance for it.", "business"),
     ("I cook food at my house for offices, about 50 tiffins a day.", "business"),
     ("I repair mobiles from my house and want to grow.", "business"),
+    ("I drive an auto and need insurance for it.", "business"),
+    ("I want to buy a gas connection for my hotel.", "business"),
+    ("मैं ऑटो चलाता हूँ, उसके लिए बीमा चाहिए।", "business"),
+    ("నేను ఆటో నడుపుతాను, దానికి బీమా కావాలి.", "business"),
+    ("I need insurance for my shop.", "business"),
     ("I am a man and I need help to get a house.", "women_welfare"),
 ]
 
@@ -114,11 +119,58 @@ def test_a_correct_situation_is_never_changed():
 
 def test_only_plain_welfare_requests_are_moved_out_of_business():
     for words in ("I am a man and I need help to get a house.", "I want to know about pension and insurance schemes.",
+                  "I need insurance for my family.", "I want a gas connection for my house.",
                   "मुझे घर बनाने के लिए मदद चाहिए", "నాకు ఇల్లు కావాలి", "నాకు పెన్షన్ కావాలి", "मुझे पेंशन चाहिए"):
         assert _save(words, "business") == "women_welfare", words
     for words in ("I need help with farming.", "I want a loan to build my house for my shop",
                   "I am a widow and I do stitching from my house. Which scheme can help me?",
                   "I run a tea stall and want insurance for it.", "I cook food at my house for offices.",
                   "I repair mobiles from my house and want to grow.", "I am a widow.", "I live in my own house.",
+                  "I drive an auto and need insurance for it.", "I want to buy a gas connection for my hotel.",
                   "I make pickles at my house and sell them.", "I want to start a business."):
         assert _save(words, "business") == "business", words
+
+
+TAILOR = {
+    "en": "I want to start a tailoring shop. The shop will cost 3 lakh and I can put in 30 thousand.",
+    "hi": "मैं सिलाई की दुकान शुरू करना चाहती हूँ। दुकान का खर्च 3 लाख होगा और मैं 30 हज़ार लगा सकती हूँ।",
+    "te": "నేను టైలరింగ్ షాప్ పెట్టాలనుకుంటున్నాను. షాప్ ఖర్చు 3 లక్షలు, నేను 30 వేలు పెట్టగలను.",
+}
+
+
+def test_project_cost_is_not_saved_as_family_income():
+    for lang, words in TAILOR.items():
+        model_saved = {"project_cost_inr": 300000, "own_contribution_inr": 30000, "annual_family_income_inr": 300000}
+        keep, dropped = rules.check_against_words(model_saved, {}, [words])
+        assert "annual_family_income_inr" not in keep and dropped["annual_family_income_inr"] == 300000, lang
+        # the same mix-up across two turns: cost saved earlier, income now
+        keep, dropped = rules.check_against_words({"annual_family_income_inr": 300000}, {"project_cost_inr": 300000},
+                                                  [words, "OBC"])
+        assert "annual_family_income_inr" in dropped, lang
+
+
+def test_a_real_income_is_kept():
+    said = {"en": "Our family income is 3 lakh a year and the shop will cost 3 lakh.",
+            "hi": "हमारी सालाना आमदनी 3 लाख है और दुकान का खर्च 3 लाख है।",
+            "te": "మా కుటుంబ ఆదాయం సంవత్సరానికి 3 లక్షలు, షాప్ ఖర్చు 3 లక్షలు."}
+    for lang, words in said.items():
+        keep, _ = rules.check_against_words({"project_cost_inr": 300000, "annual_family_income_inr": 300000}, {},
+                                            [words])
+        assert keep["annual_family_income_inr"] == 300000, lang
+    # answers to the app's income question that happen to equal the cost are kept: no loop
+    cost_turn = TAILOR["en"]
+    for answer in ("3 lakh", "300000", "We make about 3 lakh a year", "3 lakh per year for the whole family",
+                   "घर में साल के 3 लाख आते हैं", "సంవత్సరానికి 3 లక్షలు వస్తాయి"):
+        profile = {"project_cost_inr": 300000, "own_contribution_inr": 30000}
+        keep, dropped = rules.check_against_words({"annual_family_income_inr": 300000}, profile, [cost_turn, answer])
+        assert keep.get("annual_family_income_inr") == 300000 and not dropped, answer
+        # even when the message with the cost is no longer in the remembered words
+        keep, dropped = rules.check_against_words({"annual_family_income_inr": 300000}, profile, ["OBC", answer])
+        assert keep.get("annual_family_income_inr") == 300000, answer
+    # a short answer to the app's income question (a different amount) is kept
+    keep, _ = rules.check_against_words({"annual_family_income_inr": 200000}, {"project_cost_inr": 300000}, ["2 lakh"])
+    assert keep["annual_family_income_inr"] == 200000
+    # "income tax" is not an income
+    keep, dropped = rules.check_against_words({"annual_family_income_inr": 300000}, {"project_cost_inr": 300000},
+                                              ["I don't pay income tax. The shop costs 3 lakh.", "मैं आयकर नहीं भरता"])
+    assert "annual_family_income_inr" in dropped

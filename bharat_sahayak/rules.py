@@ -308,19 +308,23 @@ _WORK_WORDS = (r"\b(?:make|makes|making|made|sell|sells|selling|sold|open|openin
                r"machine|machines|machinery|loan|loans|business|shop|shops|enterprise|factory|manufactur\w*|trade|"
                r"trading|parlou?r|dairy|self[- ]employ\w*|customers?|work|job|subsidy|farm\w*|crop\w*|student|"
                r"run|runs|running|stall|stitch\w*|tailor\w*|sew\w*|cook\w*|tiffins?|catering|repair\w*|vendor|"
-               r"vending|grow my|orders?|"
+               r"vending|grow my|orders?|drive|drives|driving|driver|auto|autorickshaw|rickshaw|taxi|cab|truck|tractor|"
+               r"vehicle|hotel|restaurant|dhaba|canteen|mess|for it|"
                r"college|scholarship\w*|fees?|course|study\w*)\b"
                r"|बनाकर|बनाती|बनाता|बनाते|बेच|दुकान|धंधा|व्यवसाय|व्यापार|कारोबार|उद्योग|लोन|ऋण|कर्ज|क़र्ज़|मशीन|यूनिट|खोल|शुरू|काम|किसान|खेती"
-               r"|छात्र|पढ़ाई|कॉलेज|फ़ीस|फीस|छात्रवृत्ति"
+               r"|छात्र|पढ़ाई|कॉलेज|फ़ीस|फीस|छात्रवृत्ति|होटल|ढाबा|ऑटो|रिक्शा|गाड़ी|ड्राइवर|चलाता|चलाती"
                r"|చేసి|చేస్తా|తయారు|అమ్మ|దుకాణ|షాప్|వ్యాపార|లోన్|రుణ|యంత్ర|మెషిన్|యూనిట్|ప్రారంభ|పెట్టాల|పని|రైతు|వ్యవసాయ"
-               r"|విద్యార్థి|చదువు|కళాశాల|ఫీజు|స్కాలర్")
+               r"|విద్యార్థి|చదువు|కళాశాల|ఫీజు|స్కాలర్|హోటల్|ఆటో|డ్రైవర్|నడుపుతా|వాహన")
+# "insurance for my shop", "a gas connection for my hotel": the thing is for work, not for the person or family
+_FOR_WORK = r"\bfor (?:my|our|the) (?!family|house|home|self|wife|husband|mother|father|parents|children|kids|daughter|son)\w+"
 
 
 def welfare_not_business(texts: list[str]) -> bool:
     """True only when the person plainly asks about welfare support (a house, pension, insurance, LPG) and says
     nothing about work, a business, farming or studies. Used to correct a "business" situation, nothing else."""
     text = " ".join(texts).lower()
-    return bool(re.search(_WELFARE_REQUEST, text)) and not re.search(_WORK_WORDS, text)
+    return (bool(re.search(_WELFARE_REQUEST, text)) and not re.search(_WORK_WORDS, text)
+            and not re.search(_FOR_WORK, text))
 
 
 def facts_from_words(texts: list[str]) -> dict:
@@ -335,6 +339,40 @@ def facts_from_words(texts: list[str]) -> dict:
     return out
 
 
+_INCOME_WORDS = (r"\bincomes?\b(?![- ]?tax)|\b(?:earn|earns|earning|earnings|salary|salaries|wage|wages|stipend)\b"
+                 r"|आय(?![\u0900-\u097f])|आमदनी|कमाई|कमाता|कमाती|कमाते|वेतन|तनख़्वाह|तनख्वाह|इनकम(?! टैक्स)|सैलरी"
+                 r"|उत्पन्न|पगार|ఆదాయం|ఆదాయము|సంపాద|జీతం|ఇన్కమ్|ఇన్‌కమ్|వేతన|வருமான|சம்பள|ಆದಾಯ|ಸಂಬಳ|আয়|বেতন|উপার্জন")
+_OTHER_MONEY = ("project_cost_inr", "own_contribution_inr", "loan_needed_inr")
+
+
+def _messages_with(value, texts: list[str]) -> list[int]:
+    """Which of the user's messages state this amount (directly or in thousand, lakh or crore)."""
+    return [n for n, t in enumerate(texts) if grounded(value, numbers_said([t]))]
+
+
+def income_mixed_up(new_facts: dict, profile: dict, texts: list[str]) -> bool:
+    """True when a family income looks copied from another amount, so it is not saved and the person is asked:
+    - it equals the project cost, own share or loan, and the person's words never mention income; and
+    - the person stated that amount in only ONE message: said again in another message, it is a real answer; and
+    - that message is not their latest answer to a question about income (the latest message holding the amount
+      while the matching cost was saved earlier). A direct answer is always kept, so the question can't loop."""
+    income = new_facts.get("annual_family_income_inr")
+    try:
+        equal = [k for k in _OTHER_MONEY
+                 if new_facts.get(k, profile.get(k)) is not None
+                 and abs(float(new_facts.get(k, profile.get(k))) - float(income)) < 1]
+    except (TypeError, ValueError):
+        return False
+    if not equal or re.search(_INCOME_WORDS, " ".join(texts).lower()):
+        return False
+    where = _messages_with(income, texts)
+    if len(where) > 1:
+        return False
+    latest = bool(texts) and where == [len(texts) - 1]
+    cost_saved_earlier = all(k not in new_facts for k in equal)
+    return not (latest and cost_saved_earlier)
+
+
 def check_against_words(new_facts: dict, profile: dict, texts: list[str]) -> tuple[dict, dict]:
     """Returns (facts to save, facts dropped). A number the user never said is dropped (so an invented age of 18
     can't rule anyone out), and facts the user plainly stated but the model left out are added."""
@@ -347,6 +385,8 @@ def check_against_words(new_facts: dict, profile: dict, texts: list[str]) -> tup
             dropped[k] = v
         else:
             keep[k] = v
+    if "annual_family_income_inr" in keep and income_mixed_up(keep, profile, texts):
+        dropped["annual_family_income_inr"] = keep.pop("annual_family_income_inr")
     for k, v in facts_from_words(texts).items():
         if k not in keep and k not in profile:
             keep[k] = v

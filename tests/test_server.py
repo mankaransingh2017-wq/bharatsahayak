@@ -113,3 +113,54 @@ def test_cards_sent_again_when_a_photo_only_changes_the_documents(monkeypatch):
     second = [json.loads(x) for x in client.post("/api/chat/stream", json={"session_id": first["session_id"],
               "text": "I showed a document photo: Aadhaar card (clear)."}).text.splitlines() if x.strip()][-1]
     assert second["cards"] and second["documents"]
+
+
+def _quota_error(day=True):
+    from google.genai import errors as gerrors
+    msg = "Quota exceeded for metric GenerateRequestsPerDayPerProjectPerModel-FreeTier" if day else "busy"
+    return gerrors.ClientError(429, {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": msg}})
+
+
+def test_mic_and_photo_use_the_backup_model(monkeypatch):
+    from bharat_sahayak import agent
+    agent.Pace.calls.clear()
+    agent.Pace.blocked_until.clear()
+    used = []
+
+    class Models:
+        async def generate_content(self, model, contents, config):
+            used.append(model)
+            if model == agent.FAST_MODELS[0]:
+                raise _quota_error()
+            body = '{"text": "నమస్తే", "language": "te"}' if "Transcribe" in str(contents[-1]) else \
+                '{"document_type": "Aadhaar card", "readable": true, "note": ""}'
+            return type("R", (), {"text": body})()
+
+    monkeypatch.setattr(server, "gemini", lambda: type("C", (), {"aio": type("A", (), {"models": Models()})()})())
+    client = TestClient(server.app)
+    r = client.post("/api/transcribe", files={"audio": ("a.wav", b"RIFF0000", "audio/wav")})
+    assert r.status_code == 200 and r.json()["text"] == "నమస్తే"
+    assert used == [agent.FAST_MODELS[0], agent.FAST_MODELS[1]]
+    r = client.post("/api/detect-document", files={"photo": ("p.jpg", b"\xff\xd8", "image/jpeg")})
+    assert r.status_code == 200 and r.json()["document_type"] == "Aadhaar card"
+    assert used[-1] == agent.FAST_MODELS[1]   # the used-up model is not called again until the reset
+    agent.Pace.blocked_until.clear()
+
+
+def test_voice_limit_fails_fast_so_the_page_uses_the_device_voice(monkeypatch):
+    from bharat_sahayak import agent
+    agent.Pace.calls.clear()
+    agent.Pace.blocked_until.clear()
+    calls = []
+
+    class Models:
+        async def generate_content(self, model, contents, config):
+            calls.append(model)
+            raise _quota_error()
+
+    monkeypatch.setattr(server, "voice_client", lambda: type("C", (), {"aio": type("A", (), {"models": Models()})()})())
+    client = TestClient(server.app)
+    assert client.post("/api/speak", json={"text": "hello"}).status_code == 503
+    assert client.post("/api/speak", json={"text": "hello again"}).status_code == 503
+    assert len(calls) == 1   # after the daily limit, no more calls until the reset
+    agent.Pace.blocked_until.clear()

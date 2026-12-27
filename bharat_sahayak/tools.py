@@ -58,8 +58,10 @@ def collect_profile(facts: dict[str, Any], tool_context: ToolContext) -> dict:
     missing = rules.missing_facts(profile)
     result = {"profile": profile, "still_missing": missing}
     if dropped:
-        result["not_saved"] = {"facts": dropped, "why": ("The user never said these numbers. Ask them instead of guessing, and ask them to write the "
-                                                   "number in digits, for example 400000.")}
+        result["not_saved"] = {"facts": dropped, "why": (
+            "The user's words do not support these values: a number they never said, or a family income they never "
+            "mentioned (do not reuse the project cost or loan as income). Ask them instead of guessing, and ask them "
+            "to write numbers in digits, for example 400000.")}
     if not missing:  # run the rules engine straight away: saves a model call per turn
         result["results"] = match_schemes(tool_context)["results"]
     _finish(tool_context)

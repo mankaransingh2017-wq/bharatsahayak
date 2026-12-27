@@ -1,5 +1,6 @@
 """BharatSahayak web server: the mobile page plus a small JSON API around the ADK agents.
 Run locally:  uvicorn server:app --reload --port 8080"""
+import asyncio
 import datetime
 import io
 import json
@@ -20,10 +21,11 @@ from google import genai
 from google.adk.events import Event, EventActions
 from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
-from google.genai import types
+from google.genai import errors, types
 from pydantic import BaseModel
 
 from bharat_sahayak import account, languages, render, report, review
+from bharat_sahayak import agent as agents
 from bharat_sahayak.agent import root_agent
 
 APP_NAME = "bharat_sahayak"
@@ -216,18 +218,40 @@ async def chat_stream(body: ChatIn):
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
+async def fast_generate(contents, config, purpose: str):
+    """One Flash-Lite call for the mic or a photo, with the same backup as the chat: if one fast model is out of
+    its free limit, busy or slow, the next one in FAST_MODELS is tried (both accept audio and images)."""
+    last, tried = None, []
+    while len(tried) < len(agents.FAST_MODELS):
+        name = await agents.Pace.acquire([m for m in agents.FAST_MODELS if m not in tried], 5)
+        if name is None:
+            break
+        tried.append(name)
+        try:
+            return await asyncio.wait_for(gemini().aio.models.generate_content(
+                model=name, contents=contents, config=config), agents.ATTEMPT_TIMEOUT * 2)
+        except errors.APIError as e:
+            last = e
+            agents.log.warning("%s on %s failed: %s", purpose, name, agents.describe_error(e))
+            agents.Pace.after_error(name, e)
+            if e.code not in agents.RETRYABLE:
+                raise
+        except asyncio.TimeoutError as e:
+            last = e
+            agents.log.warning("%s on %s timed out", purpose, name)
+    raise HTTPException(503, f"The {purpose} service is busy right now. Please try again in a minute.") from last
+
+
 @app.post("/api/transcribe", dependencies=[Depends(daily_cap)])
 async def transcribe(audio: UploadFile = File(...), lang: str | None = Form(None)):
     data = await audio.read()
     code = languages.chosen(lang)
     hint = f" The speaker chose {languages.name(code)}, so expect that language." if code else ""
-    resp = await gemini().aio.models.generate_content(
-        model=FAST_MODEL,
-        contents=[types.Part.from_bytes(data=data, mime_type=audio.content_type or "audio/wav"),
-                  "Transcribe this speech exactly, in its original language and script." + hint +
-                  " Return JSON with keys text and language (a two-letter code such as te, hi, ta or en)."],
-        config=types.GenerateContentConfig(response_mime_type="application/json"),
-    )
+    resp = await fast_generate(
+        [types.Part.from_bytes(data=data, mime_type=audio.content_type or "audio/wav"),
+         "Transcribe this speech exactly, in its original language and script." + hint +
+         " Return JSON with keys text and language (a two-letter code such as te, hi, ta or en)."],
+        types.GenerateContentConfig(response_mime_type="application/json"), "voice input")
     return json.loads(resp.text)
 
 
@@ -259,25 +283,34 @@ def as_wav(audio: bytes) -> bytes:
 
 @app.post("/api/speak", dependencies=[Depends(daily_cap)])
 async def speak(body: SpeakIn):
-    # Only the reply is sent as the text to read; the speaking style goes in speech_metadata, so it isn't read aloud.
-    resp = await voice_client().aio.models.generate_content(
-        model=TTS_MODEL,
-        contents=[{"role": "user", "parts": [{"text": body.text[:1500],
-                                              "speech_metadata": {"style": "warm and clear"}}]}],
-        config={"response_modalities": ["AUDIO"], "speech_config": {"voice_config": {"voice": "Kore"}}},
-    )
+    # The voice model's free limit is small (about 10 a day). Once it is used up, or the model is busy, this answers
+    # 503 at once, without calling it, and the page reads the reply with the browser's own voice instead.
+    if agents.Pace.wait_for(TTS_MODEL) > 0:
+        raise HTTPException(503, "Gemini voice is not available right now; using the device's voice.")
+    agents.Pace.calls.setdefault(TTS_MODEL, []).append(time.monotonic())
+    try:
+        # Only the reply is sent as the text to read; the speaking style goes in speech_metadata, so it isn't read.
+        resp = await asyncio.wait_for(voice_client().aio.models.generate_content(
+            model=TTS_MODEL,
+            contents=[{"role": "user", "parts": [{"text": body.text[:1500],
+                                                  "speech_metadata": {"style": "warm and clear"}}]}],
+            config={"response_modalities": ["AUDIO"], "speech_config": {"voice_config": {"voice": "Kore"}}},
+        ), 25)
+    except errors.APIError as e:
+        agents.Pace.after_error(TTS_MODEL, e)
+        raise HTTPException(503, "Gemini voice is not available right now; using the device's voice.") from e
+    except asyncio.TimeoutError as e:
+        raise HTTPException(503, "Gemini voice is slow right now; using the device's voice.") from e
     return Response(as_wav(resp.candidates[0].content.parts[0].inline_data.data), media_type="audio/wav")
 
 
 @app.post("/api/detect-document", dependencies=[Depends(daily_cap)])
 async def detect_document_type(photo: UploadFile = File(...)):
     data = await photo.read()  # kept in memory only, never saved
-    resp = await gemini().aio.models.generate_content(
-        model=FAST_MODEL,
-        contents=[types.Part.from_bytes(data=data, mime_type=photo.content_type or "image/jpeg"),
+    resp = await fast_generate(
+        [types.Part.from_bytes(data=data, mime_type=photo.content_type or "image/jpeg"),
                   "What kind of Indian document is this (for example Aadhaar card, PAN card, bank passbook, "
                   "caste certificate, project report, SHG membership proof)? Do not read out any numbers or names. "
                   "Return JSON with keys document_type (short English name), readable (true/false) and note."],
-        config=types.GenerateContentConfig(response_mime_type="application/json"),
-    )
+        types.GenerateContentConfig(response_mime_type="application/json"), "photo check")
     return json.loads(resp.text)

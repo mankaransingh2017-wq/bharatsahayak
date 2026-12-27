@@ -12,7 +12,7 @@ from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import errors, types
 
-from bharat_sahayak import agent, rules, tools
+from bharat_sahayak import agent, render, rules, tools
 from tests.test_rules import LAKSHMI, LAKSHMI_SAYS_EN
 
 ELIGIBLE = ["PMEGP", "MUDRA", "PMFME"]
@@ -304,3 +304,16 @@ def test_photo_message_keeps_the_chat_language():
     assert agent.reply_language("Hello, I need a loan", "te") == "en"  # a real English message still switches
     page = (pathlib.Path(__file__).resolve().parents[1] / "static" / "index.html").read_text()
     assert f"PHOTO_MSG='{agent.PHOTO_MESSAGE}'" in page
+
+
+def test_list_copied_from_history_is_not_shown_twice(monkeypatch):
+    copied = ("I've noted your Aadhaar card.\n\n**You can apply now**\n- **PMEGP** · Subsidy\n\n**Documents**\n"
+              "- Aadhaar card: you have it\n\nThis is guidance, not an approval.")
+    texts, state = run_turn(monkeypatch, lambda m: _text(copied))
+    final = texts[-1]
+    assert final.startswith("I've noted your Aadhaar card.")
+    assert final.count("You can apply now") == 1 and final.count("not an approval") == 1
+    assert state["reply_intro"] == "I've noted your Aadhaar card."
+    # a heading word mid-sentence is not a list
+    assert render.without_copied_list("Keep your Documents ready.") == "Keep your Documents ready."
+    assert render.without_copied_list("**आप अभी आवेदन कर सकते हैं**\n- x") == ""

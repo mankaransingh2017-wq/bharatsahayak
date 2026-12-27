@@ -130,8 +130,9 @@ async def run_turn(body: ChatIn):
         # "How I decided": the rules engine's own pass/fail output, sent only when it changed this turn.
         "decisions": matches if changed else None,
         # Report cards from real tool output (rules engine + Verifier), labelled Verified / Verify / ...
-        # Sent when the eligibility result or a Verifier check changed this turn.
-        "cards": render.localize_cards(cards, lang) if json.dumps(cards, sort_keys=True) != cards_before else [],
+        # Sent when a list was built this turn (e.g. a photo changed only the documents) or the cards changed.
+        "cards": render.localize_cards(cards, lang) if built or json.dumps(cards, sort_keys=True) != cards_before
+        else [],
         "language": lang, "ui": render.UI.get(lang, render.UI["en"]),
         "documents": render.documents(session.state, lang) if cards else [],
         # Gemini's own short text (intro, questions, next steps) without the code-built list, when a list was built

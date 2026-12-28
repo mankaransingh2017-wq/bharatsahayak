@@ -1,9 +1,11 @@
-/* The login screen people see first, the tabs, "My schemes" (past checks and document ticks) and "What's new".
-   While <body> has data-gate, only the login screen shows. The server sets it, so the page never flashes first.
-   The chat works without this file: index.html only calls window.Account if it exists. */
+/* Single-screen Login/Register + Phone OTP entry gate, tabs, "My schemes" and "What's new".
+   Strictly Google platforms: Google Firebase Phone Auth (reCAPTCHA + SMS) when configured,
+   or our Cloud Run FastAPI backend OTP + signed HttpOnly session cookie fallback.
+   The chat still works without this file: index.html only calls window.Account if it exists. */
 window.Account = (() => {
   const TEXT = {
-    en: {ask:'Ask', mine:'My schemes', news:"What's new", login:'Log in', demoIn:'Demo login', account:'Account',
+    en: {
+      ask:'Ask', mine:'My schemes', news:"What's new", login:'Log in', register:'Register', demoIn:'Account', account:'Account',
       mineEmpty:'No checks yet. Ask about your situation, and the schemes you qualify for will be listed here.', askNow:'Ask now',
       onDevice:'Kept only in this browser on this device. We save scheme names, dates and your ticks, not your words, income or ID numbers.',
       onAccount:'Saved to your account. We save scheme names, dates and your ticks, not your words, income or ID numbers.',
@@ -14,14 +16,26 @@ window.Account = (() => {
       business:'Business', farmer:'Farming', student:'Studies', women_welfare:'Family and welfare', check:'Scheme check',
       newsLead:'Picked from official government pages. Last checked on', matched:'You matched this scheme', who:'Who it is for:', source:'Official source', lastDate:'Last date', allIndia:'All India',
       new:'New', update:'Update', deadline:'Last date', ended:'Ended', changedTag:'Changed', newsDown:'News could not be loaded. Please try again later.',
-      loginHead:'Log in with your phone', tagline:'Find the government schemes you qualify for', guest:'Continue as guest',
-      loginWhy:'Logging in lets you see your past checks on another phone.', phone:'Mobile number', send:'Send code', code:'6-digit code', verify:'Log in',
-      demoTitle:'Demo: no SMS is sent and your number is not checked.', demoNote:'Your number stays on this page and is not sent anywhere. Your checks stay in this browser.', demoCode:'Demo code:',
-      smsNote:'We will send a code by SMS. Google Firebase sends it and stores your number to run the login. Your operator may charge for SMS.',
-      sent:'Code sent to', badPhone:'Enter a 10-digit Indian mobile number.', badCode:'That code is not right. Please check it.', tooMany:'Too many tries. Please wait and try again.', smsFail:'The code could not be sent. Please try again later.',
-      bring:'Also add the checks already on this device', inDemo:'You are using the demo login', notVerified:'This is a demo. The number was not verified.', inSms:'You are logged in as', logout:'Log out',
-      saveFail:'Could not save to your account. Your last changes are only on this device.', removeFail:'Your data could not be deleted. Please try again.', relogin:'Your saved checks were deleted. To remove your phone number too, log out, log in again and tap Delete.'},
-    te: {ask:'అడగండి', mine:'నా పథకాలు', news:'కొత్తవి', login:'లాగిన్', demoIn:'డెమో లాగిన్', account:'ఖాతా',
+      loginHead:'Sign in with your phone', registerHead:'Create your citizen profile',
+      tagline:'Find the government schemes you qualify for', guest:'Continue as guest',
+      fullName:'Full name', fullNamePh:'e.g. Lakshmi Devi', badName:'Please enter your full name (at least 2 characters).',
+      prefLang:'Preferred language', stateLabel:'State', stateOther:'Other state / UT',
+      phone:'Mobile number', send:'Send OTP', resend:'Resend OTP', resendIn:'Resend in',
+      code:'6-digit OTP', verify:'Verify & continue',
+      otpIntro:'We will verify your phone number with a one-time 6-digit code.',
+      smsNote:'Google Firebase sends an SMS code with reCAPTCHA protection. Operator SMS charges may apply.',
+      devCode:'Dev OTP code:', devHint:'Shown only in local dev mode (ENV=dev).',
+      sent:'Enter the 6-digit OTP sent to', badPhone:'Enter a valid 10-digit Indian mobile number.',
+      badCode:'That OTP is not right. Please check and try again.', tooMany:'Too many tries. Please wait before trying again.',
+      smsFail:'Could not send the OTP right now. Please try again in a moment.',
+      bring:'Also add the checks already on this device',
+      signedInAs:'Signed in', logout:'Log out',
+      saveFail:'Could not save to your account. Your last changes are only on this device.',
+      removeFail:'Your data could not be deleted. Please try again.',
+      relogin:'Your saved checks were deleted. To remove your phone number too, log out, log in again and tap Delete.'
+    },
+    te: {
+      ask:'అడగండి', mine:'నా పథకాలు', news:'కొత్తవి', login:'లాగిన్', register:'నమోదు', demoIn:'ఖాతా', account:'ఖాతా',
       mineEmpty:'ఇంకా ఏమీ లేవు. మీ పరిస్థితి చెప్పండి, మీకు అర్హత ఉన్న పథకాలు ఇక్కడ కనిపిస్తాయి.', askNow:'ఇప్పుడే అడగండి',
       onDevice:'ఈ ఫోన్‌లోని ఈ బ్రౌజర్‌లో మాత్రమే ఉంటాయి. పథకాల పేర్లు, తేదీలు, మీ టిక్‌లు మాత్రమే దాస్తాం. మీ మాటలు, ఆదాయం, ID నంబర్లు దాచం.',
       onAccount:'మీ ఖాతాలో భద్రపరిచాం. పథకాల పేర్లు, తేదీలు, మీ టిక్‌లు మాత్రమే దాస్తాం. మీ మాటలు, ఆదాయం, ID నంబర్లు దాచం.',
@@ -32,14 +46,26 @@ window.Account = (() => {
       business:'వ్యాపారం', farmer:'వ్యవసాయం', student:'చదువు', women_welfare:'కుటుంబం, సంక్షేమం', check:'పథకాల తనిఖీ',
       newsLead:'అధికారిక ప్రభుత్వ పేజీల నుంచి ఎంచుకున్నవి. చివరిగా చూసిన తేదీ', matched:'మీకు సరిపోయిన పథకం', who:'ఎవరికి:', source:'అధికారిక ఆధారం', lastDate:'చివరి తేదీ', allIndia:'దేశమంతా',
       new:'కొత్త', update:'అప్‌డేట్', deadline:'చివరి తేదీ', ended:'ముగిసింది', changedTag:'మార్పు', newsDown:'వార్తలు తెరుచుకోలేదు. తర్వాత ప్రయత్నించండి.',
-      loginHead:'ఫోన్ నంబర్‌తో లాగిన్', tagline:'మీకు అర్హత ఉన్న ప్రభుత్వ పథకాలు తెలుసుకోండి', guest:'అతిథిగా కొనసాగండి',
-      loginWhy:'లాగిన్ అయితే మీ పాత ఫలితాలు మరో ఫోన్‌లో కూడా కనిపిస్తాయి.', phone:'మొబైల్ నంబర్', send:'కోడ్ పంపండి', code:'6 అంకెల కోడ్', verify:'లాగిన్',
-      demoTitle:'డెమో: SMS పంపడం లేదు, మీ నంబర్‌ను సరిచూడడం లేదు.', demoNote:'మీ నంబర్ ఈ పేజీలోనే ఉంటుంది, ఎక్కడికీ పంపము. మీ ఫలితాలు ఈ బ్రౌజర్‌లోనే ఉంటాయి.', demoCode:'డెమో కోడ్:',
-      smsNote:'SMS ద్వారా కోడ్ పంపుతాం. Google Firebase దీన్ని పంపి, లాగిన్ కోసం మీ నంబర్‌ను భద్రపరుస్తుంది. SMS ఛార్జీలు ఉండవచ్చు.',
-      sent:'కోడ్ పంపిన నంబర్', badPhone:'10 అంకెల భారతీయ మొబైల్ నంబర్ ఇవ్వండి.', badCode:'కోడ్ సరిగా లేదు. మళ్ళీ చూడండి.', tooMany:'చాలాసార్లు ప్రయత్నించారు. కాసేపు ఆగి ప్రయత్నించండి.', smsFail:'కోడ్ పంపలేకపోయాం. తర్వాత ప్రయత్నించండి.',
-      bring:'ఈ ఫోన్‌లో ఉన్న పాత ఫలితాలను కూడా చేర్చండి', inDemo:'మీరు డెమో లాగిన్ వాడుతున్నారు', notVerified:'ఇది డెమో. నంబర్‌ను సరిచూడలేదు.', inSms:'మీరు లాగిన్ అయిన నంబర్', logout:'లాగౌట్',
-      saveFail:'ఖాతాలో భద్రపరచలేకపోయాం. చివరి మార్పులు ఈ ఫోన్‌లో మాత్రమే ఉన్నాయి.', removeFail:'తొలగించలేకపోయాం. మళ్ళీ ప్రయత్నించండి.', relogin:'మీ ఫలితాలు తొలగించాం. ఫోన్ నంబర్ కూడా తొలగించడానికి లాగౌట్ చేసి, మళ్ళీ లాగిన్ అయి తొలగించండి.'},
-    hi: {ask:'पूछें', mine:'मेरी योजनाएँ', news:'नया क्या है', login:'लॉग इन', demoIn:'डेमो लॉग इन', account:'खाता',
+      loginHead:'ఫోన్ నంబర్‌తో లాగిన్', registerHead:'కొత్త ఖాతా నమోదు',
+      tagline:'మీకు అర్హత ఉన్న ప్రభుత్వ పథకాలు తెలుసుకోండి', guest:'అతిథిగా కొనసాగండి',
+      fullName:'పూర్తి పేరు', fullNamePh:'ఉదా. లక్ష్మీ దేవి', badName:'దయచేసి మీ పూర్తి పేరు రాయండి (కనీసం 2 అక్షరాలు).',
+      prefLang:'మీ భాష', stateLabel:'రాష్ట్రం', stateOther:'ఇతర రాష్ట్రం / కేంద్రపాలిత ప్రాంతం',
+      phone:'మొబైల్ నంబర్', send:'OTP పంపండి', resend:'OTP మళ్ళీ పంపండి', resendIn:'మళ్ళీ పంపడానికి',
+      code:'6 అంకెల OTP', verify:'నిర్ధారించి కొనసాగండి',
+      otpIntro:'6 అంకెల వన్-టైమ్ కోడ్‌తో మీ ఫోన్ నంబర్‌ను నిర్ధారిస్తాం.',
+      smsNote:'Google Firebase reCAPTCHA రక్షణతో SMS కోడ్ పంపుతుంది. SMS ఛార్జీలు ఉండవచ్చు.',
+      devCode:'డెవ్ OTP కోడ్:', devHint:'స్థానిక డెవ్ మోడ్‌లో మాత్రమే కనిపిస్తుంది (ENV=dev).',
+      sent:'6 అంకెల OTP పంపిన నంబర్:', badPhone:'సరైన 10 అంకెల భారతీయ మొబైల్ నంబర్ ఇవ్వండి.',
+      badCode:'ఆ OTP సరిగా లేదు. మళ్ళీ చూసి ప్రయత్నించండి.', tooMany:'చాలాసార్లు ప్రయత్నించారు. కాసేపు ఆగి ప్రయత్నించండి.',
+      smsFail:'ఇప్పుడు OTP పంపలేకపోయాం. కొద్దిసేపటి తర్వాత ప్రయత్నించండి.',
+      bring:'ఈ ఫోన్‌లో ఉన్న పాత ఫలితాలను కూడా చేర్చండి',
+      signedInAs:'లాగిన్ అయ్యారు', logout:'లాగౌట్',
+      saveFail:'ఖాతాలో భద్రపరచలేకపోయాం. చివరి మార్పులు ఈ ఫోన్‌లో మాత్రమే ఉన్నాయి.',
+      removeFail:'తొలగించలేకపోయాం. మళ్ళీ ప్రయత్నించండి.',
+      relogin:'మీ ఫలితాలు తొలగించాం. ఫోన్ నంబర్ కూడా తొలగించడానికి లాగౌట్ చేసి, మళ్ళీ లాగిన్ అయి తొలగించండి.'
+    },
+    hi: {
+      ask:'पूछें', mine:'मेरी योजनाएँ', news:'नया क्या है', login:'लॉग इन', register:'रजिस्टर', demoIn:'खाता', account:'खाता',
       mineEmpty:'अभी कुछ नहीं है। अपनी स्थिति बताएँ, आप जिन योजनाओं के पात्र हैं वे यहाँ दिखेंगी।', askNow:'अभी पूछें',
       onDevice:'यह सिर्फ़ इस फ़ोन के इस ब्राउज़र में रहता है। हम योजनाओं के नाम, तारीखें और आपके टिक रखते हैं, आपकी बातें, आय या ID नंबर नहीं।',
       onAccount:'आपके खाते में सहेजा गया। हम योजनाओं के नाम, तारीखें और आपके टिक रखते हैं, आपकी बातें, आय या ID नंबर नहीं।',
@@ -50,23 +76,46 @@ window.Account = (() => {
       business:'व्यवसाय', farmer:'खेती', student:'पढ़ाई', women_welfare:'परिवार और कल्याण', check:'योजना जाँच',
       newsLead:'आधिकारिक सरकारी पेजों से चुना गया। आख़िरी जाँच', matched:'आप इस योजना के पात्र थे', who:'किसके लिए:', source:'आधिकारिक स्रोत', lastDate:'आख़िरी तारीख', allIndia:'पूरा भारत',
       new:'नई', update:'अपडेट', deadline:'आख़िरी तारीख', ended:'समाप्त', changedTag:'बदलाव', newsDown:'समाचार नहीं खुले। बाद में कोशिश करें।',
-      loginHead:'फ़ोन नंबर से लॉग इन', tagline:'जानें कि आप किन सरकारी योजनाओं के पात्र हैं', guest:'मेहमान के रूप में जारी रखें',
-      loginWhy:'लॉग इन करने पर पुरानी जाँचें दूसरे फ़ोन पर भी दिखेंगी।', phone:'मोबाइल नंबर', send:'कोड भेजें', code:'6 अंकों का कोड', verify:'लॉग इन',
-      demoTitle:'डेमो: कोई SMS नहीं भेजा जाता और आपका नंबर जाँचा नहीं जाता।', demoNote:'आपका नंबर इसी पेज पर रहता है, कहीं नहीं भेजा जाता। आपकी जाँचें इसी ब्राउज़र में रहती हैं।', demoCode:'डेमो कोड:',
-      smsNote:'हम SMS से कोड भेजेंगे। Google Firebase इसे भेजता है और लॉग इन के लिए आपका नंबर रखता है। SMS का शुल्क लग सकता है।',
-      sent:'कोड इस नंबर पर भेजा:', badPhone:'10 अंकों का भारतीय मोबाइल नंबर लिखें।', badCode:'कोड सही नहीं है। फिर देखें।', tooMany:'बहुत बार कोशिश हुई। थोड़ी देर बाद कोशिश करें।', smsFail:'कोड नहीं भेजा जा सका। बाद में कोशिश करें।',
-      bring:'इस फ़ोन की पुरानी जाँचें भी जोड़ें', inDemo:'आप डेमो लॉग इन इस्तेमाल कर रहे हैं', notVerified:'यह डेमो है। नंबर की पुष्टि नहीं हुई।', inSms:'आप इस नंबर से लॉग इन हैं:', logout:'लॉग आउट',
-      saveFail:'खाते में सहेजा नहीं जा सका। आख़िरी बदलाव सिर्फ़ इस फ़ोन पर हैं।', removeFail:'डेटा हटाया नहीं जा सका। फिर कोशिश करें।', relogin:'आपकी जाँचें हटा दी गईं। फ़ोन नंबर भी हटाने के लिए लॉग आउट करें, फिर लॉग इन करके हटाएँ।'},
+      loginHead:'फ़ोन नंबर से लॉग इन', registerHead:'नया नागरिक खाता बनाएँ',
+      tagline:'जानें कि आप किन सरकारी योजनाओं के पात्र हैं', guest:'मेहमान के रूप में जारी रखें',
+      fullName:'पूरा नाम', fullNamePh:'उदा. लक्ष्मी देवी', badName:'कृपया अपना पूरा नाम लिखें (कम से कम 2 अक्षर)।',
+      prefLang:'पसंदीदा भाषा', stateLabel:'राज्य', stateOther:'अन्य राज्य / केंद्र शासित प्रदेश',
+      phone:'मोबाइल नंबर', send:'OTP भेजें', resend:'OTP फिर भेजें', resendIn:'फिर भेजें',
+      code:'6 अंकों का OTP', verify:'पुष्टि करें और आगे बढ़ें',
+      otpIntro:'हम 6 अंकों के वन-टाइम कोड से आपका फ़ोन नंबर सत्यापित करेंगे।',
+      smsNote:'Google Firebase reCAPTCHA सुरक्षा के साथ SMS कोड भेजता है। SMS शुल्क लग सकता है।',
+      devCode:'देव OTP कोड:', devHint:'केवल लोकल देव मोड (ENV=dev) में दिखता है।',
+      sent:'6 अंकों का OTP इस नंबर पर भेजा गया:', badPhone:'सही 10 अंकों का भारतीय मोबाइल नंबर लिखें।',
+      badCode:'यह OTP सही नहीं है। कृपया जाँच कर फिर कोशिश करें।', tooMany:'बहुत बार कोशिश हुई। थोड़ी देर बाद कोशिश करें।',
+      smsFail:'अभी OTP नहीं भेजा जा सका। कृपया थोड़ी देर बाद कोशिश करें।',
+      bring:'इस फ़ोन की पुरानी जाँचें भी जोड़ें',
+      signedInAs:'लॉग इन हैं', logout:'लॉग आउट',
+      saveFail:'खाते में सहेजा नहीं जा सका। आख़िरी बदलाव सिर्फ़ इस फ़ोन पर हैं।',
+      removeFail:'डेटा हटाया नहीं जा सका। फिर कोशिश करें।',
+      relogin:'आपकी जाँचें हटा दी गईं। फ़ोन नंबर भी हटाने के लिए लॉग आउट करें, फिर लॉग इन करके हटाएँ।'
+    },
   };
+
+  const STATES = [
+    ['telangana', {en:'Telangana', te:'తెలంగాణ', hi:'तेलंगाना'}],
+    ['andhra_pradesh', {en:'Andhra Pradesh', te:'ఆంధ్రప్రదేశ్', hi:'आंध्र प्रदेश'}],
+    ['maharashtra', {en:'Maharashtra', te:'మహారాష్ట్ర', hi:'महाराष्ट्र'}],
+    ['other', null],
+  ];
+
   const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/';
   const GUEST = 'bs:guest', PASS = 'bs:pass', NOTE = 'bs:note', MAX = 30;
   const $ = id => document.getElementById(id);
+
   let cfg = {features:[], login:'off'}, news = null, view = 'ask';
-  let picked = 'en', lang = 'en';  // the page's language, and the one these screens have text for (else English)
-  let offered = [['te', 'తెలుగు'], ['hi', 'हिंदी'], ['en', 'English']];
-  let user = null;          // null, {demo:true, hint} or {uid, phone} for a real SMS login
-  let auth = null, fb = null, pending = null, note = '', armed = false, typed = '';
-  let passed = false;       // looking around without a login: as a guest, or through a sample-story link
+  let picked = 'en', lang = 'en';
+  let offered = [['en', 'English'], ['te', 'తెలుగు'], ['hi', 'हिन्दी']];
+  let user = null;       // {uid, name, phone_hint, language, state, mode:'otp'|'firebase', phone?}
+  let auth = null, fb = null, pending = null, note = '', armed = false;
+  let authTab = 'login'; // 'login' | 'register'
+  let typedPhone = '', typedName = '', typedState = 'telangana';
+  let cooldownUntil = 0, cooldownTimer = null;
+  let passed = false;
 
   const T = k => (TEXT[lang] || TEXT.en)[k] ?? TEXT.en[k] ?? k;
   const has = f => cfg.features.includes(f);
@@ -78,13 +127,11 @@ window.Account = (() => {
 
   // ---- Saved record: {checks:[{id, at, state, situation, sample, schemes, documents}], have:[document names]} ----
   const readKey = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
-  const writeKey = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode: nothing is kept */ } };
+  const writeKey = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const blank = () => ({checks:[], have:[]});
   const valid = r => r && Array.isArray(r.checks) && Array.isArray(r.have) ? r : blank();
   const session = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { return null; } };
-  const myKey = () => user && user.uid ? 'bs:u:' + user.uid : user && user.key ? 'bs:d:' + user.key : GUEST;
-  // Demo logins on one device keep separate lists. This short code can't be turned back into the number.
-  const shortCode = n => { let h = 7; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h % 65536).toString(16); };
+  const myKey = () => user && user.uid ? 'bs:u:' + user.uid : GUEST;
   let mine = valid(readKey(GUEST));
   const merge = (a, b) => ({
     checks: [...new Map([...b.checks, ...a.checks].map(c => [c.id, c])).values()].sort((x, y) => y.at.localeCompare(x.at)).slice(0, MAX),
@@ -92,33 +139,52 @@ window.Account = (() => {
 
   async function api(method, body) {
     const token = await auth.currentUser.getIdToken();
-    const r = await fetch('/api/account/data', {method, headers:{Authorization:'Bearer ' + token, 'Content-Type':'application/json'}, body: body && JSON.stringify(body)});
+    const r = await fetch('/api/account/data', {
+      method,
+      headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'},
+      body: body && JSON.stringify(body),
+    });
     if (!r.ok) throw new Error('account ' + r.status);
     return r.status === 204 ? null : r.json();
   }
+
   let saving = Promise.resolve();
   function save() {
     writeKey(myKey(), mine);
-    if (!(user && user.uid)) return;
+    if (!(user && user.mode === 'firebase' && auth && auth.currentUser)) return;
     const uid = user.uid;
-    saving = saving.then(async () => {  // one at a time, so an older save never lands on top of a newer one
+    saving = saving.then(async () => {
       if (!user || user.uid !== uid) return;
       try {
-        if (!user.synced) { mine = merge(mine, valid(await api('GET'))); writeKey(myKey(), mine); user.synced = true; }  // the account could not be read at login
-        await api('PUT', mine); if (note === T('saveFail')) note = ''; } catch (e) { note = T('saveFail'); }
+        if (!user.synced) { mine = merge(mine, valid(await api('GET'))); writeKey(myKey(), mine); user.synced = true; }
+        await api('PUT', mine);
+        if (note === T('saveFail')) note = '';
+      } catch (e) { note = T('saveFail'); }
       if (view === 'mine') draw();
     });
   }
 
-  // ---- Login first ----
+  // ---- Auth gate ----
   const gated = () => 'gate' in document.body.dataset;
-  function lock() { passed = false; session(PASS, null); document.body.dataset.gate = 'login'; view = 'login'; document.body.dataset.view = view; draw(); window.scrollTo(0, 0); }
-  function unlock() { delete document.body.dataset.gate; show('ask'); }
-  function leave(message) {  // a fresh page, so the next person never sees this person's chat
-    session(PASS, null); session(NOTE, message || null);
-    history.replaceState(null, '', location.pathname + location.search); location.reload();
+  function stopTimer() { if (cooldownTimer) { clearInterval(cooldownTimer); cooldownTimer = null; } }
+  function lock() {
+    stopTimer();
+    passed = false; session(PASS, null);
+    document.body.dataset.gate = 'login'; view = 'login'; document.body.dataset.view = view;
+    draw(); window.scrollTo(0, 0);
   }
-  function enterSample() { passed = true; if (gated()) unlock(); }  // a #try= link opens its story straight away
+  function unlock() {
+    stopTimer();
+    delete document.body.dataset.gate;
+    show('ask');
+  }
+  function leave(message) {
+    stopTimer();
+    session(PASS, null); session(NOTE, message || null);
+    history.replaceState(null, '', location.pathname + location.search);
+    location.reload();
+  }
+  function enterSample() { passed = true; if (gated()) unlock(); }
 
   // ---- Views ----
   function show(v) { view = v; note = ''; armed = false; document.body.dataset.view = v; draw(); window.scrollTo(0, 0); }
@@ -126,12 +192,22 @@ window.Account = (() => {
   const seen = () => new Set(readKey('bs:seen') || []);
   function draw() {
     drawTabs(); drawFlash();
-    if (view === 'mine') drawMine(); else if (view === 'news') drawNews(); else if (view === 'login') drawLogin();
+    if (view === 'mine') drawMine();
+    else if (view === 'news') drawNews();
+    else if (view === 'login') drawLogin();
   }
+
   function langBar() {
     const bar = mk('div', 'langs');
     for (const [code, name] of offered) {
-      const b = btn(name, () => { writeKey('bs:lang', code); setLang(code); document.dispatchEvent(new CustomEvent('bs:lang', {detail:code})); }); b.lang = code; b.setAttribute('aria-pressed', String(picked === code)); bar.append(b);
+      const b = btn(name, () => {
+        writeKey('bs:lang', code);
+        setLang(code);
+        document.dispatchEvent(new CustomEvent('bs:lang', {detail: code}));
+      });
+      b.lang = code;
+      b.setAttribute('aria-pressed', String(picked === code));
+      bar.append(b);
     }
     return bar;
   }
@@ -139,7 +215,11 @@ window.Account = (() => {
 
   function drawTabs() {
     const nav = $('tabs'); nav.lang = lang; nav.replaceChildren();
-    const tab = (v, text, cls) => { const b = btn(text, () => show(v), cls); if (view === v) b.setAttribute('aria-current', 'page'); nav.append(b); return b; };
+    const tab = (v, text, cls) => {
+      const b = btn(text, () => show(v), cls);
+      if (view === v) b.setAttribute('aria-current', 'page');
+      nav.append(b); return b;
+    };
     tab('ask', T('ask'));
     if (has('history')) tab('mine', T('mine'));
     if (has('news')) {
@@ -147,13 +227,21 @@ window.Account = (() => {
       if (n) b.append(mk('span', 'count', n));
     }
     if (cfg.login !== 'off') {
-      const b = tab('login', user ? (user.demo ? T('demoIn') : T('account')) : T('login'), 'login');
-      if (!user) b.onclick = lock;
+      if (user) {
+        const who = user.name ? user.name.split(' ')[0] : T('account');
+        tab('login', who, 'login');
+        const outBtn = btn(T('logout'), logout, 'logout-btn');
+        outBtn.id = 'logout-top';
+        nav.append(outBtn);
+      } else {
+        const b = tab('login', T('login'), 'login');
+        b.onclick = lock;
+      }
     }
     nav.hidden = !(has('history') || has('news') || cfg.login !== 'off');
   }
 
-  function drawFlash() {  // one line on the opening screen: news about a scheme they matched, else the first item
+  function drawFlash() {
     $('newsflash')?.remove();
     if (!news || !news.items.length) return;
     const ids = matchedIds(), item = news.items.find(i => i.scheme_ids.some(x => ids.has(x))) || news.items[0];
@@ -164,18 +252,21 @@ window.Account = (() => {
 
   function drawMine() {
     const v = page('view-mine', T('mine'));
-    v.append(mk('p', 'quiet', user && user.uid ? T('onAccount') : T('onDevice')));
+    v.append(mk('p', 'quiet', user && user.mode === 'firebase' ? T('onAccount') : T('onDevice')));
     const err = mk('p', 'error', note); err.setAttribute('role', 'status'); if (note) v.append(err);
     v.append(mk('h3', null, T('past')));
     if (!mine.checks.length) v.append(mk('p', null, T('mineEmpty')), btn(T('askNow'), () => show('ask'), 'main'));
     for (const c of mine.checks) {
       const box = mk('div', 'entry'), where = c.state && cfg.states[c.state] ? ' · ' + cfg.states[c.state][lang] : '';
       box.append(mk('h4', null, T(c.situation || 'check') + where));
-      const when = mk('div', 'quiet', `${T('checkedOn')} ${day(c.at)}`); if (c.sample) when.prepend(mk('span', 'tag', T('sample'))); box.append(when);
+      const when = mk('div', 'quiet', `${T('checkedOn')} ${day(c.at)}`);
+      if (c.sample) when.prepend(mk('span', 'tag', T('sample')));
+      box.append(when);
       const ul = mk('ul');
       for (const s of c.schemes) {
         const info = cfg.schemes[s.id]; if (!info) continue;
-        const li = mk('li'); li.append(mk('span', 'tag ' + s.label, (cfg.labels[s.label] || {})[lang] || s.label), info.url ? out(info.url, info.name) : info.name);
+        const li = mk('li');
+        li.append(mk('span', 'tag ' + s.label, (cfg.labels[s.label] || {})[lang] || s.label), info.url ? out(info.url, info.name) : info.name);
         if (s.label === 'Verified' && info.status !== 'active') li.append(mk('div', 'quiet', T('changed')));
         ul.append(li);
       }
@@ -196,20 +287,21 @@ window.Account = (() => {
       v.append(box);
     } else v.append(mk('p', 'quiet', T('docsEmpty')));
     const p = mk('p'); p.append(out('https://www.digilocker.gov.in/', T('digi') + ' ↗')); v.append(p);
-    if (mine.checks.length || mine.have.length || (user && user.uid)) {
+    if (mine.checks.length || mine.have.length || (user && user.mode === 'firebase')) {
       const row = mk('div', 'buttons');
-      row.append(btn(armed ? T('removeSure') : T('remove'), () => { if (!armed) { armed = true; draw(); } else removeAll(); }, 'danger')); v.append(row);
+      row.append(btn(armed ? T('removeSure') : T('remove'), () => { if (!armed) { armed = true; draw(); } else removeAll(); }, 'danger'));
+      v.append(row);
     }
   }
 
   async function removeAll() {
     armed = false;
     let message = T('removed');
-    if (user && user.uid) {
+    if (user && user.mode === 'firebase' && auth && auth.currentUser) {
       await saving;
       try { await api('DELETE'); } catch (e) { note = T('removeFail'); draw(); return; }
       writeKey(myKey(), null);
-      try { await fb.deleteUser(auth.currentUser); writeKey('bs:signedin', null); leave(message); return; }  // removes the phone number too
+      try { await fb.deleteUser(auth.currentUser); await fetch('/api/auth/logout', {method:'POST'}); leave(message); return; }
       catch (e) { message = T('relogin'); }
       mine = blank();
     } else { writeKey(myKey(), null); mine = blank(); }
@@ -234,130 +326,388 @@ window.Account = (() => {
     writeKey('bs:seen', news.items.map(i => i.id)); drawTabs();
   }
 
-  // ---- Login ----
-  function drawLogin() {
-    const section = $('view-login'), v = mk('div', 'login-card'), demo = cfg.login === 'demo'; section.lang = lang; section.replaceChildren(v);
-    if (gated()) v.append(mk('p', 'brand', 'BharatSahayak'), mk('p', 'tagline', T('tagline')));
-    if (cfg.login === 'off') return;  // the settings have not arrived yet
-    v.append(langBar(), mk(gated() ? 'h1' : 'h2', null, user ? T(user.demo ? 'demoIn' : 'account') : T('loginHead')));
-    if (user) {
-      if (user.demo) { const d = mk('div', 'demo'); d.append(mk('b', null, `${T('inDemo')} (…${user.hint})`), mk('div', null, T('notVerified'))); v.append(d); }
-      else v.append(mk('p', null, `${T('inSms')} ${user.phone || ''}`));
-      const row = mk('div', 'buttons'); if (has('history')) row.append(btn(T('mine'), () => show('mine'), 'main')); row.append(btn(T('logout'), logout)); v.append(row); return;
+  // ---- Single-screen Login / Register + Phone OTP Gate ----
+  function startCooldown(seconds, targetBtn) {
+    stopTimer();
+    cooldownUntil = Date.now() + seconds * 1000;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((cooldownUntil - Date.now()) / 1000));
+      if (!targetBtn || !targetBtn.isConnected) { stopTimer(); return; }
+      if (left > 0) {
+        targetBtn.disabled = true;
+        targetBtn.textContent = `${T('resendIn')} ${left}s`;
+      } else {
+        targetBtn.disabled = false;
+        targetBtn.textContent = T('resend');
+        stopTimer();
+      }
+    };
+    tick();
+    cooldownTimer = setInterval(tick, 500);
+  }
+
+  async function requestOtp(phone, goBtn) {
+    if (cfg.login === 'sms') {
+      await loadFirebase();
+      const check = new fb.RecaptchaVerifier(auth, goBtn, {size: 'invisible'});
+      try {
+        const sent = await fb.signInWithPhoneNumber(auth, '+91' + phone, check);
+        return {phone, mode: authTab, sent, meta: authTab === 'register' ? {full_name: typedName.trim(), language: picked, state: typedState} : {}};
+      } finally { check.clear(); }
     }
+    const body = authTab === 'register'
+      ? {phone, mode: 'register', full_name: typedName.trim(), language: picked, state: typedState}
+      : {phone, mode: 'login'};
+    const r = await fetch('/api/auth/send-otp', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const err = new Error(j.detail || T('smsFail'));
+      err.status = r.status;
+      throw err;
+    }
+    return {phone, mode: authTab, devOtp: j.dev_otp || null, cooldown: j.cooldown || 30};
+  }
+
+  function applySessionUser(u, bringGuest) {
+    user = u;
+    mine = valid(readKey(myKey()));
+    if (bringGuest) {
+      const g = valid(readKey(GUEST));
+      mine = merge(mine, g);
+      writeKey(GUEST, null);
+      save();
+    }
+    if (u.language && u.language !== picked) {
+      writeKey('bs:lang', u.language);
+      useLang(u.language);
+      document.dispatchEvent(new CustomEvent('bs:lang', {detail: u.language}));
+    }
+  }
+
+  function drawLogin() {
+    stopTimer();
+    const section = $('view-login'), v = mk('div', 'login-card');
+    const isFirebase = cfg.login === 'sms';
+    section.lang = lang;
+    section.replaceChildren(v);
+
+    if (gated()) {
+      const brand = mk('p', 'brand', 'BharatSahayak');
+      brand.setAttribute('translate', 'no');
+      v.append(brand, mk('p', 'tagline', T('tagline')));
+    }
+    if (cfg.login === 'off') return;
+    v.append(langBar());
+
+    // Already signed in: show account summary + logout
+    if (user) {
+      v.append(mk(gated() ? 'h1' : 'h2', null, T('account')));
+      const summary = mk('div', 'entry');
+      const title = user.name ? `${user.name} (+91 ••••••${user.phone_hint || ''})` : `${T('signedInAs')} (+91 ••••••${user.phone_hint || ''})`;
+      summary.append(mk('h4', null, title));
+      if (user.state && cfg.states?.[user.state]) {
+        summary.append(mk('p', 'quiet', `${T('stateLabel')}: ${cfg.states[user.state][lang] || cfg.states[user.state].en}`));
+      }
+      v.append(summary);
+      const row = mk('div', 'buttons');
+      if (has('history')) row.append(btn(T('mine'), () => show('mine'), 'main'));
+      row.append(btn(T('logout'), logout, 'danger'));
+      v.append(row);
+      return;
+    }
+
+    // Two-tab segmented switcher: Login | Register
+    const tablist = mk('div', 'auth-tabs');
+    tablist.setAttribute('role', 'tablist');
+    for (const key of ['login', 'register']) {
+      const tb = btn(T(key), () => {
+        if (authTab === key) return;
+        authTab = key;
+        pending = null;
+        draw();
+      }, 'auth-tab');
+      tb.setAttribute('role', 'tab');
+      tb.setAttribute('aria-selected', String(authTab === key));
+      tablist.append(tb);
+    }
+    v.append(tablist);
+
+    v.append(mk(gated() ? 'h1' : 'h2', null, authTab === 'register' ? T('registerHead') : T('loginHead')));
     if (note) { const m = mk('p', 'quiet', note); m.setAttribute('role', 'status'); v.append(m); }
-    if (demo) { const d = mk('div', 'demo'); d.append(mk('b', null, T('demoTitle')), mk('div', null, T('demoNote'))); v.append(d); }
-    else v.append(mk('p', null, T('loginWhy')), mk('p', 'quiet', T('smsNote')));
+    v.append(mk('p', 'quiet', isFirebase ? T('smsNote') : T('otpIntro')));
+
     const err = mk('p', 'error'); err.setAttribute('role', 'alert');
     const form = mk('form');
+
     if (!pending) {
-      const label = mk('label', 'field', T('phone')), row = mk('div', 'phone'), i = mk('input');
-      i.type = 'tel'; i.id = 'phone'; i.inputMode = 'numeric'; i.autocomplete = 'tel-national'; i.maxLength = 16; label.htmlFor = 'phone';
-      i.value = typed; i.oninput = () => { typed = i.value; };
-      row.append(mk('span', null, '+91'), i); form.append(label, row);
-      const go = mk('button', 'main', T('send')); go.type = 'submit'; const b = mk('div', 'buttons'); b.append(go); form.append(b, err);
+      let nameInput = null;
+      if (authTab === 'register') {
+        const nl = mk('label', 'field', T('fullName'));
+        nameInput = mk('input');
+        nameInput.type = 'text'; nameInput.id = 'auth-name'; nameInput.name = 'full_name';
+        nameInput.autocomplete = 'name'; nameInput.maxLength = 80;
+        nameInput.placeholder = T('fullNamePh');
+        nameInput.value = typedName;
+        nameInput.oninput = () => { typedName = nameInput.value; };
+        nl.htmlFor = 'auth-name';
+        form.append(nl, nameInput);
+      }
+
+      const pl = mk('label', 'field', T('phone')), prow = mk('div', 'phone'), pi = mk('input');
+      pi.type = 'tel'; pi.id = 'phone'; pi.name = 'phone'; pi.inputMode = 'numeric';
+      pi.autocomplete = 'tel-national'; pi.maxLength = 16; pi.placeholder = '98765 43210';
+      pl.htmlFor = 'phone';
+      pi.value = typedPhone;
+      pi.oninput = () => { typedPhone = pi.value; };
+      prow.append(mk('span', 'cc', '+91'), pi);
+      form.append(pl, prow);
+
+      if (authTab === 'register') {
+        const grid = mk('div', 'auth-field-grid');
+        // Preferred language selector (synced with page language)
+        const lw = mk('div'), ll = mk('label', 'field', T('prefLang')), ls = mk('select');
+        ls.id = 'auth-lang'; ls.name = 'language'; ll.htmlFor = 'auth-lang';
+        for (const [code, label] of offered) ls.append(new Option(label, code, false, code === picked));
+        ls.onchange = () => {
+          writeKey('bs:lang', ls.value);
+          setLang(ls.value);
+          document.dispatchEvent(new CustomEvent('bs:lang', {detail: ls.value}));
+        };
+        lw.append(ll, ls);
+
+        // State selector
+        const sw = mk('div'), sl = mk('label', 'field', T('stateLabel')), ss = mk('select');
+        ss.id = 'auth-state'; ss.name = 'state'; sl.htmlFor = 'auth-state';
+        for (const [val, names] of STATES) {
+          const label = names ? (names[lang] || names.en) : T('stateOther');
+          ss.append(new Option(label, val, false, val === typedState));
+        }
+        ss.onchange = () => { typedState = ss.value; };
+        sw.append(sl, ss);
+
+        grid.append(lw, sw);
+        form.append(grid);
+      }
+
+      const go = mk('button', 'main', T('send')); go.type = 'submit';
+      const brow = mk('div', 'buttons'); brow.append(go);
+      form.append(brow, err);
+
       form.onsubmit = async ev => {
-        ev.preventDefault(); const n = i.value.replace(/\D/g, '').replace(/^(?:91|0)(?=\d{10}$)/, '');
-        if (!/^[6-9]\d{9}$/.test(n)) { err.textContent = T('badPhone'); return; }
+        ev.preventDefault();
+        if (authTab === 'register') {
+          const nm = (nameInput?.value || '').trim().replace(/\s+/g, ' ');
+          if (nm.length < 2) { err.textContent = T('badName'); nameInput?.focus(); return; }
+          typedName = nm;
+        }
+        const n = pi.value.replace(/\D/g, '').replace(/^(?:91|0)(?=\d{10}$)/, '');
+        if (!/^[6-9]\d{9}$/.test(n)) { err.textContent = T('badPhone'); pi.focus(); return; }
         go.disabled = true; err.textContent = '';
         try {
-          if (demo) pending = {phone:n, code:String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000)};
-          else {
-            await loadFirebase();
-            const check = new fb.RecaptchaVerifier(auth, go, {size:'invisible'});
-            try { pending = {phone:n, sent:await fb.signInWithPhoneNumber(auth, '+91' + n, check)}; } finally { check.clear(); }
-          }
-          draw(); $('code')?.focus();
-        } catch (e) { console.warn('login', e.code || e); err.textContent = T(e.code === 'auth/too-many-requests' ? 'tooMany' : 'smsFail'); go.disabled = false; }
+          pending = await requestOtp(n, go);
+          draw();
+          $('code')?.focus();
+        } catch (e) {
+          console.warn('login', e.code || e);
+          if (e.status === 429 || e.code === 'auth/too-many-requests') err.textContent = e.message || T('tooMany');
+          else err.textContent = e.message && !e.code ? e.message : T('smsFail');
+          go.disabled = false;
+        }
       };
     } else {
-      if (demo) { const d = mk('div', 'demo'); d.append(T('demoCode') + ' ', mk('span', 'code', pending.code)); form.append(d); }
-      else form.append(mk('p', null, `${T('sent')} +91 ${pending.phone}`));
-      const label = mk('label', 'field', T('code')), i = mk('input'); i.type = 'text'; i.id = 'code'; i.inputMode = 'numeric'; i.autocomplete = 'one-time-code'; i.maxLength = 6; label.htmlFor = 'code';
-      form.append(label, i);
+      // Step 2: 6-digit OTP entry
+      form.append(mk('p', 'otp-sent', `${T('sent')} +91 ${pending.phone}`));
+      if (pending.devOtp) {
+        const d = mk('div', 'demo');
+        d.append(T('devCode') + ' ', mk('span', 'code', pending.devOtp), mk('div', 'quiet', T('devHint')));
+        form.append(d);
+      }
+      const cl = mk('label', 'field', T('code')), ci = mk('input');
+      ci.type = 'text'; ci.id = 'code'; ci.name = 'otp'; ci.inputMode = 'numeric';
+      ci.autocomplete = 'one-time-code'; ci.maxLength = 6; ci.placeholder = '••••••';
+      cl.htmlFor = 'code';
+      form.append(cl, ci);
+
       const guest = valid(readKey(GUEST)); let bring = null;
       if (guest.checks.length || guest.have.length) {
-        const l = mk('label', 'check'); bring = mk('input'); bring.type = 'checkbox'; l.append(bring, T('bring')); form.append(l);
+        const l = mk('label', 'check'); bring = mk('input'); bring.type = 'checkbox';
+        l.append(bring, T('bring')); form.append(l);
       }
-      const go = mk('button', 'main', T('verify')); go.type = 'submit'; const b = mk('div', 'buttons'); b.append(go, btn('←', () => { pending = null; draw(); })); form.append(b, err);
-      b.lastChild.setAttribute('aria-label', T('phone'));
-      form.onsubmit = async ev => {
-        ev.preventDefault(); const code = i.value.trim(); go.disabled = true; err.textContent = '';
+
+      const go = mk('button', 'main', T('verify')); go.type = 'submit';
+      const backBtn = btn('←', () => { pending = null; draw(); });
+      backBtn.setAttribute('aria-label', T('phone'));
+      const resendBtn = btn(T('resend'), async () => {
+        err.textContent = '';
+        resendBtn.disabled = true;
         try {
-          if (demo) {
-            if (code !== pending.code) throw {code:'auth/invalid-verification-code'};
-            user = {demo:true, hint:pending.phone.slice(-2), key:shortCode(pending.phone)}; writeKey('bs:demo', user);
-            mine = valid(readKey(myKey()));
-            if (bring && bring.checked) { mine = merge(mine, guest); writeKey(GUEST, null); save(); }
-          } else { const u = (await pending.sent.confirm(code)).user; await enter(u, bring && bring.checked); }
-          pending = null; typed = ''; passed = false; session(PASS, null); unlock();
-        } catch (e) { console.warn('login', e.code || e); err.textContent = T(e.code === 'auth/too-many-requests' ? 'tooMany' : e.code?.startsWith('auth/invalid') || e.code === 'auth/missing-code' ? 'badCode' : 'smsFail'); go.disabled = false; }
+          pending = await requestOtp(pending.phone, resendBtn);
+          draw();
+          $('code')?.focus();
+        } catch (e) {
+          err.textContent = e.message || T('smsFail');
+          resendBtn.disabled = false;
+        }
+      }, 'otp-resend');
+      const brow = mk('div', 'buttons'); brow.append(go, backBtn);
+      form.append(brow, resendBtn, err);
+      startCooldown(pending.cooldown || 30, resendBtn);
+
+      form.onsubmit = async ev => {
+        ev.preventDefault();
+        const code = ci.value.trim();
+        if (!/^\d{6}$/.test(code)) { err.textContent = T('badCode'); ci.focus(); return; }
+        go.disabled = true; err.textContent = '';
+        try {
+          if (isFirebase && pending.sent) {
+            const cred = await pending.sent.confirm(code);
+            await enterFirebase(cred.user, pending.meta || {}, !!(bring && bring.checked));
+          } else {
+            const r = await fetch('/api/auth/verify-otp', {
+              method: 'POST',
+              headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify({phone: pending.phone, code}),
+            });
+            const j = await r.json().catch(() => ({}));
+            if (!r.ok) {
+              const e = new Error(j.detail || T('badCode'));
+              e.status = r.status;
+              throw e;
+            }
+            applySessionUser(j.user, !!(bring && bring.checked));
+          }
+          pending = null; typedPhone = ''; typedName = ''; passed = false; session(PASS, null);
+          unlock();
+        } catch (e) {
+          console.warn('verify', e.code || e);
+          if (e.status === 429 || e.code === 'auth/too-many-requests') err.textContent = e.message || T('tooMany');
+          else if (e.code?.startsWith('auth/invalid') || e.code === 'auth/missing-code') err.textContent = T('badCode');
+          else err.textContent = e.message || T('badCode');
+          go.disabled = false;
+        }
       };
     }
+
     v.append(form);
-    if (cfg.guest) v.append(btn(T('guest'), () => { user = null; mine = valid(readKey(GUEST)); passed = true; session(PASS, 'guest'); unlock(); }, 'guest'));
+    if (cfg.guest) {
+      v.append(btn(T('guest'), () => {
+        user = null; mine = valid(readKey(GUEST)); passed = true; session(PASS, 'guest'); unlock();
+      }, 'guest'));
+    }
   }
 
   async function loadFirebase() {
     if (auth) return;
-    const base = SDK;
-    const [app, mod] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js')]);
+    const [app, mod] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js')]);
     const {emulator, ...options} = cfg.firebase;
-    auth = mod.getAuth(app.initializeApp(options)); auth.languageCode = picked; fb = mod;
-    if (emulator) mod.connectAuthEmulator(auth, emulator, {disableWarnings:true});  // local tests only
+    auth = mod.getAuth(app.initializeApp(options));
+    auth.languageCode = picked;
+    fb = mod;
+    if (emulator) mod.connectAuthEmulator(auth, emulator, {disableWarnings: true});
   }
-  async function enter(u, bringGuest) {  // after a real SMS login, or when a signed-in person comes back
-    user = {uid:u.uid, phone:u.phoneNumber}; writeKey('bs:signedin', 1);
-    mine = valid(readKey(myKey()));
+
+  async function enterFirebase(u, meta, bringGuest) {
+    const idToken = await u.getIdToken();
+    const r = await fetch('/api/auth/firebase', {
+      method: 'POST',
+      headers: {Authorization: 'Bearer ' + idToken, 'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        full_name: meta.full_name || null,
+        phone: u.phoneNumber || null,
+        language: meta.language || null,
+        state: meta.state || null,
+      }),
+    });
+    const j = r.ok ? await r.json() : {user: {uid: u.uid, phone_hint: (u.phoneNumber || '').slice(-4), mode: 'firebase'}};
+    applySessionUser(j.user, false);
     try { mine = valid(await api('GET')); user.synced = true; } catch (e) { note = T('saveFail'); }
     if (bringGuest) { mine = merge(mine, valid(readKey(GUEST))); writeKey(GUEST, null); }
     writeKey(myKey(), mine);
     if (bringGuest) save();
   }
+
   async function logout() {
-    if (user && user.uid) { await saving; writeKey(myKey(), null); try { await fb.signOut(auth); } catch (e) { /* already out */ } writeKey('bs:signedin', null); }
-    writeKey('bs:demo', null); leave();
+    await saving;
+    try { await fetch('/api/auth/logout', {method: 'POST'}); } catch (e) {}
+    if (user && user.mode === 'firebase' && auth && fb) {
+      try { await fb.signOut(auth); } catch (e) {}
+    }
+    user = null;
+    pending = null;
+    leave();
   }
 
   // ---- What index.html calls ----
-  // Shows a language. It is saved only when the person picks it, so a language guessed from a message isn't kept.
   function useLang(code) { picked = code; lang = TEXT[code] ? code : 'en'; }
   function setLang(code) { if (!/^[a-z]{2,3}$/.test(code || '')) return; useLang(code); draw(); }
   function documentsHave() { return has('history') ? mine.have : undefined; }
-  function onCheck(check, sessionId, sample) {  // the same chat updates its own entry instead of adding another
+  function onCheck(check, sessionId, sample) {
     if (!has('history') || !check || !sessionId) return;
-    const {documents_have:have, ...rest} = check;
-    mine = merge({checks:[{...rest, id:sessionId, at:new Date().toISOString(), sample:!!sample}], have:sample ? [] : have}, mine);
+    const {documents_have: have, ...rest} = check;
+    mine = merge({checks: [{...rest, id: sessionId, at: new Date().toISOString(), sample: !!sample}], have: sample ? [] : have}, mine);
     save(); draw();
   }
 
   async function start() {
-    try { cfg = await fetch('/api/account/config').then(r => { if (!r.ok) throw 0; return r.json(); }); } catch (e) { delete document.body.dataset.gate; show('ask'); return; }
-    const saved = readKey('bs:lang'); if (typeof saved === 'string') useLang(saved);
+    try {
+      const [cfgRes, sessRes] = await Promise.all([
+        fetch('/api/account/config'),
+        fetch('/api/auth/session').catch(() => null),
+      ]);
+      if (!cfgRes.ok) throw 0;
+      cfg = await cfgRes.json();
+      if (sessRes && sessRes.ok) {
+        const s = await sessRes.json();
+        if (s.authenticated && s.user) user = s.user;
+      }
+    } catch (e) {
+      delete document.body.dataset.gate;
+      show('ask');
+      return;
+    }
+
+    const saved = readKey('bs:lang');
+    if (typeof saved === 'string') useLang(saved);
+    else if (user && user.language) useLang(user.language);
+
     fetch('/api/languages').then(r => r.ok ? r.json() : null).then(j => {
       if (!j) return;
       offered = j.languages.map(l => [l.code, l.native]);
       if (!offered.some(([code]) => code === picked)) useLang('en');
       draw();
     }).catch(() => {});
-    if (cfg.login === 'demo') { user = readKey('bs:demo'); mine = valid(readKey(myKey())); }
-    if (cfg.guest && session(PASS)) passed = true;
-    note = session(NOTE) || ''; session(NOTE, null);
-    const back = cfg.login === 'sms' && readKey('bs:signedin');  // logged in before: wait for Firebase, not the form
-    if (cfg.login === 'off' || user || passed) { if (gated()) unlock(); else draw(); }
-    else if (back) document.body.dataset.gate = 'wait';
-    else { const kept = note; lock(); note = kept; draw(); }
-    if (has('news')) fetch('/api/news').then(r => r.ok ? r.json() : null).then(n => { news = n; draw(); }).catch(() => {});
-    if (back) {
-      const slow = new Promise((_, no) => setTimeout(no, 10000, 'Firebase did not answer'));
-      try {
-        await Promise.race([loadFirebase().then(() => auth.authStateReady()), slow]);
-        if (auth.currentUser) await enter(auth.currentUser, false); else writeKey('bs:signedin', null);
-      } catch (e) { console.warn('login', e); }
-      if (!user && !passed) lock(); else if (gated()) unlock(); else draw();
+
+    if (user) {
+      mine = valid(readKey(myKey()));
+    } else if (cfg.guest && session(PASS)) {
+      passed = true;
     }
+
+    note = session(NOTE) || ''; session(NOTE, null);
+
+    if (cfg.login === 'off' || user || passed) {
+      if (gated()) unlock(); else draw();
+      // If signed in via Firebase cookie, silently hydrate Firebase SDK in background for Firestore sync
+      if (user && user.mode === 'firebase' && cfg.firebase) {
+        loadFirebase().then(() => auth.authStateReady()).then(async () => {
+          if (auth.currentUser) {
+            try { mine = merge(mine, valid(await api('GET'))); user.synced = true; writeKey(myKey(), mine); } catch (e) {}
+          }
+        }).catch(() => {});
+      }
+    } else {
+      const kept = note; lock(); note = kept; draw();
+    }
+
+    if (has('news')) fetch('/api/news').then(r => r.ok ? r.json() : null).then(n => { news = n; draw(); }).catch(() => {});
   }
-  view = gated() ? 'login' : 'ask'; document.body.dataset.view = view;
-  setTimeout(start);  // after index.html's own script, so a #try= link starts first
+
+  view = gated() ? 'login' : 'ask';
+  document.body.dataset.view = view;
+  setTimeout(start);
   return {setLang, documentsHave, onCheck, show, enterSample};
 })();

@@ -3,17 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1447b8">
+<meta name="theme-color" content="#1A2B4C">
 <meta name="description" content="BharatSahayak finds the government schemes you qualify for, checks them against official sources, and lists the documents you need, in Telugu, Hindi or English.">
 <title>BharatSahayak · find the schemes you qualify for</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&display=swap">
 
 <link rel="stylesheet" href="/static/account.css">
 <link rel="stylesheet" href="/static/look.css">
 <link rel="stylesheet" href="/static/apply.css">
 </head>
 <body>
+<a class="skip-link" href="#log">Skip to main content</a>
 <header class="bar">
-  <h1>BharatSahayak</h1>
+  <h1 translate="no">BharatSahayak</h1>
   <nav id="tabs" hidden></nav>
   <button id="restart" title="Start a new conversation">New chat</button>
   <select id="langpick" aria-label="Language"></select>
@@ -216,7 +220,19 @@ function renderCard(c, T){
   if(c.label!=='Not eligible' && c.apply_url && c.apply_ok===false) body.appendChild(el('p','down',T('apply_down','Apply page not opening right now. Try later or ask at')+' '+(c.apply_help||'')));
   else if(c.label!=='Not eligible' && c.apply_url){ const a=link(c.apply_url,T('apply','Apply')); a.className='go'; body.appendChild(a); }
   window.ApplyKit?.enhanceCard(d,body,c,T);
-  if(c.source_url){ m.appendChild(link(c.source_url,c.source_label||T('source','Official source'))); m.append(c.source_check==='live_ok' ? ' ('+T('opened','opened just now')+'). ' : '. '); }
+  if(c.source_url){
+    try{
+      const host=new URL(c.source_url).hostname.replace(/^www\./,'');
+      if(/(\.gov\.in|\.nic\.in|\.org\.in|\.in)$/.test(host)){
+        const pill=el('span','gov-pill');
+        pill.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l5 2v4c0 3.2-2.1 5.6-5 6.8-2.9-1.2-5-3.6-5-6.8v-4l5-2z"/><path d="M5.7 8.1l1.6 1.6 3.2-3.4"/></svg>';
+        pill.appendChild(el('span',null,host));
+        m.appendChild(pill);
+      }
+    }catch(e){}
+    m.appendChild(link(c.source_url,c.source_label||T('source','Official source')));
+    m.append(c.source_check==='live_ok' ? ' ('+T('opened','opened just now')+'). ' : '. ');
+  }
   m.append(T('last_checked','Last checked')+' '+(c.last_checked||'?')); body.appendChild(m);
   return d;
 }

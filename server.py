@@ -24,7 +24,7 @@ from google.adk.sessions import InMemorySessionService
 from google.genai import errors, types
 from pydantic import BaseModel
 
-from bharat_sahayak import account, benefits, languages, render, report, review
+from bharat_sahayak import account, apply_kit, benefits, languages, render, report, review
 from bharat_sahayak import agent as agents
 from bharat_sahayak.agent import root_agent
 
@@ -158,14 +158,17 @@ async def run_turn(body: ChatIn):
     # Gemini 4 double-checks the report in the background; the page asks for the result later.
     lang = session.state.get("chosen_language") or session.state.get("reply_language", "en")
     review_id = review.start(reply, session.state, gemini()) if built else None
+    send_cards = built or json.dumps(cards, sort_keys=True) != cards_before
+    localized_cards = render.localize_cards(cards, lang, session.state.get("profile")) if send_cards else []
+    if localized_cards:
+        apply_kit.attach(localized_cards, session.state, lang)
     yield {
         "type": "done", "session_id": sid, "review_id": review_id, "reply": reply, "agents_used": agents_used,
         # "How I decided": the rules engine's own pass/fail output, sent only when it changed this turn.
         "decisions": matches if changed else None,
         # Report cards from real tool output (rules engine + Verifier), labelled Verified / Verify / ...
         # Sent when a list was built this turn (e.g. a photo changed only the documents) or the cards changed.
-        "cards": render.localize_cards(cards, lang, session.state.get("profile")) if built or json.dumps(cards, sort_keys=True) != cards_before
-        else [],
+        "cards": localized_cards,
         "language": lang, "ui": render.ui(lang),
         "documents": render.documents(session.state, lang) if cards else [],
         # Money the person keeps from schemes they can apply for now, only where adding up is honest

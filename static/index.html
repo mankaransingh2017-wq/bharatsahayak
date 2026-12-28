@@ -9,6 +9,7 @@
 
 <link rel="stylesheet" href="/static/account.css">
 <link rel="stylesheet" href="/static/look.css">
+<link rel="stylesheet" href="/static/apply.css">
 </head>
 <body>
 <header class="bar">
@@ -63,6 +64,7 @@
 <section id="view-news" class="view"></section>
 <section id="view-login" class="view"></section>
 <script src="/static/account.js" onerror="delete document.body.dataset.gate"></script>
+<script src="/static/apply.js"></script>
 <script>
 let sessionId = null, busy = false, sampleChat = false;
 const log = document.getElementById('log'), statusEl = document.getElementById('status'), input = document.getElementById('text');
@@ -213,6 +215,7 @@ function renderCard(c, T){
   const m=el('p','meta');
   if(c.label!=='Not eligible' && c.apply_url && c.apply_ok===false) body.appendChild(el('p','down',T('apply_down','Apply page not opening right now. Try later or ask at')+' '+(c.apply_help||'')));
   else if(c.label!=='Not eligible' && c.apply_url){ const a=link(c.apply_url,T('apply','Apply')); a.className='go'; body.appendChild(a); }
+  window.ApplyKit?.enhanceCard(d,body,c,T);
   if(c.source_url){ m.appendChild(link(c.source_url,c.source_label||T('source','Official source'))); m.append(c.source_check==='live_ok' ? ' ('+T('opened','opened just now')+'). ' : '. '); }
   m.append(T('last_checked','Last checked')+' '+(c.last_checked||'?')); body.appendChild(m);
   return d;

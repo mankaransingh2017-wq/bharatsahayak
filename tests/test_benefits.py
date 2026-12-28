@@ -40,10 +40,16 @@ def test_lakshmi_sums():
     assert pmegp["basis"] == "35% of your ₹4 lakh project, land not counted"
     mudra = benefits.benefit("MUDRA", LAKSHMI, "en")
     assert mudra["kind"] == "loan" and mudra["amount_inr"] == 300000 and "repaid" in mudra["kind_text"]
-    total = benefits.total(cards, LAKSHMI, "te")
+    # PMEGP is paused (Verify), so Lakshmi has no Verified non-repayable grant to total right now
+    assert benefits.total(cards, LAKSHMI, "te") is None
+    assert benefits.main_sentence(cards, LAKSHMI, "te") == ""
+    # When PMEGP is Verified, its ₹1,40,000 grant is totalled and the MUDRA loan is left out
+    open_cards = [{"id": "PMEGP", "name": rules.SCHEMES["PMEGP"]["name"], "label": "Verified"},
+                  {"id": "MUDRA", "name": rules.SCHEMES["MUDRA"]["name"], "label": "Verified"}]
+    total = benefits.total(open_cards, LAKSHMI, "te")
     assert total["once_inr"] == 140000 and total["yearly_inr"] == 0          # the loan is not counted
     assert total["amount"] in total["line"] and "రుణాలు" in total["note"]
-    assert "₹1,40,000" in benefits.main_sentence(cards, LAKSHMI, "te")
+    assert "₹1,40,000" in benefits.main_sentence(open_cards, LAKSHMI, "te")
     assert benefits.benefit("PMEGP", LAKSHMI, "te")["basis"] == "మీ ₹4 లక్షల ప్రాజెక్టులో 35%, భూమి లెక్కలోకి రాదు"
 
 
@@ -94,7 +100,9 @@ def test_cards_and_text_carry_the_benefit():
     local = {c["id"]: c for c in render.localize_cards(cards, "te", LAKSHMI)}
     assert local["PMEGP"]["benefit"]["amount"] == "₹1,40,000" and local["PMEGP"]["about"]
     text = render.build(state, "en")
-    assert "about ₹1,40,000" in text and "Money you don't repay" in text
+    assert "about ₹1,40,000" in text and "about ₹3,00,000" in text
+    farmer_state, _ = checked(FARMER)
+    assert "Every year: about ₹6,000" in render.build(farmer_state, "en")
 
 
 # ---- people outside the stories: no amount is better than a wrong one ----

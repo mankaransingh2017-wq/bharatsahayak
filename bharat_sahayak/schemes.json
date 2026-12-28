@@ -172,15 +172,15 @@
     "Bank passbook",
     "Passport-size photo"
    ],
-   "apply_url": "https://www.kviconline.gov.in/pmegpeportal/pmegphome/index.jsp",
+   "apply_url": "https://pmegp.msme.gov.in/",
    "source_url": "https://www.kviconline.gov.in/pmegpeportal/pmegphome/index.jsp",
    "source_keywords": [
     "PMEGP"
    ],
    "end_date": null,
-   "last_checked": "2026-12-21",
-   "status": "active",
-   "status_note": "Operating in FY 2026-27 per PIB, 28 Oct 2026.",
+   "last_checked": "2026-12-27",
+   "status": "verify",
+   "status_note": "The PMEGP portal says new applications are not available now. They will open again after the scheme's continuation is approved.",
    "status_sources": [
     "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2329819"
    ],
@@ -231,7 +231,7 @@
     "Business address proof",
     "Passport-size photo"
    ],
-   "apply_url": "https://www.udyamimitra.in/",
+   "apply_url": "https://www.jansamarth.in/",
    "source_url": "https://www.mudra.org.in/",
    "source_keywords": [
     "MUDRA",
@@ -239,7 +239,7 @@
     "Kishore"
    ],
    "end_date": null,
-   "last_checked": "2026-12-21",
+   "last_checked": "2026-12-27",
    "status": "active",
    "status_note": "Credit guarantee fund for micro units extended to 2031.",
    "status_sources": [],
@@ -2469,11 +2469,11 @@
     "Previous marksheet",
     "Bank passbook"
    ],
-   "apply_url": "https://mahadbt.maharashtra.gov.in/",
+   "apply_url": "https://mahadbt2.maharashtra.gov.in/",
    "source_url": "https://mahadbt.maharashtra.gov.in/",
    "source_keywords": [],
    "end_date": null,
-   "last_checked": "2026-12-17",
+   "last_checked": "2026-12-27",
    "status": "active",
    "status_note": "2026-27 allocation for the Shahu Maharaj tuition-fee scheme was cut sharply; check the open schemes list.",
    "status_sources": [],
@@ -2517,11 +2517,11 @@
     "Income certificate",
     "Admission proof"
    ],
-   "apply_url": "https://mahadbt.maharashtra.gov.in/",
+   "apply_url": "https://mahadbt2.maharashtra.gov.in/",
    "source_url": "https://mahadbt.maharashtra.gov.in/",
    "source_keywords": [],
    "end_date": null,
-   "last_checked": "2026-12-17",
+   "last_checked": "2026-12-27",
    "status": "verify",
    "status_note": "Confirm the course list and that it is applied via MahaDBT this year.",
    "status_sources": [],
@@ -2736,14 +2736,14 @@
     "Previous year marksheet",
     "Bank passbook (Aadhaar-linked)"
    ],
-   "apply_url": "https://mahadbt.maharashtra.gov.in/",
+   "apply_url": "https://mahadbt2.maharashtra.gov.in/",
    "source_url": "https://mahadbt.maharashtra.gov.in/",
    "source_keywords": [
     "MahaDBT",
     "Scholarship"
    ],
    "end_date": null,
-   "last_checked": "2026-12-21",
+   "last_checked": "2026-12-27",
    "status": "active",
    "status_note": "2026-27 allocation was cut sharply; check the open schemes list on MahaDBT.",
    "status_sources": [],

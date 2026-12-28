@@ -189,7 +189,7 @@ def test_telugu_report_is_fully_telugu_and_complete(monkeypatch):
     texts, state = run_turn(monkeypatch, lambda m: _text("ok"))
     from bharat_sahayak import render
     st = dict(state)
-    st["apply_ok:PMEGP"] = False      # as seen in testing: kviconline doesn't resolve, the PIB release does
+    st["apply_ok:MUDRA"] = False      # active Verified scheme whose online apply page doesn't open
     st["verify_url:PMEGP"] = {"id": "PMEGP", "ok": True, "reachable": True, "source_label": "PIB release, 28 Oct 2026",
                               "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2329819"}
     out = render.build(st, "te")
@@ -198,7 +198,7 @@ def test_telugu_report_is_fully_telugu_and_complete(monkeypatch):
     assert "ఆమోదం కాదు" in out                       # "not an approval"
     assert "Missing" not in out and "SUBSIDY" not in out and "Have" not in out
     assert "ఆధార్ కార్డు" in out and "సబ్సిడీ" in out
-    assert "kviconline" not in out and "DIC" in out   # apply page down: help office instead
+    assert "jansamarth" not in out and render.t("office", "te") in out   # apply page down: help office instead
     assert "pib.gov.in" in out                        # the source link that was actually checked
 
 
@@ -313,8 +313,7 @@ def test_list_copied_from_history_is_not_shown_twice(monkeypatch):
     final = texts[-1]
     assert final.startswith("I've noted your Aadhaar card.")
     assert final.count("You can apply now") == 1 and final.count("not an approval") == 1
-    assert state["reply_intro"].startswith("I've noted your Aadhaar card.")
-    assert "₹1,40,000" in state["reply_intro"]  # the biggest benefit, added in code
+    assert state["reply_intro"] == "I've noted your Aadhaar card."  # PMEGP paused: no grant headline added
     # a heading word mid-sentence is not a list
     assert render.without_copied_list("Keep your Documents ready.") == "Keep your Documents ready."
     assert render.without_copied_list("**आप अभी आवेदन कर सकते हैं**\n- x") == ""

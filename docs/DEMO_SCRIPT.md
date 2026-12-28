@@ -8,8 +8,8 @@ Record the screen of the **live Cloud Run URL** on a phone-sized browser window 
 | 0:15–0:30 | The main page opens: point at the six shops, then open "How it works" at the bottom | "Four Gemini agents built with Google ADK, running on Cloud Run. The rules are checked in code, so the model never guesses who qualifies. And every scheme is checked against its official source today." |
 | 0:30–0:45 | Next to "See an example", tap **a pickle business (Telugu)** | "Lakshmi lives in a village in Nirmal, Telangana. She wants to start a pickle business, and she writes in Telugu." |
 | 0:45–1:05 | The live progress list fills in | "You can see each agent working. The eligibility agent checks the rules first. Then the verifier opens the official pages while the document agent builds her checklist, both at the same time." |
-| 1:05–1:35 | Scroll down the Telugu cards and their stamps | "Everything comes back in Telugu. She can apply for PMEGP now, with an estimated ₹1.4 lakh subsidy, and for MUDRA. PMFME, the food-processing scheme, is flagged: its term ended in September 2026, so we suggest PMEGP instead of sending her to a closed scheme." |
-| 1:35–1:50 | Open **How I decided** (in Telugu: నేను ఎలా నిర్ణయించాను) on PMEGP; point at the source link | "Every decision shows the rules it checked, and links to the page we actually opened: here the PIB release. When PMEGP's own portal doesn't open, the card says so and names the district office to visit." |
+| 1:05–1:35 | Scroll down the Telugu cards and their stamps | "Everything comes back in Telugu. She can apply for MUDRA (on Jan Samarth) and CGTMSE now. Both PMFME, whose term ended in September 2026, and PMEGP, whose portal has paused fresh applications, are flagged under Check first—with MUDRA suggested instead of sending her to a closed or paused scheme." |
+| 1:35–1:50 | Open **How I decided** (in Telugu: నేను ఎలా నిర్ణయించాను) on PMEGP or MUDRA; point at the source link | "Every decision shows the rules it checked, and links to the page we actually opened: here the official source or backup PIB release. When an online apply page doesn't open, the card says so and names the office to visit." |
 | 1:50–2:05 | Open Not eligible, then show the documents list | "Schemes she doesn't qualify for are explained, not hidden. Her checklist only has documents that apply to her: no caste certificate for a general-category applicant." |
 | 2:05–2:15 | Scroll up to the reply and tap **Listen** (it is in Telugu: వినండి) | (Let a few seconds of the Telugu voice play.) |
 | 2:15–2:40 | Tap **New chat** (in Telugu: కొత్త చాట్), then the last example, the student (its name is now in Telugu; the answer comes in English) | "Now an engineering student in Pune, in English. Different situation, same checks: what they can apply for, what still needs a detail, and what does not fit, with reasons." |
@@ -27,6 +27,6 @@ Record the screen of the **live Cloud Run URL** on a phone-sized browser window 
 
 1. The login screen and the main page with the six shops, on a phone.
 2. The live agent progress list.
-3. Lakshmi's cards, with PMFME flagged and PMEGP suggested.
+3. Lakshmi's cards, with PMFME (ended) and PMEGP (paused) flagged and MUDRA suggested.
 4. "How I decided" opened on one card.
 5. The architecture diagram (`docs/architecture.png`).

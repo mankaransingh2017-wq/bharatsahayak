@@ -28,7 +28,7 @@ The answer is a set of cards:
 
 Every card links to the official page that was actually opened. It also has a "How I decided" panel that shows each rule as passed, failed or unknown.
 
-For Lakshmi, the app finds two schemes she can apply for now: PMEGP, with an estimated ₹1.4 lakh margin-money subsidy, and MUDRA. It flags PMFME because its extended term ended in September 2026, and suggests PMEGP instead. It rules out Stand-Up India and two Telangana schemes, with reasons. When PMEGP's online portal doesn't open, it says so and names the district office to visit.
+For Lakshmi, the app finds two schemes she can apply for now: MUDRA (for the ₹3 lakh loan she needs, via Jan Samarth) and CGTMSE loan guarantee. It flags PMFME because its extended term ended in September 2026, and flags PMEGP because its new portal (`pmegp.msme.gov.in`) has paused fresh applications pending revised guidelines—suggesting MUDRA instead of sending her to a closed or paused scheme. It rules out Stand-Up India and two Telangana schemes, with reasons. When an online portal doesn't open, it says so and names the bank branch or district office to visit.
 
 ## How it works
 

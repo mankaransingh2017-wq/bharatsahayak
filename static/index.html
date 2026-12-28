@@ -318,7 +318,7 @@ const tryDemo=(location.hash.match(/try=(\w+)/)||[])[1]; if(DEMOS[tryDemo]){ win
 document.getElementById('restart').onclick=()=>{
   window.Account?.show('ask');
   sessionId=null; [...log.children].forEach(c=>{ if(c!==hero) c.remove(); }); hero.style.display=''; document.body.classList.remove('talking'); window.scrollTo(0,0);
-  P=PAGE.en; document.documentElement.lang='en'; document.getElementById('restart').textContent=P.newchat; input.placeholder=P.placeholder;
+  showLang(chosen||'en');
 };
 
 // Voice: record a short clip, convert to 16 kHz WAV, let Gemini transcribe it. Needs https (or localhost).

@@ -27,3 +27,8 @@ def test_opening_screen_words_in_each_language():
     for code in ("en", "hi", "te"):
         assert set(say[code]["topics"]) == topics == set(say[code]["say"])
         assert set(re.findall(r'data-t="(\w+)"', PAGE)) <= set(say[code])
+
+
+def test_restart_preserves_chosen_language():
+    m = re.search(r"document\.getElementById\('restart'\)\.onclick=\(\)=>\{(.*?)\};", PAGE, re.S)
+    assert m and "showLang(chosen||'en')" in m.group(1) and "PAGE.en" not in m.group(1)

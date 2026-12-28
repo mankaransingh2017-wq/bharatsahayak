@@ -76,13 +76,15 @@ def test_cards_flag_lapsed_scheme_and_offer_alternative():
             self.state = {"matches": rules.match(LAKSHMI)}
 
     tc = TC()
-    for sid in ("PMEGP", "MUDRA", "PMFME"):
+    for sid in ("PMEGP", "MUDRA", "PMFME", "CGTMSE"):
         tools.check_end_date(sid, tc)
         tc.state[f"verify_url:{sid}"] = {"ok": True}  # no network in tests
     cards = {c["id"]: c for c in report.build_cards(tc.state)}
-    assert cards["PMEGP"]["label"] == "Verified"
+    assert cards["MUDRA"]["label"] == "Verified"
+    assert cards["PMEGP"]["label"] == "Verify"
+    assert cards["PMEGP"]["alternative"]["id"] == "MUDRA"   # PMEGP paused: working option she qualifies for
     assert cards["PMFME"]["label"] == "Verify"
-    assert cards["PMFME"]["alternative"]["id"] == "PMEGP"   # a working subsidy she qualifies for
+    assert cards["PMFME"]["alternative"]["id"] == "MUDRA"   # ended scheme gets a working alternative
     assert cards["TG_TPRIDE"]["label"] == "Not eligible"
     assert any(ch["result"] == "fail" for ch in cards["TG_TPRIDE"]["checks"])
 
@@ -93,20 +95,20 @@ def test_unreachable_page_is_not_called_checked_but_can_still_be_the_alternative
     class TC:
         state = {"matches": rules.match(LAKSHMI)}
 
-    for sid in ("PMEGP", "MUDRA", "PMFME"):
+    for sid in ("MUDRA", "CGTMSE", "PMFME"):
         tools.check_end_date(sid, TC)
-    TC.state["verify_url:PMEGP"] = {"ok": False, "reachable": False, "issue": "Official page could not be reached just now."}
-    TC.state["verify_url:MUDRA"] = {"ok": True, "reachable": True}
+    TC.state["verify_url:MUDRA"] = {"ok": False, "reachable": False, "issue": "Official page could not be reached just now."}
+    TC.state["verify_url:CGTMSE"] = {"ok": True, "reachable": True}
     TC.state["verify_url:PMFME"] = {"ok": True, "reachable": True}
     cards = {c["id"]: c for c in report.build_cards(TC.state)}
-    assert cards["PMEGP"]["label"] == "Verify" and cards["PMEGP"]["source_check"] == "unreachable"
-    assert cards["MUDRA"]["label"] == "Verified"
+    assert cards["MUDRA"]["label"] == "Verify" and cards["MUDRA"]["source_check"] == "unreachable"
+    assert cards["CGTMSE"]["label"] == "Verified"
     alt = cards["PMFME"]["alternative"]
-    assert alt["id"] == "MUDRA" and alt["label"] == "Verified"   # a Verified option is preferred
-    assert cards["PMEGP"]["alternative"] is None                  # an unreachable page is not a lapsed scheme
-    TC.state["verify_url:MUDRA"] = {"ok": False, "reachable": False}
+    assert alt["id"] == "CGTMSE" and alt["label"] == "Verified"  # a Verified option is preferred
+    assert cards["MUDRA"]["alternative"] is None                 # an unreachable page is not a lapsed scheme
+    TC.state["verify_url:CGTMSE"] = {"ok": False, "reachable": False}
     cards = {c["id"]: c for c in report.build_cards(TC.state)}
-    assert cards["PMFME"]["alternative"]["id"] == "PMEGP"         # both unreachable: best benefit type wins
+    assert cards["PMFME"]["alternative"]["id"] == "MUDRA"        # both unreachable: best benefit type wins
     assert cards["PMFME"]["alternative"]["source_check"] == "unreachable"
 
 
@@ -128,7 +130,7 @@ def test_backup_page_is_used_and_linked(monkeypatch):
     tools.check_end_date("PMEGP", TC)
     asyncio.run(tools.check_official_url("PMEGP", TC))
     card = {c["id"]: c for c in report.build_cards(TC.state)}["PMEGP"]
-    assert card["label"] == "Verified" and "pib.gov.in" in card["source_url"]
+    assert card["label"] == "Verify" and card["source_check"] == "live_ok" and "pib.gov.in" in card["source_url"]
     assert card["source_label"] == "PIB release, 28 Oct 2026"
 
     monkeypatch.setattr(tools, "_check_page", lambda s, url: {"id": s["id"], "ok": False, "reachable": False,
@@ -198,13 +200,13 @@ def test_verify_matched_schemes_groups_every_scheme(monkeypatch):
         state = {"profile": LAKSHMI, "matches": rules.match(LAKSHMI)}
     out = asyncio.run(tools.verify_matched_schemes(TC))
     ids = {k: [x["id"] for x in v] for k, v in out.items()}
-    assert "PMEGP" in ids["apply_now"] and "MUDRA" in ids["apply_now"]
-    assert ids["check_first"] == ["PMFME"] and out["check_first"][0]["alternative"]
+    assert "MUDRA" in ids["apply_now"] and "CGTMSE" in ids["apply_now"]
+    assert set(ids["check_first"]) == {"PMEGP", "PMFME"} and all(x["alternative"] for x in out["check_first"])
     assert {"SVANIDHI", "VISHWAKARMA"} <= set(ids["need_details"])
-    assert "CGTMSE" in ids["apply_now"]          # a ₹4 lakh unit is micro: she isn't asked "micro or small?"
     assert "TG_TPRIDE" in ids["not_for_you"] and out["not_for_you"][0]["apply_link"] is None
     # PMFME's reason states the end of its term once, not twice
-    assert len([r for r in out["check_first"][0]["reasons"] if "2026" in r and "Sep" in r or "09-30" in r]) == 1
+    pmfme = next(x for x in out["check_first"] if x["id"] == "PMFME")
+    assert len([r for r in pmfme["reasons"] if "2026" in r and "Sep" in r or "09-30" in r]) == 1
 
 
 def test_checklist_has_no_duplicates():

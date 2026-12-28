@@ -24,7 +24,7 @@ from google.adk.sessions import InMemorySessionService
 from google.genai import errors, types
 from pydantic import BaseModel
 
-from bharat_sahayak import account, apply_kit, benefits, languages, render, report, review
+from bharat_sahayak import account, apply_kit, benefits, languages, render, report, review, spotlights
 from bharat_sahayak import agent as agents
 from bharat_sahayak.agent import root_agent
 
@@ -51,6 +51,16 @@ def daily_cap():
 app = FastAPI(title="BharatSahayak")
 app.include_router(account.router)  # past checks, documents, news and login; all optional
 app.mount("/static", StaticFiles(directory="static"), name="static")
+
+
+@app.middleware("http")
+async def revalidate_static_assets(request: Request, call_next):
+    """Ensure browsers never serve stale cached CSS/JS across reloads or updates (fonts remain cacheable)."""
+    resp = await call_next(request)
+    path = request.url.path
+    if path.startswith("/static/") and path.endswith((".css", ".js")):
+        resp.headers["Cache-Control"] = "no-cache, must-revalidate"
+    return resp
 sessions = InMemorySessionService()
 runner = Runner(app_name=APP_NAME, agent=root_agent, session_service=sessions)
 _client = None
@@ -79,10 +89,17 @@ def healthz():
 
 @app.get("/")
 def index(request: Request):
+    if account.login_mode() != "off" and not account.has_gate_access(request):
+        html = open("static/auth.html", encoding="utf-8").read()
+        resp = HTMLResponse(html, headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
+        # Proactively drop stale/invalid cookies (e.g. after a server restart) so normal browsers match incognito.
+        if account.SESSION_COOKIE in request.cookies:
+            resp.delete_cookie(key=account.SESSION_COOKIE, path="/")
+        if account.GUEST_COOKIE in request.cookies:
+            resp.delete_cookie(key=account.GUEST_COOKIE, path="/")
+        return resp
     html = open("static/index.html", encoding="utf-8").read()
-    if account.login_mode() != "off" and not account.session_from_request(request):  # login comes first unless already signed in
-        html = html.replace("<body", '<body data-gate="login"', 1)
-    return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
+    return HTMLResponse(html, headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
 
 
 AGENT_NAMES = {
@@ -109,6 +126,12 @@ async def remember_language(session, lang: str | None, text: str = ""):
 def list_languages():
     """The languages people can pick, with the page's words in each."""
     return {"languages": [{**l, "ui": render.ui(l["code"])} for l in languages.offered()]}
+
+
+@app.get("/api/spotlights")
+def get_spotlights(lang: str = "en"):
+    """Curated scheme spotlights backed strictly by bharat_sahayak/schemes.json."""
+    return spotlights.build_spotlights(lang)
 
 
 async def run_turn(body: ChatIn):
@@ -162,6 +185,7 @@ async def run_turn(body: ChatIn):
     localized_cards = render.localize_cards(cards, lang, session.state.get("profile")) if send_cards else []
     if localized_cards:
         apply_kit.attach(localized_cards, session.state, lang)
+        spotlights.enrich_cards(localized_cards, session.state, lang)
     yield {
         "type": "done", "session_id": sid, "review_id": review_id, "reply": reply, "agents_used": agents_used,
         # "How I decided": the rules engine's own pass/fail output, sent only when it changed this turn.

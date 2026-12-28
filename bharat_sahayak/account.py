@@ -1,12 +1,12 @@
-"""Around the chat: the single-screen Login/Register + Phone OTP gate, past checks ("My schemes"),
+"""Around the chat: gate-only Login / Register (OTP + salted scrypt password), past checks ("My schemes"),
 a document tick-list, and official news.
 
-Built strictly on Google platforms:
+Built strictly on Google platforms + Python stdlib:
 - Real SMS OTP & identity: Google Firebase Authentication (Google Identity Platform) + Google reCAPTCHA,
   verified server-side via google.oauth2.id_token.verify_firebase_token.
 - Cloud persistence: Google Cloud Firestore via Cloud Run's Google Cloud service account.
-- Local/dev OTP fallback & persistent sessions: Python stdlib HMAC-SHA256 signed HttpOnly cookies on Cloud Run
-  (zero third-party SMS/auth providers; dev OTP logged/shown strictly when ENV=dev).
+- Password hashing & persistent sessions: Python stdlib salted scrypt password hashes + HMAC-SHA256 signed
+  HttpOnly cookies on Cloud Run (zero third-party SMS/auth providers; zero OTP leakage to clients).
 
 A saved check record holds only the date, state, situation, scheme ids with their status, and document names.
 It never holds the person's words, income, phone number, ID numbers or files.
@@ -42,34 +42,42 @@ SAVED_LABELS = ("Verified", "Verify")  # the person passes the rules; "Verify" a
 NEWS = json.loads(pathlib.Path(__file__).with_name("news.json").read_text(encoding="utf-8"))
 DOCUMENTS = {rules.canonical_document(d) for s in rules.SCHEMES.values() for d in s.get("documents", [])}
 
-# ---------- Auth & OTP policy (pure Python stdlib, Cloud Run single-instance safe) ----------
+# ---------- Auth, OTP & Password policy (pure Python stdlib, Cloud Run single-instance safe) ----------
 SESSION_COOKIE = "bs_session"
+GUEST_COOKIE = "bs_guest"
 SESSION_TTL_SECONDS = 7 * 86400
-OTP_TTL_SECONDS = 300       # 5 minutes
-OTP_COOLDOWN_SECONDS = 30   # resend cooldown per phone
-OTP_MAX_ATTEMPTS = 5        # wrong-OTP lockout threshold
-OTP_WINDOW_SECONDS = 900    # 15-minute send window
-OTP_WINDOW_MAX = 5          # max OTP sends per phone per window
+GUEST_TTL_SECONDS = 86400
+VERIFY_TOKEN_TTL_SECONDS = 600   # 10 minutes to finish setting password after OTP check
+OTP_TTL_SECONDS = 300            # 5 minutes
+OTP_COOLDOWN_SECONDS = 30        # resend cooldown per phone
+OTP_MAX_ATTEMPTS = 5             # wrong-OTP lockout threshold
+OTP_WINDOW_SECONDS = 900         # 15-minute send window
+OTP_WINDOW_MAX = 5               # max OTP sends per phone per window
+LOGIN_WINDOW_SECONDS = 900       # 15-minute password-failure window
+LOGIN_MAX_ATTEMPTS = 5           # max failed password logins per phone per window
+PASSWORD_MIN_LEN = 8
+PASSWORD_MAX_LEN = 128
 ALLOWED_STATES = {"telangana", "andhra_pradesh", "maharashtra", "other"}
 
 _PROCESS_SECRET = secrets.token_bytes(32)
 _otp_challenges: dict[str, dict] = {}
 _otp_sends: dict[str, list[float]] = {}
+_login_failures: dict[str, list[float]] = {}
 _users: dict[str, dict] = {}
+_users_by_phone: dict[str, str] = {}
 
 
 def _now() -> float:
     return time.time()
 
 
+def _generate_otp() -> str:
+    return f"{secrets.randbelow(900000) + 100000}"
+
+
 def _auth_secret() -> bytes:
     env_secret = os.getenv("AUTH_SECRET", "").strip()
     return env_secret.encode("utf-8") if env_secret else _PROCESS_SECRET
-
-
-def is_dev_env() -> bool:
-    """Dev OTP console logging / banner is enabled strictly when ENV=dev."""
-    return os.getenv("ENV", "").strip().lower() == "dev"
 
 
 def features() -> list[str]:
@@ -88,7 +96,7 @@ def firebase_config() -> dict | None:
 
 def login_mode() -> str:
     """'sms' when Google Firebase Phone Auth env vars are configured (unless LOGIN_MODE=demo).
-    Otherwise 'demo' (rate-limited backend OTP with signed HttpOnly cookies)."""
+    Otherwise 'demo' (rate-limited backend OTP + password auth with signed HttpOnly cookies)."""
     if "login" not in features():
         return "off"
     mode = os.getenv("LOGIN_MODE", "").strip().lower()
@@ -97,7 +105,7 @@ def login_mode() -> str:
     if firebase_config():
         return "sms"
     if mode == "sms":
-        log.warning("LOGIN_MODE=sms but the FIREBASE_ settings are incomplete, so backend OTP login is shown")
+        log.warning("LOGIN_MODE=sms but the FIREBASE_ settings are incomplete, so backend OTP auth is used")
     return "demo"
 
 
@@ -106,7 +114,7 @@ def guest_link() -> bool:
     return os.getenv("GUEST_LINK", "on").strip().lower() not in ("off", "false", "0", "no")
 
 
-# ---------- Signed HttpOnly session cookies ----------
+# ---------- Salted scrypt / PBKDF2 password hashing (stdlib only, never plaintext) ----------
 
 def _b64url_encode(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
@@ -117,23 +125,49 @@ def _b64url_decode(text: str) -> bytes:
     return base64.urlsafe_b64decode(text + pad)
 
 
-def sign_session(user: dict, now: float | None = None) -> str:
-    ts = _now() if now is None else now
-    payload = {
-        "uid": user["uid"],
-        "name": user.get("name") or "",
-        "phone_hint": user.get("phone_hint") or "",
-        "language": user.get("language") or "en",
-        "state": user.get("state") or "",
-        "mode": user.get("mode") or "otp",
-        "exp": int(ts) + SESSION_TTL_SECONDS,
-    }
+def hash_password(password: str) -> str:
+    salt = secrets.token_bytes(16)
+    raw = password.encode("utf-8")
+    if hasattr(hashlib, "scrypt"):
+        n, r, p = 16384, 8, 1
+        dk = hashlib.scrypt(raw, salt=salt, n=n, r=r, p=p, dklen=32)
+        return f"scrypt${n}${r}${p}${_b64url_encode(salt)}${_b64url_encode(dk)}"
+    iters = 260_000
+    dk = hashlib.pbkdf2_hmac("sha256", raw, salt, iters, dklen=32)
+    return f"pbkdf2_sha256${iters}${_b64url_encode(salt)}${_b64url_encode(dk)}"
+
+
+def verify_password(password: str, stored_hash: str) -> bool:
+    if not password or not stored_hash or "$" not in stored_hash:
+        return False
+    parts = stored_hash.split("$")
+    try:
+        if parts[0] == "scrypt" and len(parts) == 6:
+            n, r, p = int(parts[1]), int(parts[2]), int(parts[3])
+            salt = _b64url_decode(parts[4])
+            expected = _b64url_decode(parts[5])
+            derived = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=n, r=r, p=p, dklen=len(expected))
+            return hmac.compare_digest(derived, expected)
+        if parts[0] == "pbkdf2_sha256" and len(parts) == 4:
+            iters = int(parts[1])
+            salt = _b64url_decode(parts[2])
+            expected = _b64url_decode(parts[3])
+            derived = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iters, dklen=len(expected))
+            return hmac.compare_digest(derived, expected)
+    except Exception:
+        return False
+    return False
+
+
+# ---------- Signed HttpOnly session & verification tokens ----------
+
+def _sign_token(payload: dict) -> str:
     body = _b64url_encode(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8"))
     sig = _b64url_encode(hmac.new(_auth_secret(), body.encode("ascii"), hashlib.sha256).digest())
     return f"{body}.{sig}"
 
 
-def read_session(token: str | None, now: float | None = None) -> dict | None:
+def _read_token(token: str | None, now: float | None = None) -> dict | None:
     if not token or "." not in token:
         return None
     parts = token.split(".", 1)
@@ -148,36 +182,90 @@ def read_session(token: str | None, now: float | None = None) -> dict | None:
     except Exception:
         return None
     ts = _now() if now is None else now
-    if not isinstance(payload, dict) or not payload.get("uid") or int(payload.get("exp", 0)) <= int(ts):
+    if not isinstance(payload, dict) or int(payload.get("exp", 0)) <= int(ts):
         return None
+    return payload
+
+
+def _public_user(user: dict) -> dict:
     return {
-        "uid": payload["uid"],
-        "name": payload.get("name") or "",
-        "phone_hint": payload.get("phone_hint") or "",
-        "language": payload.get("language") or "en",
-        "state": payload.get("state") or "",
-        "mode": payload.get("mode") or "otp",
+        "uid": user["uid"],
+        "name": user.get("name") or "",
+        "phone_hint": user.get("phone_hint") or "",
+        "language": user.get("language") or "en",
+        "state": user.get("state") or "",
+        "mode": user.get("mode") or "password",
     }
+
+
+def sign_session(user: dict, now: float | None = None) -> str:
+    ts = _now() if now is None else now
+    payload = {**_public_user(user), "typ": "session", "exp": int(ts) + SESSION_TTL_SECONDS}
+    return _sign_token(payload)
+
+
+def read_session(token: str | None, now: float | None = None) -> dict | None:
+    payload = _read_token(token, now=now)
+    if not payload or payload.get("typ", "session") != "session" or not payload.get("uid"):
+        return None
+    return _public_user(payload)
+
+
+def _sign_verified_phone(phone: str, pending_profile: dict, now: float | None = None) -> str:
+    ts = _now() if now is None else now
+    return _sign_token({
+        "typ": "phone_verified",
+        "phone": phone,
+        "name": pending_profile.get("name") or "",
+        "language": pending_profile.get("language") or "en",
+        "state": pending_profile.get("state") or "",
+        "exp": int(ts) + VERIFY_TOKEN_TTL_SECONDS,
+    })
+
+
+def _read_verified_phone(token: str | None, phone: str, now: float | None = None) -> dict | None:
+    payload = _read_token(token, now=now)
+    if not payload or payload.get("typ") != "phone_verified":
+        return None
+    if not hmac.compare_digest(str(payload.get("phone", "")), phone):
+        return None
+    return payload
 
 
 def session_from_request(request: Request) -> dict | None:
     return read_session(request.cookies.get(SESSION_COOKIE))
 
 
-def _set_session_cookie(response: Response, request: Request, user: dict) -> None:
-    secure = (
+def guest_from_request(request: Request) -> bool:
+    if not guest_link():
+        return False
+    payload = _read_token(request.cookies.get(GUEST_COOKIE))
+    return bool(payload and payload.get("typ") == "guest")
+
+
+def has_gate_access(request: Request) -> bool:
+    """True if the caller holds a valid authenticated session cookie or allowed guest pass cookie."""
+    return bool(session_from_request(request)) or guest_from_request(request)
+
+
+def _is_https(request: Request) -> bool:
+    return (
         request.url.scheme == "https"
         or request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower() == "https"
     )
+
+
+def _set_session_cookie(response: Response, request: Request, user: dict) -> None:
     response.set_cookie(
         key=SESSION_COOKIE,
         value=sign_session(user),
         max_age=SESSION_TTL_SECONDS,
         httponly=True,
         samesite="lax",
-        secure=secure,
+        secure=_is_https(request),
         path="/",
     )
+    response.delete_cookie(key=GUEST_COOKIE, path="/")
 
 
 def normalize_phone(raw: str) -> str:
@@ -209,11 +297,11 @@ def _hash_otp(otp: str, salt: bytes) -> str:
     return hmac.new(salt, otp.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
-# ---------- Auth endpoints (Backend OTP + Google Firebase ID token cookie exchange) ----------
+# ---------- Auth endpoints (OTP + Password Registration, Phone+Password Login, Firebase, Guest) ----------
 
 class SendOtpIn(BaseModel):
     phone: str
-    mode: Literal["login", "register"] = "login"
+    mode: Literal["register", "login"] = "register"
     full_name: str | None = None
     language: str | None = None
     state: str | None = None
@@ -222,6 +310,20 @@ class SendOtpIn(BaseModel):
 class VerifyOtpIn(BaseModel):
     phone: str
     code: str
+
+
+class RegisterIn(BaseModel):
+    phone: str
+    password: str
+    full_name: str | None = None
+    language: str | None = None
+    state: str | None = None
+    verification_token: str | None = None
+
+
+class LoginIn(BaseModel):
+    phone: str
+    password: str
 
 
 class FirebaseSessionIn(BaseModel):
@@ -242,6 +344,8 @@ def send_otp(body: SendOtpIn):
 
     pending_profile: dict = {}
     if body.mode == "register":
+        if phone in _users_by_phone:
+            raise HTTPException(409, "This phone number is already registered. Please log in with your password.")
         name = re.sub(r"\s+", " ", (body.full_name or "").strip())
         if len(name) < 2 or len(name) > 80:
             raise HTTPException(400, "Please enter your full name (2 to 80 characters).")
@@ -265,7 +369,7 @@ def send_otp(body: SendOtpIn):
     if len(history) >= OTP_WINDOW_MAX:
         raise HTTPException(429, "Too many OTP requests. Please wait a few minutes and try again.")
 
-    otp = f"{secrets.randbelow(900000) + 100000}"
+    otp = _generate_otp()
     salt = secrets.token_bytes(16)
     _otp_challenges[phone] = {
         "salt": salt,
@@ -278,20 +382,17 @@ def send_otp(body: SendOtpIn):
     history.append(now)
     _otp_sends[phone] = history
 
-    out: dict = {
+    # Never expose OTP codes in API responses or client UI.
+    return {
         "ok": True,
         "phone_hint": phone[-4:],
         "expires_in": OTP_TTL_SECONDS,
         "cooldown": OTP_COOLDOWN_SECONDS,
     }
-    if is_dev_env():
-        log.warning("[DEV OTP] +91******%s -> %s (valid %ds)", phone[-4:], otp, OTP_TTL_SECONDS)
-        out["dev_otp"] = otp
-    return out
 
 
 @router.post("/auth/verify-otp")
-def verify_otp(body: VerifyOtpIn, request: Request, response: Response):
+def verify_otp(body: VerifyOtpIn):
     if login_mode() == "off":
         raise HTTPException(404, "Login is switched off.")
     try:
@@ -324,22 +425,102 @@ def verify_otp(body: VerifyOtpIn, request: Request, response: Response):
             raise HTTPException(429, "Too many wrong attempts. Please request a new OTP.")
         raise HTTPException(400, f"Incorrect OTP. {remaining} tries left.")
 
-    # Valid OTP: consume single-use challenge and issue signed HttpOnly session cookie
+    # Single-use OTP verified: issue short-lived signed verification token for password step
     _otp_challenges.pop(phone, None)
-    uid = _uid_for_phone(phone)
-    existing = _users.get(uid, {})
-    pending = challenge.get("pending_profile") or {}
-    user = {
-        "uid": uid,
-        "name": pending.get("name") or existing.get("name") or "",
+    vtoken = _sign_verified_phone(phone, challenge.get("pending_profile") or {}, now=now)
+    return {
+        "ok": True,
+        "verified": True,
         "phone_hint": phone[-4:],
-        "language": pending.get("language") or existing.get("language") or "en",
-        "state": pending.get("state") or existing.get("state") or "",
-        "mode": "otp",
+        "verification_token": vtoken,
     }
-    _users[uid] = user
-    _set_session_cookie(response, request, user)
-    return {"ok": True, "user": user}
+
+
+@router.post("/auth/register")
+async def register_account(body: RegisterIn, request: Request, response: Response,
+                           authorization: str = Header(default="")):
+    """Completes registration after mobile OTP verification (Firebase or backend OTP) by setting a password."""
+    if login_mode() == "off":
+        raise HTTPException(404, "Registration is switched off.")
+    try:
+        phone = normalize_phone(body.phone)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+    password = body.password or ""
+    if len(password) < PASSWORD_MIN_LEN or len(password) > PASSWORD_MAX_LEN:
+        raise HTTPException(400, f"Password must be between {PASSWORD_MIN_LEN} and {PASSWORD_MAX_LEN} characters.")
+
+    if phone in _users_by_phone:
+        raise HTTPException(409, "This phone number is already registered. Please log in with your password.")
+
+    verified_meta: dict = {}
+    if authorization.startswith("Bearer ") and login_mode() == "sms":
+        try:
+            uid = await run_in_threadpool(verify_token, authorization[7:])
+        except Exception:
+            raise HTTPException(401, "Your Firebase verification expired. Please verify your mobile number again.")
+        mode = "firebase"
+    else:
+        verified_meta = _read_verified_phone(body.verification_token, phone)
+        if not verified_meta:
+            raise HTTPException(401, "Please verify your mobile number with OTP before setting a password.")
+        uid = _uid_for_phone(phone)
+        mode = "password"
+
+    name = re.sub(r"\s+", " ", (body.full_name or verified_meta.get("name") or "").strip())
+    if len(name) < 2 or len(name) > 80:
+        raise HTTPException(400, "Please enter your full name (2 to 80 characters).")
+
+    lang = _normalize_lang(body.language or verified_meta.get("language"))
+    state = _normalize_state(body.state or verified_meta.get("state"))
+    record = {
+        "uid": uid,
+        "name": name,
+        "phone_hint": phone[-4:],
+        "language": lang,
+        "state": state,
+        "mode": mode,
+        "password_hash": hash_password(password),
+    }
+    _users[uid] = record
+    _users_by_phone[phone] = uid
+    public = _public_user(record)
+    _set_session_cookie(response, request, public)
+    return {"ok": True, "user": public}
+
+
+@router.post("/auth/login")
+def login_with_password(body: LoginIn, request: Request, response: Response):
+    """Returning login using phone number + password -> signed HttpOnly session cookie."""
+    if login_mode() == "off":
+        raise HTTPException(404, "Login is switched off.")
+    try:
+        phone = normalize_phone(body.phone)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    password = body.password or ""
+    if not password:
+        raise HTTPException(400, "Please enter your password.")
+
+    now = _now()
+    fails = [ts for ts in _login_failures.get(phone, []) if now - ts < LOGIN_WINDOW_SECONDS]
+    if len(fails) >= LOGIN_MAX_ATTEMPTS:
+        raise HTTPException(429, "Too many failed login attempts. Please wait a few minutes and try again.")
+
+    uid = _users_by_phone.get(phone)
+    record = _users.get(uid) if uid else None
+    if not record or not verify_password(password, record.get("password_hash", "")):
+        fails.append(now)
+        _login_failures[phone] = fails
+        if len(fails) >= LOGIN_MAX_ATTEMPTS:
+            raise HTTPException(429, "Too many failed login attempts. Please wait a few minutes and try again.")
+        raise HTTPException(401, "Invalid phone number or password.")
+
+    _login_failures.pop(phone, None)
+    public = _public_user(record)
+    _set_session_cookie(response, request, public)
+    return {"ok": True, "user": public}
 
 
 @router.post("/auth/firebase")
@@ -361,7 +542,8 @@ async def firebase_session(body: FirebaseSessionIn, request: Request, response: 
     if body.phone:
         digits = re.sub(r"\D", "", body.phone)
         hint = digits[-4:] if len(digits) >= 4 else ""
-    user = {
+    record = {
+        **existing,
         "uid": uid,
         "name": name or existing.get("name") or "",
         "phone_hint": hint or existing.get("phone_hint") or "",
@@ -369,9 +551,30 @@ async def firebase_session(body: FirebaseSessionIn, request: Request, response: 
         "state": _normalize_state(body.state) if body.state else (existing.get("state") or ""),
         "mode": "firebase",
     }
-    _users[uid] = user
-    _set_session_cookie(response, request, user)
-    return {"ok": True, "user": user}
+    _users[uid] = record
+    public = _public_user(record)
+    _set_session_cookie(response, request, public)
+    return {"ok": True, "user": public}
+
+
+@router.post("/auth/guest")
+def enter_guest(request: Request, response: Response):
+    """Grants a signed HttpOnly guest pass cookie when GUEST_LINK is enabled."""
+    if login_mode() == "off":
+        return {"ok": True, "guest": True}
+    if not guest_link():
+        raise HTTPException(403, "Guest access is turned off.")
+    token = _sign_token({"typ": "guest", "exp": int(_now()) + GUEST_TTL_SECONDS})
+    response.set_cookie(
+        key=GUEST_COOKIE,
+        value=token,
+        max_age=GUEST_TTL_SECONDS,
+        httponly=True,
+        samesite="lax",
+        secure=_is_https(request),
+        path="/",
+    )
+    return {"ok": True, "guest": True}
 
 
 @router.get("/auth/session")
@@ -383,6 +586,7 @@ def get_session(request: Request):
 @router.post("/auth/logout")
 def logout_session(response: Response):
     response.delete_cookie(key=SESSION_COOKIE, path="/")
+    response.delete_cookie(key=GUEST_COOKIE, path="/")
     return {"ok": True}
 
 
@@ -509,7 +713,7 @@ def verify_token(token: str) -> str:
 
 
 async def signed_in(authorization: str = Header(default="")) -> str:
-    if login_mode() != "sms":  # the demo login proves nothing, so it never reaches stored data
+    if login_mode() != "sms":  # the demo/local mode never reaches Firestore stored data
         raise HTTPException(404, "Accounts are not switched on.")
     if not authorization.startswith("Bearer "):
         raise HTTPException(401, "Please log in.")

@@ -3,10 +3,29 @@
 ## Current Baseline
 - Branch `main` is clean and synced with `origin/main`.
 - Existing app structure: `server.py`, `bharat_sahayak/`, `static/`, `tests/`, `Dockerfile`, `deploy.sh`.
-- Test suite status: `pytest` passes (131/131 passed).
+- Test suite status: `pytest` passes (139/139 passed).
 - Known non-blocking warnings: Google ADK deprecation warnings (`GOOGLE_GENAI_USE_VERTEXAI` → `GOOGLE_GENAI_USE_ENTERPRISE`, and `plugins` arg in `runners.py`).
 
 ## Completed Milestones
+- **Cloud Run Operations & Hardening Audit (28 Dec 2026):**
+  - Audited `deploy.sh` against a \$5/month cap (flagged `--min-instances 1 --no-cpu-throttling --memory 1Gi` running ~\$47–\$65/month in `asia-south1`, plus missing dedicated runtime SA, `AUTH_SECRET`, and Artifact Registry cleanup).
+  - Drafted minimal budget-safe `cloudbuild.yaml` (`--min-instances=0`, `--cpu-throttling`, `--cpu-boost`, `--no-invoker-iam-check`, dedicated runtime SA) and dry-run-by-default `infra/teardown.sh` (validated with `bash -n`, not executed; 139/139 tests green).
+- **Auth Gate Layout, Backdrop & Normal-Browser Consistency Fix (28 Dec 2026):**
+  - Fixed split auth card clipping/overflow in `static/look.css`: overridden `account.css`'s `max-width: 440px`, enforced `min-width: 0` across `.login-showcase`, `.login-form-pane`, `.phone`, `.auth-field-grid`, and `.buttons`, made language pills flex-wrap cleanly, and set single-column responsive stacking below `860px`.
+  - Replaced the hard-stop `52% / 52%` diagonal gradient on `body[data-gate]` with a smooth full-bleed fixed atmospheric Indigo-Teal Jaali backdrop at `z-index: 0` cleanly behind the elevated card (`z-index: 1`).
+  - Added immediate frame-1 auth gate rendering in `static/account.js` (eliminating blank screen during config fetch), legacy `localStorage` cleanup (`bs:demo`, `bs:signedin`), cache-busting query versions (`?v=20261228v3`) in `static/auth.html` & `static/index.html`, `Cache-Control: no-cache, must-revalidate` middleware for `/static/*.css` & `/static/*.js` in `server.py`, and automatic stale `bs_session`/`bs_guest` cookie cleanup on `GET /`.
+  - Added regression test `test_static_css_js_revalidate_and_stale_cookies_are_cleared` in `tests/test_account.py` (139/139 tests passing).
+- **Gate-Only Auth Screen, OTP + Password Registration & Zero Demo OTP Leakage (28 Dec 2026):**
+  - Added standalone gate-only `static/auth.html` and updated `server.py` `GET /` so unauthenticated requests return ONLY the auth screen (no `<header class="bar">`, `#view-ask`, `#spotlights-mount`, `#mic`, or scheme cards in HTML or DOM); authenticated (or allowed guest) sessions mount the full `static/index.html`.
+  - Removed all `dev_otp` API exposure and demo/dev OTP UI banners/hints from `bharat_sahayak/account.py` and `static/account.js`, replacing them with live OTP progress states (`Sending OTP…`, `OTP sent`, `Resend in 30s`, `Verifying OTP…`, `Mobile number verified ✓`).
+  - Implemented 3-step Register (Details → OTP verification via Google Firebase Phone Auth or backend OTP → Set Password hashed server-side with salted `hashlib.scrypt`) and returning Phone + Password login (`POST /api/auth/login` with 5-attempt lockout + signed `HttpOnly` `bs_session` cookie), plus `POST /api/auth/guest` honoring `GUEST_LINK`.
+  - Updated and expanded `tests/test_account.py` covering salted KDF password hashing, OTP+password registration, phone+password login & rate limiting, unauthenticated main-page leakage blocking, and zero `dev_otp` leakage in API/UI responses (138/138 tests passing).
+- **Flagship Civic Experience, Curated Spotlights & Deeper Card Detailing (28 Dec 2026):**
+  - Added deterministic `bharat_sahayak/spotlights.py` + `GET /api/spotlights` in `server.py` backing 4 curated tracks strictly from `schemes.json` / `about.json` / `benefits.py` / `apply_steps.json`: **Women in Telangana** (`TG_MAHALAKSHMI`, `TG_VADDILENI`, `TG_INDLU`, `TG_KALYANALAKSHMI`, `MUDRA`), **Students & Scholarships**, **Women Entrepreneurs & Food Business**, and **Farmers & Rural Welfare** in EN / TE / HI.
+  - Added `spotlights.enrich_cards()` in `server.py` and upgraded `renderCard()` in `static/index.html` with an **At-a-Glance Strip** (agency, benefit type, deadline, live status), **What you get**, **Why you qualify / why not** (deterministic rule highlights + *How I decided*), **Important watch-out** callouts, and photo-aware inline **Documents you'll need** chips.
+  - Upgraded `static/account.js` into a flagship split Auth Gate showcase (`.login-showcase` with `.gov.in verified`, `Telugu · Hindi · English`, `Voice + Photo` trust badges alongside the elevated Login/Register OTP pane).
+  - Upgraded `static/look.css` and `static/apply.css` with a layered Ashoka-indigo → royal-teal (`#0F1D3A` → `#163A5F`) Jaali SVG atmospheric hero & auth backdrop, warm saffron/gold glows (`#E06D1F`, `#F59E0B`), textured `#F6F2EA` khadi canvas, pulsing `#mic` voice orb, bold `6px` left-accent status stripes, and untouched `#apply-print-host` print isolation.
+  - Added `static/spotlights.js` (interactive discovery cards + scannable preview drawer + one-tap localized eligibility check) and 4 tests in `tests/test_spotlights.py` (135/135 tests passing).
 - **Single-Screen Login / Register + Phone OTP Auth Gate (28 Dec 2026):**
   - Strictly Google platforms only (Google Firebase Phone Auth + Google reCAPTCHA + `google.oauth2.id_token` + Google Cloud Firestore + Cloud Run FastAPI stdlib fallback; zero third-party SMS/auth providers or new dependencies).
   - Added `/api/auth/send-otp`, `/api/auth/verify-otp` (6-digit salted HMAC-SHA256 hashed OTP, 5-min expiry, 30s resend cooldown, 5-attempt lockout, `dev_otp` strictly gated on `ENV=dev`), `/api/auth/firebase` (ID token → signed `HttpOnly` cookie exchange), `/api/auth/session`, and `/api/auth/logout` in `bharat_sahayak/account.py`.

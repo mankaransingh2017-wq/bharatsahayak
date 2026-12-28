@@ -127,19 +127,30 @@ def test_only_known_values_are_stored(sms):
     assert "secret" not in saved and "1234" not in saved and "income" not in saved and "98765" not in saved
 
 
-def test_page_has_the_places_the_script_fills():
-    html = client.get("/").text
+def test_page_has_the_places_the_script_fills(monkeypatch):
+    # Unauthenticated GET / serves ONLY the gate screen (blocks main-page leakage)
+    monkeypatch.delenv("ACCOUNT_FEATURES", raising=False)
+    gate_html = TestClient(server.app).get("/").text
+    assert '<body data-gate="login"' in gate_html
+    assert 'id="view-login"' in gate_html
+    for leaked in ('id="view-ask"', 'id="spotlights-mount"', 'id="mic"', '<header class="bar"', 'id="log"'):
+        assert leaked not in gate_html, f"Unauthenticated / leaked {leaked}"
+
+    # When login is switched off, GET / serves the full main app shell
+    monkeypatch.setenv("ACCOUNT_FEATURES", "history,news")
+    html = TestClient(server.app).get("/").text
     for i in ("tabs", "view-ask", "view-mine", "view-news", "view-login", "hero"):
         assert f'id="{i}"' in html
     assert client.get("/static/account.js").status_code == 200 and client.get("/static/account.css").status_code == 200
+    assert client.get("/static/auth.html").status_code == 200
 
 
 def test_login_comes_first_unless_it_is_switched_off(monkeypatch):
     monkeypatch.delenv("ACCOUNT_FEATURES", raising=False)
-    assert '<body data-gate="login"' in client.get("/").text
+    assert '<body data-gate="login"' in TestClient(server.app).get("/").text
     for value in ("none", "history,news"):
         monkeypatch.setenv("ACCOUNT_FEATURES", value)
-        assert "data-gate=" not in client.get("/").text.split("<main")[0]
+        assert "data-gate=" not in TestClient(server.app).get("/").text.split("<main")[0]
 
 
 def test_the_guest_link_can_be_removed(monkeypatch):
@@ -149,23 +160,59 @@ def test_the_guest_link_can_be_removed(monkeypatch):
     assert client.get("/api/account/config").json()["guest"] is False
 
 
-# ---------- Single-screen Login/Register + Phone OTP & Signed HttpOnly Sessions ----------
+# ---------- Gate-only Auth, Salted Password Hashing, OTP+Password Register & Phone+Password Login ----------
 
 @pytest.fixture
 def auth_client(monkeypatch):
     account._otp_challenges.clear()
     account._otp_sends.clear()
+    account._login_failures.clear()
     account._users.clear()
-    for k in ("FIREBASE_PROJECT_ID", "FIREBASE_WEB_API_KEY", "FIREBASE_APP_ID", "LOGIN_MODE", "ACCOUNT_FEATURES"):
+    account._users_by_phone.clear()
+    for k in ("FIREBASE_PROJECT_ID", "FIREBASE_WEB_API_KEY", "FIREBASE_APP_ID", "LOGIN_MODE", "ACCOUNT_FEATURES", "GUEST_LINK"):
         monkeypatch.delenv(k, raising=False)
-    monkeypatch.setenv("ENV", "dev")
     yield TestClient(server.app)
     account._otp_challenges.clear()
     account._otp_sends.clear()
+    account._login_failures.clear()
     account._users.clear()
+    account._users_by_phone.clear()
 
 
-def test_register_otp_hashed_and_signed_httponly_session_cookie(auth_client):
+def test_password_hashing_uses_salted_kdf_and_never_plaintext():
+    h1 = account.hash_password("SahaYak#2026")
+    h2 = account.hash_password("SahaYak#2026")
+    assert h1.startswith(("scrypt$", "pbkdf2_sha256$"))
+    assert "SahaYak#2026" not in h1
+    assert h1 != h2  # unique random salt every time
+    assert account.verify_password("SahaYak#2026", h1) is True
+    assert account.verify_password("SahaYak#2026", h2) is True
+    assert account.verify_password("wrong-pass", h1) is False
+    assert account.verify_password("", h1) is False
+    assert account.verify_password("SahaYak#2026", "malformed") is False
+
+
+def test_no_dev_otp_leakage_in_api_or_ui(auth_client, monkeypatch):
+    monkeypatch.setenv("ENV", "dev")
+    monkeypatch.setattr(account, "_generate_otp", lambda: "739204")
+    r = auth_client.post("/api/auth/send-otp", json={
+        "mode": "register", "full_name": "Lakshmi Devi", "phone": "9876543210",
+    })
+    assert r.status_code == 200
+    assert "dev_otp" not in r.json()
+    assert "739204" not in r.text
+
+    js = auth_client.get("/static/account.js").text
+    auth_html = auth_client.get("/static/auth.html").text
+    for forbidden in ("dev_otp", "devOtp", "demoCode", "demoTitle", "demoHint"):
+        assert forbidden not in js, forbidden
+        assert forbidden not in auth_html, forbidden
+
+
+def test_register_otp_plus_password_and_returning_phone_password_login(auth_client, monkeypatch):
+    monkeypatch.setattr(account, "_generate_otp", lambda: "482913")
+
+    # 1. Send OTP for registration (plaintext OTP never stored in memory or returned)
     send = auth_client.post("/api/auth/send-otp", json={
         "mode": "register",
         "full_name": "Lakshmi Devi",
@@ -174,143 +221,176 @@ def test_register_otp_hashed_and_signed_httponly_session_cookie(auth_client):
         "state": "Telangana",
     })
     assert send.status_code == 200
-    body = send.json()
-    otp = body["dev_otp"]
-    assert re.fullmatch(r"\d{6}", otp)
+    assert "dev_otp" not in send.json()
+    stored_challenge = account._otp_challenges["9876543210"]
+    assert "482913" not in repr(stored_challenge) and stored_challenge["otp_hash"] and stored_challenge["salt"]
 
-    # Plaintext OTP is never stored in memory
-    stored = account._otp_challenges["9876543210"]
-    assert otp not in repr(stored) and stored["otp_hash"] and stored["salt"]
+    # 2. Verify OTP -> returns signed verification_token (not yet logged in)
+    ver = auth_client.post("/api/auth/verify-otp", json={"phone": "9876543210", "code": "482913"})
+    assert ver.status_code == 200 and ver.json()["verified"] is True
+    vtoken = ver.json()["verification_token"]
+    assert "bs_session=" not in ver.headers.get("set-cookie", "")
+    # Single-use OTP replay fails
+    assert auth_client.post("/api/auth/verify-otp", json={"phone": "9876543210", "code": "482913"}).status_code == 400
 
-    ver = auth_client.post("/api/auth/verify-otp", json={"phone": "9876543210", "code": otp})
-    assert ver.status_code == 200
-    set_cookie = ver.headers.get("set-cookie", "")
-    assert "bs_session=" in set_cookie
-    assert "httponly" in set_cookie.lower()
-    assert "samesite=lax" in set_cookie.lower()
+    # 3. Complete registration with password -> hashed server-side, sets signed HttpOnly cookie
+    reg = auth_client.post("/api/auth/register", json={
+        "phone": "9876543210",
+        "password": "Lakshmi#2026",
+        "full_name": "Lakshmi Devi",
+        "language": "te",
+        "state": "Telangana",
+        "verification_token": vtoken,
+    })
+    assert reg.status_code == 200
+    assert "password_hash" not in reg.text and "Lakshmi#2026" not in reg.text
+    set_cookie = reg.headers.get("set-cookie", "")
+    assert "bs_session=" in set_cookie and "httponly" in set_cookie.lower() and "samesite=lax" in set_cookie.lower()
 
-    # Session persists across requests & page refreshes skip data-gate
+    # Stored user holds salted hash, never plaintext password
+    uid = account._users_by_phone["9876543210"]
+    assert "Lakshmi#2026" not in repr(account._users[uid])
+    assert account.verify_password("Lakshmi#2026", account._users[uid]["password_hash"])
+
+    # Authenticated session mounts full main page (no data-gate)
     sess = auth_client.get("/api/auth/session").json()
     assert sess["authenticated"] is True
-    assert sess["user"]["name"] == "Lakshmi Devi"
-    assert sess["user"]["language"] == "te"
-    assert sess["user"]["state"] == "telangana"
-    assert sess["user"]["phone_hint"] == "3210"
-    assert "data-gate=" not in auth_client.get("/").text.split("<main")[0]
+    assert sess["user"]["name"] == "Lakshmi Devi" and sess["user"]["language"] == "te" and sess["user"]["state"] == "telangana"
+    main_html = auth_client.get("/").text
+    assert "data-gate=" not in main_html.split("<main")[0]
+    assert 'id="view-ask"' in main_html and 'id="spotlights-mount"' in main_html and 'id="mic"' in main_html
 
-    # Single-use OTP cannot be replayed
-    replay = auth_client.post("/api/auth/verify-otp", json={"phone": "9876543210", "code": otp})
-    assert replay.status_code == 400
+    # Duplicate registration rejected
+    dup = auth_client.post("/api/auth/send-otp", json={"mode": "register", "full_name": "Other", "phone": "9876543210"})
+    assert dup.status_code == 409
 
-    # Logout clears cookie and restores login gate
+    # 4. Logout clears cookie and returns to gate-only screen
     assert auth_client.post("/api/auth/logout").status_code == 200
     assert auth_client.get("/api/auth/session").json() == {"authenticated": False, "user": None}
-    assert '<body data-gate="login"' in auth_client.get("/").text
+    after_out = auth_client.get("/").text
+    assert '<body data-gate="login"' in after_out and 'id="view-ask"' not in after_out
+
+    # 5. Returning Login with Phone + Password
+    bad = auth_client.post("/api/auth/login", json={"phone": "9876543210", "password": "WrongPassword1"})
+    assert bad.status_code == 401
+    good = auth_client.post("/api/auth/login", json={"phone": "9876543210", "password": "Lakshmi#2026"})
+    assert good.status_code == 200
+    assert good.json()["user"]["name"] == "Lakshmi Devi"
+    assert "bs_session=" in good.headers.get("set-cookie", "")
+    assert 'id="view-ask"' in auth_client.get("/").text
 
 
-def test_dev_otp_only_exposed_when_env_is_dev(auth_client, monkeypatch):
-    monkeypatch.delenv("ENV", raising=False)
-    r1 = auth_client.post("/api/auth/send-otp", json={"mode": "login", "phone": "9876543211"})
-    assert r1.status_code == 200 and "dev_otp" not in r1.json()
+def test_register_requires_verified_otp_and_valid_password(auth_client):
+    # Missing verification token
+    r1 = auth_client.post("/api/auth/register", json={
+        "phone": "9876543211", "password": "ValidPass#1", "full_name": "Test User",
+    })
+    assert r1.status_code == 401
+    # Too-short password
+    r2 = auth_client.post("/api/auth/register", json={
+        "phone": "9876543211", "password": "short", "full_name": "Test User", "verification_token": "fake.tok",
+    })
+    assert r2.status_code == 400
 
-    monkeypatch.setenv("ENV", "prod")
-    r2 = auth_client.post("/api/auth/send-otp", json={"mode": "login", "phone": "9876543212"})
-    assert r2.status_code == 200 and "dev_otp" not in r2.json()
 
+def test_login_rate_limits_after_five_failed_passwords(auth_client, monkeypatch):
+    monkeypatch.setattr(account, "_generate_otp", lambda: "112233")
+    auth_client.post("/api/auth/send-otp", json={"mode": "register", "full_name": "Ramesh Patil", "phone": "9876543212"})
+    vtoken = auth_client.post("/api/auth/verify-otp", json={"phone": "9876543212", "code": "112233"}).json()["verification_token"]
+    auth_client.post("/api/auth/register", json={"phone": "9876543212", "password": "CorrectPass#1", "verification_token": vtoken})
+    auth_client.post("/api/auth/logout")
 
-def test_register_validates_name_and_phone(auth_client):
-    bad_name = auth_client.post("/api/auth/send-otp", json={"mode": "register", "full_name": "A", "phone": "9876543210"})
-    assert bad_name.status_code == 400
-    bad_phone = auth_client.post("/api/auth/send-otp", json={"mode": "login", "phone": "12345"})
-    assert bad_phone.status_code == 400
+    for _ in range(account.LOGIN_MAX_ATTEMPTS - 1):
+        assert auth_client.post("/api/auth/login", json={"phone": "9876543212", "password": "WrongPass#1"}).status_code == 401
+    assert auth_client.post("/api/auth/login", json={"phone": "9876543212", "password": "WrongPass#1"}).status_code == 429
+    # Locked out even with correct password during window
+    assert auth_client.post("/api/auth/login", json={"phone": "9876543212", "password": "CorrectPass#1"}).status_code == 429
 
 
 def test_otp_expires_after_five_minutes(auth_client, monkeypatch):
     clock = [1_700_000_000.0]
     monkeypatch.setattr(account, "_now", lambda: clock[0])
+    monkeypatch.setattr(account, "_generate_otp", lambda: "654321")
 
-    otp = auth_client.post("/api/auth/send-otp", json={"mode": "login", "phone": "9876543213"}).json()["dev_otp"]
+    assert auth_client.post("/api/auth/send-otp", json={
+        "mode": "register", "full_name": "Asha Rao", "phone": "9876543213",
+    }).status_code == 200
     clock[0] += account.OTP_TTL_SECONDS + 1
-    res = auth_client.post("/api/auth/verify-otp", json={"phone": "9876543213", "code": otp})
+    res = auth_client.post("/api/auth/verify-otp", json={"phone": "9876543213", "code": "654321"})
     assert res.status_code == 400 and "expired" in res.json()["detail"].lower()
     assert "9876543213" not in account._otp_challenges
 
 
-def test_wrong_otp_attempt_limit_locks_out_after_five_tries(auth_client):
-    otp = auth_client.post("/api/auth/send-otp", json={"mode": "login", "phone": "9876543214"}).json()["dev_otp"]
-    wrong = "000000" if otp != "000000" else "999999"
+def test_wrong_otp_attempt_limit_locks_out_after_five_tries(auth_client, monkeypatch):
+    monkeypatch.setattr(account, "_generate_otp", lambda: "554433")
+    assert auth_client.post("/api/auth/send-otp", json={
+        "mode": "register", "full_name": "Kiran Kumar", "phone": "9876543214",
+    }).status_code == 200
 
     for i in range(account.OTP_MAX_ATTEMPTS - 1):
-        r = auth_client.post("/api/auth/verify-otp", json={"phone": "9876543214", "code": wrong})
+        r = auth_client.post("/api/auth/verify-otp", json={"phone": "9876543214", "code": "000000"})
         assert r.status_code == 400, i
 
-    fifth = auth_client.post("/api/auth/verify-otp", json={"phone": "9876543214", "code": wrong})
+    fifth = auth_client.post("/api/auth/verify-otp", json={"phone": "9876543214", "code": "000000"})
     assert fifth.status_code == 429
     assert "9876543214" not in account._otp_challenges
-
-    # Even the real OTP is rejected once locked out
-    after = auth_client.post("/api/auth/verify-otp", json={"phone": "9876543214", "code": otp})
-    assert after.status_code == 400
+    # Real OTP rejected once locked out
+    assert auth_client.post("/api/auth/verify-otp", json={"phone": "9876543214", "code": "554433"}).status_code == 400
 
 
 def test_otp_resend_cooldown_is_enforced(auth_client, monkeypatch):
     clock = [1_700_000_000.0]
     monkeypatch.setattr(account, "_now", lambda: clock[0])
 
-    assert auth_client.post("/api/auth/send-otp", json={"mode": "login", "phone": "9876543215"}).status_code == 200
-    too_soon = auth_client.post("/api/auth/send-otp", json={"mode": "login", "phone": "9876543215"})
+    payload = {"mode": "register", "full_name": "Sita Devi", "phone": "9876543215"}
+    assert auth_client.post("/api/auth/send-otp", json=payload).status_code == 200
+    too_soon = auth_client.post("/api/auth/send-otp", json=payload)
     assert too_soon.status_code == 429 and int(too_soon.headers["retry-after"]) >= 1
 
     clock[0] += account.OTP_COOLDOWN_SECONDS + 1
-    assert auth_client.post("/api/auth/send-otp", json={"mode": "login", "phone": "9876543215"}).status_code == 200
+    assert auth_client.post("/api/auth/send-otp", json=payload).status_code == 200
 
 
-def test_returning_login_restores_profile_and_rejects_tampered_or_expired_cookie(auth_client, monkeypatch):
-    clock = [1_700_000_000.0]
-    monkeypatch.setattr(account, "_now", lambda: clock[0])
-
-    # Register first
-    otp1 = auth_client.post("/api/auth/send-otp", json={
-        "mode": "register", "full_name": "Ramesh Patil", "phone": "9876543216",
-        "language": "hi", "state": "Maharashtra",
-    }).json()["dev_otp"]
-    assert auth_client.post("/api/auth/verify-otp", json={"phone": "9876543216", "code": otp1}).status_code == 200
-    assert auth_client.post("/api/auth/logout").status_code == 200
-
-    # Returning login restores registered name, language, state
-    clock[0] += account.OTP_COOLDOWN_SECONDS + 1
-    otp2 = auth_client.post("/api/auth/send-otp", json={"mode": "login", "phone": "9876543216"}).json()["dev_otp"]
-    ver = auth_client.post("/api/auth/verify-otp", json={"phone": "9876543216", "code": otp2})
-    assert ver.status_code == 200
-    assert ver.json()["user"]["name"] == "Ramesh Patil"
-    assert ver.json()["user"]["language"] == "hi"
-    assert ver.json()["user"]["state"] == "maharashtra"
-
-    # Tampered cookie is rejected
+def test_tampered_and_expired_session_cookies_are_rejected(auth_client):
     bad_client = TestClient(server.app)
     bad_client.cookies.set(account.SESSION_COOKIE, "tampered.signature")
     assert bad_client.get("/api/auth/session").json()["authenticated"] is False
+    assert '<body data-gate="login"' in bad_client.get("/").text
 
-    # Expired cookie is rejected
-    expired_token = account.sign_session({"uid": "u_test"}, now=clock[0] - account.SESSION_TTL_SECONDS - 10)
-    assert account.read_session(expired_token, now=clock[0]) is None
+    expired_token = account.sign_session({"uid": "u_test"}, now=1_000_000.0)
+    assert account.read_session(expired_token, now=1_000_000.0 + account.SESSION_TTL_SECONDS + 10) is None
 
 
-def test_firebase_id_token_exchanges_for_signed_httponly_cookie(sms):
+def test_guest_pass_respects_guest_link_flag(auth_client, monkeypatch):
+    # Default: guest allowed -> unlocks main page while session stays unauthenticated
+    r = auth_client.post("/api/auth/guest")
+    assert r.status_code == 200
+    assert auth_client.get("/api/auth/session").json()["authenticated"] is False
+    assert 'id="view-ask"' in auth_client.get("/").text
+
+    # GUEST_LINK=off blocks guest pass and restores gate-only screen
+    monkeypatch.setenv("GUEST_LINK", "off")
+    c2 = TestClient(server.app)
+    assert c2.post("/api/auth/guest").status_code == 403
+    assert '<body data-gate="login"' in c2.get("/").text and 'id="view-ask"' not in c2.get("/").text
+
+
+def test_firebase_register_and_id_token_cookie_exchange(sms):
+    account._users.clear()
+    account._users_by_phone.clear()
     c = TestClient(server.app)
     assert c.post("/api/auth/firebase", json={}).status_code == 401
     assert c.post("/api/auth/firebase", headers={"Authorization": "Bearer nope"}, json={}).status_code == 401
 
-    r = c.post("/api/auth/firebase", headers=auth("fbuser1"), json={
-        "full_name": "Aarav Kulkarni", "phone": "+919876543219", "language": "en", "state": "Maharashtra",
+    # Register via Firebase ID token + password
+    reg = c.post("/api/auth/register", headers=auth("fbuser1"), json={
+        "phone": "+919876543219", "password": "FirebasePass#1",
+        "full_name": "Aarav Kulkarni", "language": "en", "state": "Maharashtra",
     })
-    assert r.status_code == 200
-    assert "bs_session=" in r.headers.get("set-cookie", "")
+    assert reg.status_code == 200
+    assert "bs_session=" in reg.headers.get("set-cookie", "")
     sess = c.get("/api/auth/session").json()
-    assert sess["authenticated"] is True
-    assert sess["user"]["uid"] == "fbuser1"
-    assert sess["user"]["name"] == "Aarav Kulkarni"
-    assert sess["user"]["mode"] == "firebase"
+    assert sess["authenticated"] is True and sess["user"]["uid"] == "fbuser1" and sess["user"]["mode"] == "firebase"
 
 
 def test_firebase_env_vars_automatically_enable_sms_mode(monkeypatch):
@@ -320,3 +400,24 @@ def test_firebase_env_vars_automatically_enable_sms_mode(monkeypatch):
     assert client.get("/api/account/config").json()["login"] == "sms"
     monkeypatch.setenv("LOGIN_MODE", "demo")
     assert client.get("/api/account/config").json()["login"] == "demo"
+
+
+def test_static_css_js_revalidate_and_stale_cookies_are_cleared(auth_client):
+    for path in ("/static/look.css", "/static/account.js"):
+        r = auth_client.get(path)
+        assert r.status_code == 200
+        assert "no-cache" in r.headers.get("cache-control", "").lower()
+
+    # Stale/invalid session cookie on GET / returns gate-only screen AND clears the dead cookie
+    c = TestClient(server.app)
+    c.cookies.set(account.SESSION_COOKIE, "stale.invalid")
+    r = c.get("/")
+    assert '<body data-gate="login"' in r.text and 'id="view-ask"' not in r.text
+    set_cookies = " ".join(r.headers.get_list("set-cookie")).lower()
+    assert "bs_session=" in set_cookies and ("max-age=0" in set_cookies or "expires=" in set_cookies)
+
+    # Layout guardrails: no harsh diagonal slice, clean z-index layering, <860px stack & min-width:0
+    css = auth_client.get("/static/look.css").text
+    assert "52%,#F6F2EA 52%" not in css
+    assert "@media (max-width:860px)" in css
+    assert "min-width:0" in css and "z-index:0" in css and "z-index:1" in css

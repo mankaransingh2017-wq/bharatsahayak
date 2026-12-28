@@ -10,9 +10,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&display=swap">
 
-<link rel="stylesheet" href="/static/account.css">
-<link rel="stylesheet" href="/static/look.css">
-<link rel="stylesheet" href="/static/apply.css">
+<link rel="stylesheet" href="/static/account.css?v=20261228v3">
+<link rel="stylesheet" href="/static/look.css?v=20261228v3">
+<link rel="stylesheet" href="/static/apply.css?v=20261228v3">
 </head>
 <body>
 <a class="skip-link" href="#log">Skip to main content</a>
@@ -26,13 +26,17 @@
 <div id="view-ask">
 <main id="log">
   <section class="hero" id="hero">
-    <div class="opening">
-      <div>
-        <h2 data-t="h">Find the government schemes you really qualify for</h2>
-        <p class="lead" data-t="lead">Say it or type it. We check each scheme’s rules and end date, and list the papers you need.</p>
+    <div class="hero-banner">
+      <div class="opening">
+        <div>
+          <h2 data-t="h">Find the government schemes you really qualify for</h2>
+          <p class="lead" data-t="lead">Say it or type it. We check each scheme’s rules and end date, and list the papers you need.</p>
+        </div>
+        <div class="pick"><p data-t="lang">Choose your language</p><div class="langs" id="langs" role="group" aria-label="Language"></div></div>
       </div>
-      <div class="pick"><p data-t="lang">Choose your language</p><div class="langs" id="langs" role="group" aria-label="Language"></div></div>
+      <p class="examples"><span data-t="ex">See an example:</span><button data-demo="lakshmi">a pickle business (Telugu)</button><button data-demo="farmer">a farmer (Hindi)</button><button data-demo="student">a student (English)</button></p>
     </div>
+    <section id="spotlights-mount" class="spotlights" aria-label="Popular scheme spotlights"></section>
     <h3 data-t="ask">What do you need help with?</h3>
     <div class="street">
       <button class="topic" data-topic="business" style="--s:#e5301f;--f:#fff"><span class="sign">Business</span><svg viewBox="0 0 200 172" aria-hidden="true"><path d="M8 0h184v172H8z" fill="#f2437c"/><path d="M24 10h152v128H24z" fill="#5b1238"/><g transform="translate(52 136) scale(0.84)"><path d="M-20 0h40v-6q8-6 8-20V-46q0-12-12-16h-32q-12 4-12 16v20q0 14 8 20z" fill="#fff3d0"/><path d="M-28-38v-8q0-12 12-16h32q12 4 12 16v8z" fill="#b5541c"/><rect x="-15" y="-74" width="30" height="13" rx="4" fill="#b5541c"/></g><g transform="translate(100 136) scale(0.98)"><path d="M-20 0h40v-6q8-6 8-20V-46q0-12-12-16h-32q-12 4-12 16v20q0 14 8 20z" fill="#fff"/><path d="M-28-38v-8q0-12 12-16h32q12 4 12 16v8z" fill="#0fa39b"/><rect x="-15" y="-74" width="30" height="13" rx="4" fill="#0fa39b"/></g><g transform="translate(148 136) scale(0.84)"><path d="M-20 0h40v-6q8-6 8-20V-46q0-12-12-16h-32q-12 4-12 16v20q0 14 8 20z" fill="#fff3d0"/><path d="M-28-38v-8q0-12 12-16h32q12 4 12 16v8z" fill="#e5301f"/><rect x="-15" y="-74" width="30" height="13" rx="4" fill="#e5301f"/></g><path d="M14 136h172v36H14z" fill="#0fa39b"/><path d="M14 136h172v7H14z" fill="#fff"/><path d="M10 0h30v26a15 15 0 0 1-30 0z" fill="#fff"/><path d="M40 0h30v26a15 15 0 0 1-30 0z" fill="#ffc21a"/><path d="M70 0h30v26a15 15 0 0 1-30 0z" fill="#fff"/><path d="M100 0h30v26a15 15 0 0 1-30 0z" fill="#ffc21a"/><path d="M130 0h30v26a15 15 0 0 1-30 0z" fill="#fff"/><path d="M160 0h30v26a15 15 0 0 1-30 0z" fill="#ffc21a"/></svg></button>
@@ -42,7 +46,6 @@
       <button class="topic" data-topic="home" style="--s:#0b2a6b;--f:#fff"><span class="sign">Home</span><svg viewBox="0 0 200 172" aria-hidden="true"><path d="M8 0h184v172H8z" fill="#0fa39b"/><path d="M24 10h152v128H24z" fill="#d6f1fb"/><path d="M56 88h88v48H56z" fill="#fff3d0"/><path d="M42 92l58-42 58 42z" fill="#e5301f"/><path d="M90 104h22v32H90z" fill="#0b2a6b"/><path d="M65 100h16v16H65zM121 100h16v16h-16z" fill="#1c9ad6"/><path d="M132 58h11v20h-11z" fill="#a81c10"/><path d="M14 136h172v36H14z" fill="#13904f"/><path d="M14 136h172v7H14z" fill="#fff"/><path d="M10 0h30v26a15 15 0 0 1-30 0z" fill="#ffc21a"/><path d="M40 0h30v26a15 15 0 0 1-30 0z" fill="#fff"/><path d="M70 0h30v26a15 15 0 0 1-30 0z" fill="#ffc21a"/><path d="M100 0h30v26a15 15 0 0 1-30 0z" fill="#fff"/><path d="M130 0h30v26a15 15 0 0 1-30 0z" fill="#ffc21a"/><path d="M160 0h30v26a15 15 0 0 1-30 0z" fill="#fff"/></svg></button>
       <button class="topic" data-topic="pension" style="--s:#fff;--f:#e5301f"><span class="sign">Pension and insurance</span><svg viewBox="0 0 200 172" aria-hidden="true"><path d="M8 0h184v172H8z" fill="#ff8a1f"/><path d="M24 10h152v128H24z" fill="#0f3a8c"/><path d="M100 50a50 42 0 0 1 50 44q-8-9-16.700 0q-8-9-16.700 0q-8-9-16.600 0q-8-9-16.700 0q-8-9-16.700 0q-8-9-16.600 0a50 42 0 0 1 50-44z" fill="#ffc21a"/><path d="M100 50q-17 14-16.700 44q8-9 16.700 0q8-9 16.700 0q0-30-16.700-44z" fill="#e5301f"/><path d="M100 94v32q0 8-7 8t-7-7" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="146" cy="130" rx="17" ry="6" fill="#fff3d0" stroke="#b5741c" stroke-width="2"/><ellipse cx="146" cy="122" rx="17" ry="6" fill="#ffc21a" stroke="#b5741c" stroke-width="2"/><ellipse cx="146" cy="114" rx="17" ry="6" fill="#fff3d0" stroke="#b5741c" stroke-width="2"/><path d="M14 136h172v36H14z" fill="#e5301f"/><path d="M14 136h172v7H14z" fill="#fff"/><path d="M10 0h30v26a15 15 0 0 1-30 0z" fill="#fff"/><path d="M40 0h30v26a15 15 0 0 1-30 0z" fill="#0fa39b"/><path d="M70 0h30v26a15 15 0 0 1-30 0z" fill="#fff"/><path d="M100 0h30v26a15 15 0 0 1-30 0z" fill="#0fa39b"/><path d="M130 0h30v26a15 15 0 0 1-30 0z" fill="#fff"/><path d="M160 0h30v26a15 15 0 0 1-30 0z" fill="#0fa39b"/></svg></button>
     </div>
-    <p class="examples"><span data-t="ex">See an example:</span><button data-demo="lakshmi">a pickle business (Telugu)</button><button data-demo="farmer">a farmer (Hindi)</button><button data-demo="student">a student (English)</button></p>
     <details class="how"><summary data-t="how">How it works</summary>
     <ol>
         <li><b>Main agent</b> (Gemini) understands you and asks only for missing facts.</li>
@@ -67,8 +70,9 @@
 <section id="view-mine" class="view"></section>
 <section id="view-news" class="view"></section>
 <section id="view-login" class="view"></section>
-<script src="/static/account.js" onerror="delete document.body.dataset.gate"></script>
-<script src="/static/apply.js"></script>
+<script src="/static/account.js?v=20261228v3" onerror="delete document.body.dataset.gate"></script>
+<script src="/static/apply.js?v=20261228v3"></script>
+<script src="/static/spotlights.js?v=20261228v3"></script>
 <script>
 let sessionId = null, busy = false, sampleChat = false;
 const log = document.getElementById('log'), statusEl = document.getElementById('status'), input = document.getElementById('text');
@@ -120,6 +124,7 @@ function showLang(code){
   document.querySelectorAll('[data-topic]').forEach(e=>{ e.firstElementChild.textContent=t.topics[e.dataset.topic]; });
   document.querySelectorAll('.examples [data-demo]').forEach(e=>{ e.textContent=t.eg[e.dataset.demo]; });
   document.querySelectorAll('#langs button').forEach(e=>e.setAttribute('aria-pressed',e.lang===chosen));
+  window.Spotlights?.setLang(code);
 }
 // One function for every language control on the page (and for the account screens' bs:lang event)
 function setLang(code){
@@ -201,20 +206,62 @@ function benefit(b){
 }
 function renderCard(c, T){
   const d=el('article','card '+c.label.replace(/ /g,'-')), top=el('header'), body=el('div','body');
+  const du=c.detail_ui||{};
   const b=c.benefit, lost=c.label==='Verify', out=c.label==='Not eligible';  // no large amount on a scheme that has ended or doesn't fit
   top.appendChild(el('span','badge',c.label_text||c.label));
   if(b && !lost && !out) top.appendChild(benefit(b));
-  top.appendChild(el('h3',null,c.name)); d.append(top,body);
+  top.appendChild(el('h3',null,c.name));
+  // At-a-glance civic strip: agency, benefit/deadline pill, and verification status
+  const glance=el('div','glance-strip');
+  if(c.agency_text) glance.appendChild(el('span','glance-pill agency',c.agency_text));
+  if(c.benefit_type_text) glance.appendChild(el('span','glance-pill kind-pill',c.benefit_type_text));
+  if(c.deadline_text) glance.appendChild(el('span','glance-pill deadline-pill',c.deadline_text));
+  if(c.source_check==='live_ok') glance.appendChild(el('span','glance-pill live-pill',du.opened_live||T('opened','Verified live')));
+  else if(c.last_checked) glance.appendChild(el('span','glance-pill date-pill',(du.last_checked||'Checked')+' '+c.last_checked));
+  if(glance.childNodes.length) top.appendChild(glance);
+  d.append(top,body);
   if(!b && c.estimated_benefit_inr && c.label==='Verified'){ const a=el('p','amt',rupees(c.estimated_benefit_inr)); a.prepend(el('small',null,T('about','about')+' ')); body.appendChild(a); }
-  const sum=el('p','sum'); if(!b && c.benefit_type_text) sum.appendChild(el('b','kind',c.benefit_type_text)); sum.append(' '+(c.about||c.benefit_summary)); body.appendChild(sum);
-  for(const w of c.why||[]) body.appendChild(el('p','why',w));
+  const sumSec=el('div','card-sec');
+  sumSec.appendChild(el('p','card-sec-label',du.what_you_get||'What you get'));
+  const sum=el('p','sum'); if(!b && c.benefit_type_text) sum.appendChild(el('b','kind',c.benefit_type_text)); sum.append(' '+(c.about||c.benefit_summary)); sumSec.appendChild(sum); body.appendChild(sumSec);
+  if((c.why&&c.why.length) || (c.checks&&c.checks.length)){
+    const whySec=el('div','card-sec');
+    whySec.appendChild(el('p','card-sec-label', c.label==='Verified' ? (du.why_qualify||'Why you qualify') : (du.why_not||'Why it needs checking or doesn\'t fit')));
+    for(const w of c.why||[]) whySec.appendChild(el('p','why',w));
+    if(c.label==='Verified' && c.checks && c.checks.length){
+      const passed=c.checks.filter(k=>k.result==='pass').slice(0,3);
+      if(passed.length){
+        const ul=el('ul','qual-highlights');
+        for(const k of passed) ul.appendChild(el('li',null,k.rule+(k.value!=null&&k.value!==''?' ('+T('you','you')+': '+k.value+')':'')));
+        whySec.appendChild(ul);
+      }
+    }
+    if(c.checks && c.checks.length){ // "How I decided": the rules engine's own result for each rule
+      const det=el('details','rules'); det.appendChild(el('summary',null,T('how','How I decided')));
+      for(const k of c.checks) det.appendChild(el('div','chk '+k.result, k.rule+(k.value!=null&&k.value!==''?' ('+T('you','you')+': '+k.value+')':'')));
+      if(!c.rules_reviewed) det.appendChild(el('p','draft',T('draft','Rules are a draft summary. Confirm on the official site.')));
+      whySec.appendChild(det);
+    }
+    body.appendChild(whySec);
+  }
   if(b && lost) body.appendChild(benefit(b));  // small and grey, after the warning
+  if(c.watch_out && c.watch_out.length && !out){
+    const wo=el('div','watch-out');
+    wo.appendChild(el('p','card-sec-label',du.watch_out||'Important watch-out'));
+    for(const note of c.watch_out) wo.appendChild(el('p','watch-out-line',note));
+    body.appendChild(wo);
+  }
   if(c.alternative){ const a=el('p','alt',T('alt','A working option you also qualify for:')+' '); a.appendChild(el('b',null,c.alternative.name)); if(c.alternative.source_check==='unreachable') a.append(' '+T('alt_unreachable','')); body.appendChild(a); }
-  if(c.checks && c.checks.length){ // "How I decided": the rules engine's own result for each rule
-    const det=el('details','rules'); det.appendChild(el('summary',null,T('how','How I decided')));
-    for(const k of c.checks) det.appendChild(el('div','chk '+k.result, k.rule+(k.value!=null&&k.value!==''?' ('+T('you','you')+': '+k.value+')':'')));
-    if(!c.rules_reviewed) det.appendChild(el('p','draft',T('draft','Rules are a draft summary. Confirm on the official site.')));
-    body.appendChild(det);
+  if(c.card_docs && c.card_docs.length){
+    const dSec=el('div','card-sec');
+    dSec.appendChild(el('p','card-sec-label',du.docs_needed||'Documents you\'ll need'));
+    const chips=el('div','card-docs');
+    for(const doc of c.card_docs){
+      const ch=el('span',doc.have?'doc-chip have':'doc-chip missing',doc.document);
+      ch.append(' · ',el('b',null,doc.status_text));
+      chips.appendChild(ch);
+    }
+    dSec.appendChild(chips); body.appendChild(dSec);
   }
   const m=el('p','meta');
   if(c.label!=='Not eligible' && c.apply_url && c.apply_ok===false) body.appendChild(el('p','down',T('apply_down','Apply page not opening right now. Try later or ask at')+' '+(c.apply_help||'')));
@@ -328,6 +375,7 @@ async function send(text, prefix){
   finally{ setBusy(false); }
 }
 fillLangs();
+window.BharatSend = text => { sessionId=null; send(text); };
 document.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>{ sessionId=null; send((SAY[document.documentElement.lang]||SAY.en).say[b.dataset.topic]); });
 document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{ sessionId=null; send(DEMOS[b.dataset.demo]); });
 document.getElementById('send').onclick=()=>send(input.value);

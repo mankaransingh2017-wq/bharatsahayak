@@ -1,5 +1,5 @@
 /* "Help me apply" kit drawer & printable one-page office letter.
-   Cohesive Modern Indian Civic / DPI styling matching look.css tokens, >=44px targets, 360px safe. */
+   Harmonized with the Flagship Indian DPI palette (#0F1D3A, #163A5F, #E06D1F, #157A4B, #B45309, #F6F2EA). */
 
 .apply-row {
   display: flex;
@@ -14,10 +14,10 @@
   justify-content: center;
   min-height: 44px;
   padding: 6px 18px;
-  border: 1.5px solid var(--indigo, #1A2B4C);
+  border: 1.5px solid var(--indigo, #0F1D3A);
   border-radius: 8px;
   background: var(--surface, #FFFFFF);
-  color: var(--indigo, #1A2B4C);
+  color: var(--indigo, #0F1D3A);
   font-size: 15.5px;
   font-weight: 700;
   line-height: 1.25;
@@ -25,18 +25,18 @@
 }
 
 .apply-toggle:hover {
-  background: var(--paper-soft, #F3EEE5);
+  background: var(--paper-soft, #EFE9DC);
 }
 
 .apply-toggle[aria-expanded="true"] {
-  background: var(--indigo, #1A2B4C);
+  background: linear-gradient(135deg, #0F1D3A 0%, #163A5F 100%);
   color: #FFFFFF;
 }
 
 .apply-pause-note {
   padding: 10px 14px;
   border-radius: 8px;
-  background: var(--amber-soft, #FEF4E1);
+  background: var(--amber-soft, #FEF3DC);
   border: 1px solid #F2D399;
   border-left: 4px solid var(--amber, #B45309);
   color: #7C3A06;
@@ -49,9 +49,9 @@
   margin-top: 14px;
   padding: 16px 18px;
   border-radius: 10px;
-  background: var(--paper, #FAF7F2);
-  border: 1px solid var(--line, #E4DDD2);
-  border-left: 3.5px solid var(--indigo, #1A2B4C);
+  background: var(--paper, #F6F2EA);
+  border: 1px solid var(--line, #E2DACB);
+  border-left: 4px solid var(--indigo-mid, #163A5F);
   max-width: 100%;
   overflow-wrap: anywhere;
   overscroll-behavior: contain;
@@ -64,7 +64,7 @@
 .apply-deadline {
   padding: 9px 13px;
   border-radius: 8px;
-  background: var(--amber-soft, #FEF4E1);
+  background: var(--amber-soft, #FEF3DC);
   border: 1px solid #F2D399;
   color: #7C3A06;
   font-weight: 700;
@@ -82,7 +82,7 @@
 .apply-sec h4 {
   font-size: 16px;
   font-weight: 700;
-  color: var(--indigo, #1A2B4C);
+  color: var(--indigo, #0F1D3A);
   margin: 0 0 7px;
   line-height: 1.35;
 }
@@ -90,7 +90,7 @@
 .apply-steps {
   margin: 0;
   padding-left: 22px;
-  color: var(--indigo, #1A2B4C);
+  color: var(--indigo, #0F1D3A);
 }
 
 .apply-steps li {
@@ -101,7 +101,7 @@
 
 .apply-office {
   font-weight: 600;
-  color: var(--indigo, #1A2B4C);
+  color: var(--indigo, #0F1D3A);
   line-height: 1.5;
   font-size: 15.5px;
 }
@@ -113,7 +113,7 @@
   margin-top: 8px;
   padding: 6px 16px;
   border-radius: 8px;
-  background: var(--saffron, #C85A17);
+  background: linear-gradient(135deg, #E06D1F 0%, #C85A17 100%);
   color: #FFFFFF;
   font-size: 15px;
   font-weight: 700;
@@ -122,7 +122,7 @@
 }
 
 .apply-portal-link:hover {
-  background: var(--saffron-hover, #A9470D);
+  background: var(--saffron-hover, #BE5410);
 }
 
 .apply-papers {
@@ -131,7 +131,7 @@
   padding: 0;
   background: var(--surface, #FFFFFF);
   border-radius: 8px;
-  border: 1px solid var(--line, #E4DDD2);
+  border: 1px solid var(--line, #E2DACB);
 }
 
 .apply-papers li {
@@ -145,7 +145,7 @@
 }
 
 .apply-papers li + li {
-  border-top: 1px solid var(--line, #E4DDD2);
+  border-top: 1px solid var(--line, #E2DACB);
 }
 
 .paper-st {
@@ -168,13 +168,13 @@
   padding: 10px 13px;
   border-radius: 8px;
   background: var(--surface, #FFFFFF);
-  border: 1px dashed var(--line-strong, #CFC5B5);
+  border: 1px dashed var(--line-strong, #CCC1AE);
 }
 
 .apply-also-title {
   font-size: 14px;
   font-weight: 700;
-  color: var(--muted, #4B5870);
+  color: var(--muted, #475569);
   margin-bottom: 5px;
 }
 
@@ -183,7 +183,7 @@
   margin: 0;
   padding-left: 20px;
   font-size: 15px;
-  color: var(--indigo, #1A2B4C);
+  color: var(--indigo, #0F1D3A);
 }
 
 .apply-also li,
@@ -195,15 +195,15 @@
 .apply-confidence {
   font-size: 13.5px;
   font-weight: 600;
-  color: var(--muted, #4B5870);
+  color: var(--muted, #475569);
   padding: 7px 11px;
   border-radius: 6px;
-  background: var(--paper-soft, #F3EEE5);
-  border: 1px solid var(--line, #E4DDD2);
+  background: var(--paper-soft, #EFE9DC);
+  border: 1px solid var(--line, #E2DACB);
 }
 
 .apply-confidence.conf-official {
-  background: var(--emerald-soft, #E7F4ED);
+  background: var(--emerald-soft, #E6F5ED);
   border-color: #B7DEC8;
   color: #0F5434;
 }
@@ -211,7 +211,7 @@
 .apply-warning {
   padding: 10px 13px;
   border-radius: 8px;
-  background: var(--amber-soft, #FEF4E1);
+  background: var(--amber-soft, #FEF3DC);
   border: 1px solid #F2D399;
   border-left: 3.5px solid var(--amber, #B45309);
   color: #7C3A06;
@@ -228,7 +228,7 @@
   padding: 6px 20px;
   border: 0;
   border-radius: 8px;
-  background: var(--indigo, #1A2B4C);
+  background: linear-gradient(135deg, #0F1D3A 0%, #163A5F 100%);
   color: #FFFFFF;
   font-size: 15.5px;
   font-weight: 700;
@@ -236,7 +236,7 @@
 }
 
 .apply-make-letter:hover {
-  background: var(--indigo-deep, #12203A);
+  background: var(--indigo-deep, #0A1428);
 }
 
 /* ---- Printable one-page office letter sheet ---- */
@@ -246,16 +246,16 @@
 
 .letter-sheet {
   background: #FFFFFF;
-  color: var(--indigo, #1A2B4C);
-  border: 1px solid var(--line-strong, #CFC5B5);
-  border-top: 3px solid var(--indigo, #1A2B4C);
+  color: var(--indigo, #0F1D3A);
+  border: 1px solid var(--line-strong, #CCC1AE);
+  border-top: 3px solid var(--indigo, #0F1D3A);
   border-radius: 8px;
   padding: 18px 20px;
   font-size: 15px;
   line-height: 1.6;
   max-width: 100%;
   overflow-wrap: anywhere;
-  box-shadow: 0 1px 3px rgba(26, 43, 76, 0.06);
+  box-shadow: 0 1px 3px rgba(15, 29, 58, 0.06);
 }
 
 .letter-sheet + .letter-sheet {
@@ -267,9 +267,9 @@
   margin-bottom: 10px;
   padding: 3px 9px;
   border-radius: 999px;
-  background: var(--paper-soft, #F3EEE5);
-  border: 1px solid var(--line, #E4DDD2);
-  color: var(--indigo, #1A2B4C);
+  background: var(--paper-soft, #EFE9DC);
+  border: 1px solid var(--line, #E2DACB);
+  color: var(--indigo, #0F1D3A);
   font-size: 12.5px;
   font-weight: 700;
 }
@@ -286,7 +286,7 @@
 .letter-subject {
   font-weight: 700;
   margin-bottom: 10px;
-  color: var(--indigo, #1A2B4C);
+  color: var(--indigo, #0F1D3A);
 }
 
 .letter-opening {
@@ -313,7 +313,7 @@
 .letter-blanks {
   margin: 12px 0;
   padding-top: 8px;
-  border-top: 1px dashed var(--line-strong, #CFC5B5);
+  border-top: 1px dashed var(--line-strong, #CCC1AE);
 }
 
 .letter-blank-row {
@@ -334,10 +334,10 @@
 .letter-bottom {
   margin-top: 14px;
   padding-top: 9px;
-  border-top: 1px solid var(--line, #E4DDD2);
+  border-top: 1px solid var(--line, #E2DACB);
   font-size: 13px;
   font-style: italic;
-  color: var(--muted, #4B5870);
+  color: var(--muted, #475569);
 }
 
 .letter-actions {
@@ -352,7 +352,7 @@
   padding: 6px 18px;
   border: 0;
   border-radius: 8px;
-  background: var(--indigo, #1A2B4C);
+  background: var(--indigo, #0F1D3A);
   color: #FFFFFF;
   font-size: 15px;
   font-weight: 700;
@@ -360,7 +360,7 @@
 }
 
 .letter-actions button:hover {
-  background: var(--indigo-deep, #12203A);
+  background: var(--indigo-deep, #0A1428);
 }
 
 .letter-actions .letter-wa {

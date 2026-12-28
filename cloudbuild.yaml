@@ -1,0 +1,58 @@
+# Minimal Cloud Build pipeline for BharatSahayak (asia-south1, <= $5/month budget defaults).
+# Trigger manually:
+#   gcloud builds submit --project=gemini-sprints26hyd-1329 --region=asia-south1 \
+#     --config=cloudbuild.yaml --substitutions=_IMAGE_TAG=$(git rev-parse --short HEAD)
+substitutions:
+  _REGION: asia-south1
+  _REPO: bharatsahayak
+  _SERVICE: bharatsahayak
+  _RUNTIME_SA: bharatsahayak-run@gemini-sprints26hyd-1329.iam.gserviceaccount.com
+  _MIN_INSTANCES: "0"      # Scale-to-zero keeps cost <= $5/mo; override to "1" only during live demo window
+  _MAX_INSTANCES: "1"      # Single instance required for in-memory chat sessions & daily cap counter
+  _MEMORY: 512Mi           # Bump to 1Gi only if RSS approaches limit under load
+  _GEMINI4: review
+  _LANGUAGES: "en;hi;te"
+  _IMAGE_TAG: latest
+
+steps:
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:${_IMAGE_TAG}"
+      - .
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:${_IMAGE_TAG}"
+
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - "${_SERVICE}"
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:${_IMAGE_TAG}
+      - --region=${_REGION}
+      - --service-account=${_RUNTIME_SA}
+      - --no-invoker-iam-check
+      - --min-instances=${_MIN_INSTANCES}
+      - --max-instances=${_MAX_INSTANCES}
+      - --memory=${_MEMORY}
+      - --cpu=1
+      - --cpu-throttling
+      - --cpu-boost
+      - --timeout=300
+      - --set-env-vars=GOOGLE_GENAI_USE_VERTEXAI=FALSE,DAILY_REQUEST_LIMIT=400,GEMINI4=${_GEMINI4},LANGUAGES=${_LANGUAGES}
+      - --set-secrets=GOOGLE_API_KEY=gemini-api-key:latest
+      - --quiet
+
+images:
+  - "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:${_IMAGE_TAG}"
+
+options:
+  logging: CLOUD_LOGGING_ONLY

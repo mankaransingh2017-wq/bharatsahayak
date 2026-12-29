@@ -135,7 +135,7 @@ To be open with the judges about what was done when, and with which tools:
 
 **Built in Google Antigravity:**
 - 27 Dec: the Hindi farmer story, its button, link and rules test.
-- 28 Dec: the scheme-fact corrections, "Help me apply" with its letters, the redesign, the login and register page, the spotlights and the detailed scheme cards.
+- 28 Dec: the scheme-fact corrections, "Help me apply" with its letters, the redesign, the login and register page, the scheme spotlights, detailed cards and citizen tools, and the Cloud Build files.
 - 29 Dec: the certificate photo suggestions with a Yes/No step.
 
 **29 Dec, outside Antigravity, with the same tools:** testing, the Cloud Run deploy, and small fixes: story links that stopped at the login page, filter button styling, the privacy wording, and a backup official page for MUDRA.

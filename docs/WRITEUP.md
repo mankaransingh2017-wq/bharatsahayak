@@ -1,97 +1,95 @@
-# BharatSahayak: from "which scheme can help me?" to a checked plan, in your language
+# BharatSahayak: the government schemes you really qualify for, in your language
 
-*Draft writeup for the Gemini 4 Sprints submission. About 1,150 words (Kaggle limit was 1,500 in Bangalore). Replace the links before posting.*
+**Subtitle:** Speak or type in Telugu, Hindi or English. Gemini understands you, code checks the rules, and official sources are checked the same day.
 
-**Live app:** YOUR-SERVICE-URL · **Code:** YOUR-REPO-URL · **Video:** YOUR-VIDEO-LINK
+**Live app:** https://bharatsahayak-576495991994.asia-south1.run.app · **Code:** https://github.com/mankaransingh2017-wq/bharatsahayak · **Video:** [VIDEO-LINK]
+
+**To test it:** open the live app and tap **Continue as guest**. No account is needed. Or open a sample story directly: [Lakshmi's pickle business in Telugu](https://bharatsahayak-576495991994.asia-south1.run.app/#try=lakshmi).
 
 ## The problem
 
-India has hundreds of central and state schemes for small businesses, farmers, students and families. Many people who qualify never apply. They don't know which schemes exist or whether they qualify, most scheme pages are in English, and some schemes end without much notice.
+India has hundreds of central and state schemes for small businesses, farmers, students and families. Many people who qualify never apply. They don't know which schemes exist or whether they qualify, most scheme pages are in English, and some schemes close or pause without much notice.
 
-Lakshmi lives in a village in Nirmal district, Telangana. She wants to start a pickle business: a ₹4 lakh project with ₹1 lakh of her own money. She speaks Telugu. A search gives her dozens of pages. A general chatbot may tell her to apply for a food-processing scheme whose term ended in September 2026, or for a scheme meant only for SC/ST entrepreneurs.
+Take Lakshmi, our sample user, from a village in Nirmal district, Telangana. She speaks Telugu and wants to start a pickle business: a ₹4 lakh project with ₹1 lakh of her own money. The best-known scheme for her, PMEGP, has paused new applications. Another, PMFME, reached the end of its term in September 2026. A general chatbot could easily send her to either one.
 
-## What we built
+## What it does
 
-BharatSahayak is a web app that works on a phone. Lakshmi can speak or type in Telugu, Hindi or English. It:
+BharatSahayak is a web app that works on a phone. It:
 
 - asks only for the facts it still needs;
-- checks her against the real rules of 52 central and state schemes;
-- checks each scheme's official source on the day;
-- builds her document checklist;
-- answers in her language.
+- checks the person against the rules of 52 central and state schemes;
+- checks each matched scheme's official source on the day;
+- builds a document checklist;
+- reads the income or category from a photo of a certificate, and uses it only after the person taps Yes;
+- helps with the application, through a "Help me apply" button on schemes that are open;
+- answers in Telugu, Hindi or English, on screen or read aloud.
 
 The answer is a set of cards:
-- **Verified:** she can apply now.
-- **Check first:** the scheme has ended or is unclear, so we suggest a working alternative.
-- **Needs info:** we name the missing fact in plain words.
+
+- **Verified:** you can apply now.
+- **Check first:** the scheme has ended, paused or is unclear, with a working alternative.
+- **Needs info:** the missing fact, in plain words.
 - **Not eligible:** with the reason.
 
-Every card links to the official page that was actually opened. It also has a "How I decided" panel that shows each rule as passed, failed or unknown.
+Each card has a "How I decided" panel that shows every rule as passed, failed or unknown, and a link to the official page.
 
-For Lakshmi, the app finds two schemes she can apply for now: MUDRA (for the ₹3 lakh loan she needs, via Jan Samarth) and CGTMSE loan guarantee. It flags PMFME because its extended term ended in September 2026, and flags PMEGP because its new portal (`pmegp.msme.gov.in`) has paused fresh applications pending revised guidelines—suggesting MUDRA instead of sending her to a closed or paused scheme. It rules out Stand-Up India and two Telangana schemes, with reasons. When an online portal doesn't open, it says so and names the bank branch or district office to visit.
+For Lakshmi, the app puts the MUDRA loan first, with CGTMSE, a loan guarantee she can ask her bank about. It moves PMEGP and PMFME to "Check first" and says why. It adds up only money she can apply for now, so it shows no total made from a paused subsidy.
 
 ## How it works
 
-The app is one Cloud Run service with a FastAPI backend and Google ADK agents:
+One Cloud Run service runs a FastAPI backend and four Google ADK agents:
 
-- **Main agent:** talks to the user and decides what to ask.
-- **Eligibility agent:** saves the facts and runs a deterministic rules engine.
+- **Main agent:** talks to the user and asks for missing facts.
+- **Eligibility agent:** saves the facts and runs the rules engine.
 - **Verifier agent:** checks end dates and opens official pages.
-- **Document agent:** builds the checklist and ticks off a document from a photo.
+- **Document agent:** builds the checklist.
 
-The main agent always runs the eligibility agent first. The verifier and the document agent then run at the same time. The page streams each agent's progress live, so the user sees the work as it happens.
+The eligibility agent runs first. The verifier and document agents then run at the same time, and the page shows each agent's progress live.
 
-### Design choice 1: the model never decides eligibility
+![Architecture](architecture.png)
 
-Eligibility rules live in `schemes.json` as data: fields, operators and values, such as "project cost up to ₹10 lakh" or "food processing unit". Python checks them. Gemini's job is to understand the person and pull out the facts, including from Telugu or Hindi. It also asks for anything missing and explains the result.
+### The model never decides eligibility
 
-This makes every answer explainable and testable. We have tests showing that a general-category user is never told to get a caste certificate. Another test shows that a pickle business is treated as food processing whatever words the user chose.
+The rules are data, such as "project cost up to ₹10 lakh", and Python checks them. Gemini understands the person, pulls out the facts from Telugu, Hindi or English, asks for what's missing and explains the result. This makes every decision explainable and testable. For example, one test checks that a general-category user is never told to get a caste certificate.
 
-### Design choice 2: check the source today
+### Sources are checked the same day
 
-A scheme list goes stale. For each scheme the user qualifies for, the verifier does three things:
-- it compares the end date and status with today's date;
-- it opens the official page, from an allow-list of government domains, and checks that the scheme is named on it;
-- it checks that the apply page opens.
+For each matched scheme, the verifier compares its end date and status with today's date. It then opens the official page from an allow-list of government domains and checks that the scheme is named on it. If that page is down, it tries an official backup, such as a Press Information Bureau release, and the card says which page was opened.
 
-If the main official site is down, which happened during our testing, it tries backup official pages such as the PIB release. The card then says which page was opened. We treat a dated press release as proof that a scheme exists, not that it is open today. Only the status and end-date check decides that.
+### The list is built from tool results
 
-### Design choice 3: the list is built from tool results, not written from memory
+In early tests, the model left out groups and mixed up links. Now code builds the scheme list, links and documents from saved tool results. Gemini writes the parts that need language skill: the introduction, the questions and the next steps.
 
-In early tests the model left out groups, mixed up links and translated only part of the report. Now the scheme list, links, documents and disclaimer are built in code from the tools' saved results, with fixed Telugu, Hindi and English wording. One Gemini call translates the free-text reasons, and the results are cached. Gemini still writes the part that needs language skill: a short introduction, questions for missing facts, and three next steps. Those steps may only name schemes the person can apply for now.
+## How we used Gemini
 
-### Gemini models, and staying up on a free key
+- **Gemini 3.5 Flash-Lite** writes the replies, runs the helper agents, transcribes speech and reads document photos.
+- **Gemini 4** makes a second check in the background. It compares the finished report with the person's words, the saved facts and the rules engine's output. In our tests on a free key, Gemini 4 was too slow for live chat and limited to 20 requests a day, so we gave it a job that keeps nobody waiting.
+- **Gemini text-to-speech** reads the answer aloud.
 
-The replies are written by **Gemini 3.5 Flash-Lite**. A second Flash-Lite model shares the load when the first reaches its per-minute limit.
+Calls have time limits, retries and pacing. If Gemini is busy at the last step, the checked results still appear.
 
-We wanted Gemini 4 for the main agent, but on our free key it took 20 to 90 seconds per answer and allows only 20 requests a day per model, which is too slow and too few for a live chat. So Gemini 4 has a job that keeps nobody waiting: after each report, it makes one background call to check the report against the person's words, the saved facts, the rules engine's output and the documents list. The page shows "Second check by gemini-4-helium: no problems found in this report" under that report, or lists what it found.
+**Privacy:** the app handles document photos in memory and never saves them. Text, voice and photos are sent to the Gemini API to be understood. No account is needed. If someone registers, their details stay only in the server's memory, with the password hashed, and are lost when the app restarts. The Gemini key is kept in Secret Manager.
 
-Other reliability work:
-- numbers the person never said are not saved, and facts they stated are kept, checked in code against their own words;
-- every call has a time limit;
-- a hung call is dropped and retried;
-- calls are paced under each model's quota, and the app waits as long as Google suggests after a rate limit;
-- if the model is busy at the last step, the real results are still shown;
-- a daily cap protects the key during public judging.
+## How it was built
 
-### Voice, photos and privacy
+We started with a real problem: many people never claim schemes they qualify for. We researched the schemes online, checked the official government sources, and studied why people miss out. Before the event, we turned that into a first version with the help of AI coding tools. From 27 December, we used Google Antigravity to build the parts below.
 
-Gemini transcribes speech in all three languages, and Gemini text-to-speech reads the answer aloud. For a document photo, Gemini returns only the type of document, such as "PAN card". The photo stays in memory and is never stored. ID numbers and names are not read. The key lives in Secret Manager.
+**Built in Google Antigravity:**
 
-## Prepared before, built during the sprint
+- 27 December: the Hindi farmer story. From a written prompt, the agent added the story, its link and a rules test.
+- 28 December: the fixes for PMEGP, MUDRA and the MahaDBT scholarship portal, after checking official sources; "Help me apply"; the redesign and login page; the scheme spotlights and citizen tools; and the Cloud Build files.
+- 29 December: the certificate photo feature. We tested it with made-up certificates.
 
-We prepared the scheme data, rules engine, agents, page and tests before the event, and tested them with a free key. Before the event we also built the Hindi farmer story in Antigravity: its agent added the third story, its link and a test from a written prompt, changing only two files, and the full test suite passed. Testing that story led to fixes made outside Antigravity: facts the person states are kept, and translations retry on a second model. During the sprint we _[fill in: what was built on 28 Dec]_ and deployed to Cloud Run.
+**For the submission (29 December):** we deployed to Google Cloud Run in Mumbai, and made a few fixes outside Antigravity: MUDRA's source check, the sample story links, the filter buttons and the login wording. 147 automated tests pass.
 
 ## What we learned
 
-- **Keep facts and decisions in code, and give language to the model.** This removed almost every wrong answer we saw.
-- **Free-tier limits shape the design.** Fewer calls per turn mattered more than faster calls. We cut a full turn from about 11 model calls to about 6, and the replies got faster and more reliable.
-- **Government sites are often slow or down.** Backup official sources and honest "could not open just now" messages are better than silent failures.
+- **Keep decisions in code, and give language to the model.** This fixed most of the wrong answers we saw in testing.
+- **Scheme facts change quickly.** PMEGP's pause changed our main demo story the day before the event.
+- **Government sites are often slow or down.** An honest "could not open just now" is better than a silent failure.
 
-## What's next
+## Limits and what's next
 
-- More states and schemes, with hand-checked rules. Today 10 of 52 are hand-checked, and the app marks the rest as drafts.
-- Reading income or category from a certificate photo, with the user's confirmation.
-- A mode for the operators at Common Service Centres, who help many people a day.
+Only 10 of the 52 schemes have hand-checked rules, and the app marks the rest as drafts. The state schemes cover Telangana, Andhra Pradesh and Maharashtra. Next, we want to hand-check the rest, add more states and languages, and build a mode for Common Service Centre operators, who help many people a day.
 
-*BharatSahayak gives guidance, not approvals. Users should confirm every scheme at the official website or office.*
+*BharatSahayak gives guidance, not approval. Please confirm each scheme at its official website or office.*

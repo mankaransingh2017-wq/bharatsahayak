@@ -1,12 +1,10 @@
-"""Around the chat: gate-only Login / Register (OTP + salted scrypt password), past checks ("My schemes"),
+"""Around the chat: gate-only Login & Register (Mobile + salted scrypt Password), past checks ("My schemes"),
 a document tick-list, and official news.
 
 Built strictly on Google platforms + Python stdlib:
-- Real SMS OTP & identity: Google Firebase Authentication (Google Identity Platform) + Google reCAPTCHA,
-  verified server-side via google.oauth2.id_token.verify_firebase_token.
 - Cloud persistence: Google Cloud Firestore via Cloud Run's Google Cloud service account.
 - Password hashing & persistent sessions: Python stdlib salted scrypt password hashes + HMAC-SHA256 signed
-  HttpOnly cookies on Cloud Run (zero third-party SMS/auth providers; zero OTP leakage to clients).
+  HttpOnly cookies on Cloud Run (zero third-party auth providers, zero OTP dependencies).
 
 A saved check record holds only the date, state, situation, scheme ids with their status, and document names.
 It never holds the person's words, income, phone number, ID numbers or files.
@@ -17,13 +15,11 @@ import hashlib
 import hmac
 import json
 import logging
-import math
 import os
 import pathlib
 import re
 import secrets
 import time
-from typing import Literal
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -42,17 +38,11 @@ SAVED_LABELS = ("Verified", "Verify")  # the person passes the rules; "Verify" a
 NEWS = json.loads(pathlib.Path(__file__).with_name("news.json").read_text(encoding="utf-8"))
 DOCUMENTS = {rules.canonical_document(d) for s in rules.SCHEMES.values() for d in s.get("documents", [])}
 
-# ---------- Auth, OTP & Password policy (pure Python stdlib, Cloud Run single-instance safe) ----------
+# ---------- Auth & Password policy (pure Python stdlib, Cloud Run single-instance safe) ----------
 SESSION_COOKIE = "bs_session"
 GUEST_COOKIE = "bs_guest"
 SESSION_TTL_SECONDS = 7 * 86400
 GUEST_TTL_SECONDS = 86400
-VERIFY_TOKEN_TTL_SECONDS = 600   # 10 minutes to finish setting password after OTP check
-OTP_TTL_SECONDS = 300            # 5 minutes
-OTP_COOLDOWN_SECONDS = 30        # resend cooldown per phone
-OTP_MAX_ATTEMPTS = 5             # wrong-OTP lockout threshold
-OTP_WINDOW_SECONDS = 900         # 15-minute send window
-OTP_WINDOW_MAX = 5               # max OTP sends per phone per window
 LOGIN_WINDOW_SECONDS = 900       # 15-minute password-failure window
 LOGIN_MAX_ATTEMPTS = 5           # max failed password logins per phone per window
 PASSWORD_MIN_LEN = 8
@@ -60,8 +50,6 @@ PASSWORD_MAX_LEN = 128
 ALLOWED_STATES = {"telangana", "andhra_pradesh", "maharashtra", "other"}
 
 _PROCESS_SECRET = secrets.token_bytes(32)
-_otp_challenges: dict[str, dict] = {}
-_otp_sends: dict[str, list[float]] = {}
 _login_failures: dict[str, list[float]] = {}
 _users: dict[str, dict] = {}
 _users_by_phone: dict[str, str] = {}
@@ -69,10 +57,6 @@ _users_by_phone: dict[str, str] = {}
 
 def _now() -> float:
     return time.time()
-
-
-def _generate_otp() -> str:
-    return f"{secrets.randbelow(900000) + 100000}"
 
 
 def _auth_secret() -> bytes:
@@ -95,8 +79,7 @@ def firebase_config() -> dict | None:
 
 
 def login_mode() -> str:
-    """'sms' when Google Firebase Phone Auth env vars are configured (unless LOGIN_MODE=demo).
-    Otherwise 'demo' (rate-limited backend OTP + password auth with signed HttpOnly cookies)."""
+    """'sms' when Google Firebase is configured (unless LOGIN_MODE=demo); otherwise 'demo' (password auth)."""
     if "login" not in features():
         return "off"
     mode = os.getenv("LOGIN_MODE", "").strip().lower()
@@ -105,7 +88,7 @@ def login_mode() -> str:
     if firebase_config():
         return "sms"
     if mode == "sms":
-        log.warning("LOGIN_MODE=sms but the FIREBASE_ settings are incomplete, so backend OTP auth is used")
+        log.warning("LOGIN_MODE=sms but the FIREBASE_ settings are incomplete, using password auth")
     return "demo"
 
 
@@ -159,7 +142,7 @@ def verify_password(password: str, stored_hash: str) -> bool:
     return False
 
 
-# ---------- Signed HttpOnly session & verification tokens ----------
+# ---------- Signed HttpOnly session tokens ----------
 
 def _sign_token(payload: dict) -> str:
     body = _b64url_encode(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8"))
@@ -209,27 +192,6 @@ def read_session(token: str | None, now: float | None = None) -> dict | None:
     if not payload or payload.get("typ", "session") != "session" or not payload.get("uid"):
         return None
     return _public_user(payload)
-
-
-def _sign_verified_phone(phone: str, pending_profile: dict, now: float | None = None) -> str:
-    ts = _now() if now is None else now
-    return _sign_token({
-        "typ": "phone_verified",
-        "phone": phone,
-        "name": pending_profile.get("name") or "",
-        "language": pending_profile.get("language") or "en",
-        "state": pending_profile.get("state") or "",
-        "exp": int(ts) + VERIFY_TOKEN_TTL_SECONDS,
-    })
-
-
-def _read_verified_phone(token: str | None, phone: str, now: float | None = None) -> dict | None:
-    payload = _read_token(token, now=now)
-    if not payload or payload.get("typ") != "phone_verified":
-        return None
-    if not hmac.compare_digest(str(payload.get("phone", "")), phone):
-        return None
-    return payload
 
 
 def session_from_request(request: Request) -> dict | None:
@@ -293,32 +255,14 @@ def _uid_for_phone(phone: str) -> str:
     return f"u_{digest}"
 
 
-def _hash_otp(otp: str, salt: bytes) -> str:
-    return hmac.new(salt, otp.encode("utf-8"), hashlib.sha256).hexdigest()
-
-
-# ---------- Auth endpoints (OTP + Password Registration, Phone+Password Login, Firebase, Guest) ----------
-
-class SendOtpIn(BaseModel):
-    phone: str
-    mode: Literal["register", "login"] = "register"
-    full_name: str | None = None
-    language: str | None = None
-    state: str | None = None
-
-
-class VerifyOtpIn(BaseModel):
-    phone: str
-    code: str
-
+# ---------- Auth endpoints (Direct Registration with Name + Mobile + Password, Mobile + Password Login) ----------
 
 class RegisterIn(BaseModel):
+    full_name: str
     phone: str
     password: str
-    full_name: str | None = None
     language: str | None = None
     state: str | None = None
-    verification_token: str | None = None
 
 
 class LoginIn(BaseModel):
@@ -326,122 +270,16 @@ class LoginIn(BaseModel):
     password: str
 
 
-class FirebaseSessionIn(BaseModel):
-    full_name: str | None = None
-    phone: str | None = None
-    language: str | None = None
-    state: str | None = None
-
-
-@router.post("/auth/send-otp")
-def send_otp(body: SendOtpIn):
-    if login_mode() == "off":
-        raise HTTPException(404, "Login is switched off.")
-    try:
-        phone = normalize_phone(body.phone)
-    except ValueError as e:
-        raise HTTPException(400, str(e))
-
-    pending_profile: dict = {}
-    if body.mode == "register":
-        if phone in _users_by_phone:
-            raise HTTPException(409, "This phone number is already registered. Please log in with your password.")
-        name = re.sub(r"\s+", " ", (body.full_name or "").strip())
-        if len(name) < 2 or len(name) > 80:
-            raise HTTPException(400, "Please enter your full name (2 to 80 characters).")
-        pending_profile = {
-            "name": name,
-            "language": _normalize_lang(body.language),
-            "state": _normalize_state(body.state),
-        }
-
-    now = _now()
-    history = [ts for ts in _otp_sends.get(phone, []) if now - ts < OTP_WINDOW_SECONDS]
-    if history:
-        since_last = now - history[-1]
-        if since_last < OTP_COOLDOWN_SECONDS:
-            wait = max(1, math.ceil(OTP_COOLDOWN_SECONDS - since_last))
-            raise HTTPException(
-                429,
-                detail=f"Please wait {wait} seconds before requesting another OTP.",
-                headers={"Retry-After": str(wait)},
-            )
-    if len(history) >= OTP_WINDOW_MAX:
-        raise HTTPException(429, "Too many OTP requests. Please wait a few minutes and try again.")
-
-    otp = _generate_otp()
-    salt = secrets.token_bytes(16)
-    _otp_challenges[phone] = {
-        "salt": salt,
-        "otp_hash": _hash_otp(otp, salt),
-        "expires_at": now + OTP_TTL_SECONDS,
-        "attempts": 0,
-        "mode": body.mode,
-        "pending_profile": pending_profile,
-    }
-    history.append(now)
-    _otp_sends[phone] = history
-
-    # Never expose OTP codes in API responses or client UI.
-    return {
-        "ok": True,
-        "phone_hint": phone[-4:],
-        "expires_in": OTP_TTL_SECONDS,
-        "cooldown": OTP_COOLDOWN_SECONDS,
-    }
-
-
-@router.post("/auth/verify-otp")
-def verify_otp(body: VerifyOtpIn):
-    if login_mode() == "off":
-        raise HTTPException(404, "Login is switched off.")
-    try:
-        phone = normalize_phone(body.phone)
-    except ValueError as e:
-        raise HTTPException(400, str(e))
-    code = (body.code or "").strip()
-    if not re.fullmatch(r"\d{6}", code):
-        raise HTTPException(400, "Enter the 6-digit OTP code.")
-
-    challenge = _otp_challenges.get(phone)
-    if not challenge:
-        raise HTTPException(400, "No active OTP for this number. Please request a new code.")
-
-    now = _now()
-    if now > challenge["expires_at"]:
-        _otp_challenges.pop(phone, None)
-        raise HTTPException(400, "OTP has expired. Please request a new code.")
-
-    if challenge["attempts"] >= OTP_MAX_ATTEMPTS:
-        _otp_challenges.pop(phone, None)
-        raise HTTPException(429, "Too many wrong attempts. Please request a new OTP.")
-
-    candidate_hash = _hash_otp(code, challenge["salt"])
-    if not hmac.compare_digest(candidate_hash, challenge["otp_hash"]):
-        challenge["attempts"] += 1
-        remaining = OTP_MAX_ATTEMPTS - challenge["attempts"]
-        if remaining <= 0:
-            _otp_challenges.pop(phone, None)
-            raise HTTPException(429, "Too many wrong attempts. Please request a new OTP.")
-        raise HTTPException(400, f"Incorrect OTP. {remaining} tries left.")
-
-    # Single-use OTP verified: issue short-lived signed verification token for password step
-    _otp_challenges.pop(phone, None)
-    vtoken = _sign_verified_phone(phone, challenge.get("pending_profile") or {}, now=now)
-    return {
-        "ok": True,
-        "verified": True,
-        "phone_hint": phone[-4:],
-        "verification_token": vtoken,
-    }
-
-
 @router.post("/auth/register")
-async def register_account(body: RegisterIn, request: Request, response: Response,
-                           authorization: str = Header(default="")):
-    """Completes registration after mobile OTP verification (Firebase or backend OTP) by setting a password."""
+def register_account(body: RegisterIn, request: Request, response: Response):
+    """Registers a new citizen account with Full Name + Mobile Number + Password (salted scrypt hash)."""
     if login_mode() == "off":
         raise HTTPException(404, "Registration is switched off.")
+
+    name = re.sub(r"\s+", " ", (body.full_name or "").strip())
+    if len(name) < 2 or len(name) > 80:
+        raise HTTPException(400, "Please enter your full name (2 to 80 characters).")
+
     try:
         phone = normalize_phone(body.phone)
     except ValueError as e:
@@ -452,35 +290,16 @@ async def register_account(body: RegisterIn, request: Request, response: Respons
         raise HTTPException(400, f"Password must be between {PASSWORD_MIN_LEN} and {PASSWORD_MAX_LEN} characters.")
 
     if phone in _users_by_phone:
-        raise HTTPException(409, "This phone number is already registered. Please log in with your password.")
+        raise HTTPException(409, "This mobile number is already registered. Please log in with your password.")
 
-    verified_meta: dict = {}
-    if authorization.startswith("Bearer ") and login_mode() == "sms":
-        try:
-            uid = await run_in_threadpool(verify_token, authorization[7:])
-        except Exception:
-            raise HTTPException(401, "Your Firebase verification expired. Please verify your mobile number again.")
-        mode = "firebase"
-    else:
-        verified_meta = _read_verified_phone(body.verification_token, phone)
-        if not verified_meta:
-            raise HTTPException(401, "Please verify your mobile number with OTP before setting a password.")
-        uid = _uid_for_phone(phone)
-        mode = "password"
-
-    name = re.sub(r"\s+", " ", (body.full_name or verified_meta.get("name") or "").strip())
-    if len(name) < 2 or len(name) > 80:
-        raise HTTPException(400, "Please enter your full name (2 to 80 characters).")
-
-    lang = _normalize_lang(body.language or verified_meta.get("language"))
-    state = _normalize_state(body.state or verified_meta.get("state"))
+    uid = _uid_for_phone(phone)
     record = {
         "uid": uid,
         "name": name,
         "phone_hint": phone[-4:],
-        "language": lang,
-        "state": state,
-        "mode": mode,
+        "language": _normalize_lang(body.language),
+        "state": _normalize_state(body.state),
+        "mode": "password",
         "password_hash": hash_password(password),
     }
     _users[uid] = record
@@ -492,7 +311,7 @@ async def register_account(body: RegisterIn, request: Request, response: Respons
 
 @router.post("/auth/login")
 def login_with_password(body: LoginIn, request: Request, response: Response):
-    """Returning login using phone number + password -> signed HttpOnly session cookie."""
+    """Returning login using mobile number + password -> signed HttpOnly session cookie."""
     if login_mode() == "off":
         raise HTTPException(404, "Login is switched off.")
     try:
@@ -515,43 +334,9 @@ def login_with_password(body: LoginIn, request: Request, response: Response):
         _login_failures[phone] = fails
         if len(fails) >= LOGIN_MAX_ATTEMPTS:
             raise HTTPException(429, "Too many failed login attempts. Please wait a few minutes and try again.")
-        raise HTTPException(401, "Invalid phone number or password.")
+        raise HTTPException(401, "Invalid mobile number or password.")
 
     _login_failures.pop(phone, None)
-    public = _public_user(record)
-    _set_session_cookie(response, request, public)
-    return {"ok": True, "user": public}
-
-
-@router.post("/auth/firebase")
-async def firebase_session(body: FirebaseSessionIn, request: Request, response: Response,
-                           authorization: str = Header(default="")):
-    """Exchanges a verified Google Firebase ID token for a signed HttpOnly session cookie."""
-    if login_mode() != "sms":
-        raise HTTPException(404, "Firebase phone login is not enabled.")
-    if not authorization.startswith("Bearer "):
-        raise HTTPException(401, "Missing Firebase token.")
-    try:
-        uid = await run_in_threadpool(verify_token, authorization[7:])
-    except Exception:
-        raise HTTPException(401, "Your Firebase login has expired. Please log in again.")
-
-    existing = _users.get(uid, {})
-    name = re.sub(r"\s+", " ", (body.full_name or "").strip())[:80]
-    hint = ""
-    if body.phone:
-        digits = re.sub(r"\D", "", body.phone)
-        hint = digits[-4:] if len(digits) >= 4 else ""
-    record = {
-        **existing,
-        "uid": uid,
-        "name": name or existing.get("name") or "",
-        "phone_hint": hint or existing.get("phone_hint") or "",
-        "language": _normalize_lang(body.language) if body.language else (existing.get("language") or "en"),
-        "state": _normalize_state(body.state) if body.state else (existing.get("state") or ""),
-        "mode": "firebase",
-    }
-    _users[uid] = record
     public = _public_user(record)
     _set_session_cookie(response, request, public)
     return {"ok": True, "user": public}
@@ -713,7 +498,7 @@ def verify_token(token: str) -> str:
 
 
 async def signed_in(authorization: str = Header(default="")) -> str:
-    if login_mode() != "sms":  # the demo/local mode never reaches Firestore stored data
+    if login_mode() != "sms":
         raise HTTPException(404, "Accounts are not switched on.")
     if not authorization.startswith("Bearer "):
         raise HTTPException(401, "Please log in.")

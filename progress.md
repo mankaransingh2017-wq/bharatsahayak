@@ -3,10 +3,19 @@
 ## Current Baseline
 - Branch `main` is clean and synced with `origin/main`.
 - Existing app structure: `server.py`, `bharat_sahayak/`, `static/`, `tests/`, `Dockerfile`, `deploy.sh`.
-- Test suite status: `pytest` passes (139/139 passed).
+- Test suite status: `pytest` passes (135/135 passed).
 - Known non-blocking warnings: Google ADK deprecation warnings (`GOOGLE_GENAI_USE_VERTEXAI` → `GOOGLE_GENAI_USE_ENTERPRISE`, and `plugins` arg in `runners.py`).
 
 ## Completed Milestones
+- **OTP Concept Completely Removed (Direct Registration & Login) (28 Dec 2026):**
+  - Removed all OTP endpoints (`/api/auth/send-otp`, `/api/auth/verify-otp`, `/api/auth/firebase`), challenge/rate-limit stores, and demo OTP flags from `bharat_sahayak/account.py`.
+  - Simplified registration (`POST /api/auth/register`) to a single-step form (Full Name + `+91` Mobile Number + Preferred Language + State + Password ≥8 chars + Confirm Password), storing only salted `hashlib.scrypt` hashes and setting a signed `HttpOnly` `bs_session` cookie.
+  - Preserved returning Mobile + Password login (`POST /api/auth/login` with 5-attempt lockout), the gate-only opening screen (`static/auth.html` when unauthenticated; full `static/index.html` once authenticated), `"Continue as guest"`, and EN/TE/HI UI in `static/account.js` and `static/look.css` (assets bumped to `?v=20261228v5`).
+  - Updated `tests/test_account.py` (`test_otp_endpoints_and_ui_are_completely_removed`, `test_register_and_returning_phone_password_login`, `test_register_validates_name_phone_and_password`) — 135/135 tests passing.
+- **Non-Production Temporary Demo OTP Registration Flow (28 Dec 2026):**
+  - Added fail-closed `is_production()` and `demo_otp_enabled()` gating in `bharat_sahayak/account.py`: temporary `demo_otp` is returned strictly in non-production demo mode (hard-blocked under `ENV=prod`/`production`, Cloud Run `K_SERVICE` without non-prod `ENV`, `DEMO_OTP=off`, or when Google Firebase SMS is active), while `_otp_challenges` still stores only salted HMAC hashes and zero secrets leak.
+  - Updated `static/account.js` and `static/look.css` with explicit localized **Temporary Demo OTP (Non-Production)** labelling on Register steps 1–2 (no auto-fill), preserving returning Phone + Password login and the gate-only opening screen (`static/auth.html` & `static/index.html` bumped to `?v=20261228v4`).
+  - Updated `tests/test_account.py` with `test_demo_otp_strictly_gated_to_non_production_without_leaking_secrets` (139/139 tests passing).
 - **Cloud Run Operations & Hardening Audit (28 Dec 2026):**
   - Audited `deploy.sh` against a \$5/month cap (flagged `--min-instances 1 --no-cpu-throttling --memory 1Gi` running ~\$47–\$65/month in `asia-south1`, plus missing dedicated runtime SA, `AUTH_SECRET`, and Artifact Registry cleanup).
   - Drafted minimal budget-safe `cloudbuild.yaml` (`--min-instances=0`, `--cpu-throttling`, `--cpu-boost`, `--no-invoker-iam-check`, dedicated runtime SA) and dry-run-by-default `infra/teardown.sh` (validated with `bash -n`, not executed; 139/139 tests green).

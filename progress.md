@@ -3,7 +3,7 @@
 ## Current Baseline
 - Live on Cloud Run: https://bharatsahayak-576495991994.asia-south1.run.app (min 0, max 1 instance, `PHOTO_PREFILL=true`, `GEMINI4=review`).
 - Existing app structure: `server.py`, `bharat_sahayak/`, `static/`, `tests/`, `Dockerfile`, `deploy.sh`.
-- Test suite status: `pytest` passes (147/147 passed).
+- Test suite status: `pytest` passes (152/152 passed).
 - Known non-blocking warnings: Google ADK deprecation warnings (`GOOGLE_GENAI_USE_VERTEXAI` → `GOOGLE_GENAI_USE_ENTERPRISE`, and `plugins` arg in `runners.py`).
 
 ## Completed Milestones
@@ -63,6 +63,9 @@
   - Fixed `#restart` in `static/index.html` to call `showLang(chosen||'en')` so New chat preserves the user's selected language (and added a regression test in `tests/test_look.py`).
   - Aligned affected test assertions in `tests/test_rules.py`, `tests/test_benefits.py`, and `tests/test_resilience.py` (108/108 passing).
   - Updated `docs/DEMO_SCRIPT.md` and `docs/WRITEUP.md` to reflect PMEGP's pause and MUDRA/CGTMSE as Lakshmi's apply-now schemes.
+- **Amounts nobody stated (29 Dec 2026, outside Antigravity):**
+  - The main agent sometimes called the intake again for the same message with made-up amounts. They were never saved, but the reply said "I have noted" them.
+  - One message is now read once, and while facts are still missing a statement with an amount the person never said is removed. Tests: `tests/test_stated_amounts.py`.
 
 ## Next Step
 - Record the demo video and submit the Kaggle writeup.

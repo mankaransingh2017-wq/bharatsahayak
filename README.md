@@ -62,9 +62,9 @@ Everything runs in one Cloud Run service.
 - Calls are paced under each model's per-minute quota. After a rate limit, the app waits as long as Google suggests.
 - If Gemini is busy for the last step, the real results are still shown.
 - A daily cap (`DAILY_REQUEST_LIMIT`, default 400) protects the key during public judging.
-- The code also checks the model: numbers the person never said are not saved, facts they stated are kept, and a reply that asks for an ID number has that sentence removed.
+- The code also checks the model: numbers the person never said are not saved or repeated back as noted, one message is read only once (so a second try can't add guesses), facts they stated are kept, and a reply that asks for an ID number has that sentence removed.
 - `GEMINI4=off|review|live` switches Gemini 4 use, so tests and rehearsals don't use up its 20 free requests a day.
-- 147 automated tests run with no key and no network. They cover rules, cards, languages, agent order, pacing, fallbacks and the server.
+- 152 automated tests run with no key and no network. They cover rules, cards, languages, agent order, pacing, fallbacks and the server.
 
 ## Google tools used
 
@@ -86,7 +86,7 @@ git clone https://github.com/mankaransingh2017-wq/bharatsahayak.git && cd bharat
 uv venv --python 3.12 && source .venv/bin/activate     # or: python3.12 -m venv .venv
 pip install -r requirements.txt
 cp .env.example .env            # then put your key in .env (never commit it)
-pytest -q tests                 # 147 tests, no key or network needed
+pytest -q tests                 # 152 tests, no key or network needed
 python checks/repeat_test.py    # optional: runs the three sample stories 3 times each with your key and checks the results
 python checks/language_test.py ta kn   # optional: whole chats in each language, results checked in code
 uvicorn server:app --port 8080  # open http://localhost:8080
@@ -139,7 +139,7 @@ To be open with the judges about what was done when, and with which tools:
 - 28 Dec: the scheme-fact corrections, "Help me apply" with its letters, the redesign, the login and register page, the scheme spotlights, detailed cards and citizen tools, and the Cloud Build files.
 - 29 Dec: the certificate photo suggestions with a Yes/No step.
 
-**29 Dec, outside Antigravity, with the same tools:** testing, the Cloud Run deploy, and small fixes: story links that stopped at the login page, filter button styling, the privacy wording, and a backup official page for MUDRA.
+**29 Dec, outside Antigravity, with the same tools:** testing, the Cloud Run deploy, and small fixes: story links that stopped at the login page, filter button styling, the privacy wording, a backup official page for MUDRA, and replies that repeated costs the person never gave.
 
 ## My schemes, What's new and login
 
@@ -154,7 +154,7 @@ The app opens on the login screen, with the language choice on it, and the main 
 
 People pick their language at the top of the page. The pick decides the reply, the cards, the documents list, the page's words and voice input; typing in English letters keeps it, and writing in the script of another offered language switches to that language. Telugu, Hindi and English have hand-written screen text. Another language (Tamil, Kannada, Marathi, Bengali and others are prepared) is offered only after it passes `checks/language_test.py`, which runs whole chats in that language, including short openers like "I need help with a house", and checks every saved fact, every result and the script of every card in code. Its screen words come from a language pack made by `checks/make_language_pack.py`. To offer it, add its code to `LANGUAGES` in `.env` (for example `LANGUAGES=en,hi,te,ta`).
 
-When the app misses a fact in any language, it asks for it; it never fills it with a guess. Numbers must be ones the person said, in digits or in number words.
+When the app misses a fact in any language, it asks for it. Numbers are saved only if the person said them, in digits or in number words. Gemini can still misread another detail, such as the area, so the person can correct it in the chat and get a new answer.
 
 ## Limits
 

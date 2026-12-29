@@ -348,6 +348,9 @@ async def finish_reply(callback_context, llm_response):
     text = "".join(p.text or "" for p in parts if not p.thought).strip()
     if text != BUSY_MESSAGE:
         text = clean_reply(text, has_results=bool(state.get("matches")))
+        if not state.get("matches"):  # still asking for facts: no amount can come from a tool yet
+            now = " ".join(p.text or "" for p in (user.parts if user and user.parts else []))
+            text = without_unsaid_amounts(text, [*(state.get("user_said") or []), now], state.get("profile") or {})
     # A list is shown only once the Verifier has checked the schemes: never unchecked guesses on a busy turn.
     pending = bool(state.get("report_pending")) and render.verified(state.to_dict())
     busy = text == BUSY_MESSAGE
@@ -403,7 +406,42 @@ def clean_reply(text: str, has_results: bool) -> str:
     return cleaned or text
 
 
+_UNITS = {"lakh": 100000, "लाख": 100000, "లక్ష": 100000, "crore": 10000000, "करोड़": 10000000, "కోట": 10000000,
+          "thousand": 1000, "हज़ार": 1000, "हजार": 1000, "వేల": 1000, "వేయి": 1000}
+_AMOUNT = r"(\d[\d,]*(?:\.\d+)?)\s*(" + "|".join(_UNITS) + ")?"
+
+
+def _amounts(text: str) -> list[float]:
+    """Sums of money in a sentence (1,000 or more). A bare number that looks like a year is left out."""
+    out = []
+    for number, unit in re.findall(_AMOUNT, text.lower()):
+        value = float(number.replace(",", "")) * _UNITS.get(unit, 1)
+        if value >= 1000 and not (not unit and "," not in number and 1900 <= value <= 2100):
+            out.append(value)
+    return out
+
+
+def without_unsaid_amounts(text: str, said: list[str], profile: dict) -> str:
+    """While facts are still being asked for, removes any statement with an amount the person never said (such as
+    "I have noted your cost as 5 lakh"). Questions stay, because they may hold an example amount. If nothing is
+    left, the app asks for the missing facts itself."""
+    heard = rules.numbers_said(said)
+    known = [v for v in profile.values() if isinstance(v, (int, float)) and not isinstance(v, bool)]
+
+    def unsaid(sentence: str) -> bool:
+        return not sentence.rstrip().endswith("?") and any(
+            not rules.grounded(v, heard) and not any(abs(v - k) < 1 for k in known) for v in _amounts(sentence))
+    lines = [[s for s in re.split(r"(?<=[.?!।])\s+", line) if not unsaid(s)] for line in text.split("\n")]
+    cleaned = re.sub(r"\n{3,}", "\n\n", "\n".join(" ".join(x) for x in lines)).strip()
+    if cleaned or not text.strip():
+        return cleaned
+    ask = [rules.fact_label(f) for f in rules.missing_facts(profile)[:2]]
+    return f"Please tell me {' and '.join(ask)}. Can you share that?" if ask else text
+
+
 AFTER_INTAKE = {"document_assistant_agent", "scheme_verifier_agent"}
+ASK_NOW = ("Ask the user for at most two of these facts now and wait for their answer. Do not call any helper again "
+           "for this message, and do not say you noted a fact they did not give.")
 
 
 def run_intake_first(parts, llm_response):
@@ -424,23 +462,36 @@ class HelperTool(AgentTool):
 
     async def run_async(self, *, args, tool_context):
         state = tool_context.state
+        turn = tool_context.invocation_id
+        read = state.get("intake_read_turn") == turn  # the intake has already read this message
         if self.agent.name in AFTER_INTAKE and not state.get("matches"):
+            if read:
+                return {"error": "No matched schemes yet: facts are still missing. " + ASK_NOW}
             return {"error": "No matched schemes yet. Call intake_eligibility_agent first, then call "
                              "document_assistant_agent and scheme_verifier_agent together."}
         if self.agent.name == "intake_eligibility_agent":
+            if read:  # no new words from the user, so a second call could only add guesses
+                return self._summary(state)
             # The user's own words, so the intake can tell e.g. a pickle business is food processing
             user = tool_context.user_content
             said = " ".join(p.text or "" for p in (user.parts if user and user.parts else [])).strip()
-            if said:
+            if said and state.get("user_said_turn") != turn:  # a retry after "busy" is still the same message
+                state["user_said_turn"] = turn
                 state["user_said"] = (list(state.get("user_said") or []) + [said])[-6:]
         result = await super().run_async(args=args, tool_context=tool_context)
         if isinstance(result, str) and result.strip() == BUSY_MESSAGE:
             return {"error": "busy", "note": "Gemini was too busy for this helper, so nothing was saved yet. "
                     "Do NOT ask the user again for facts they already gave. Call this helper again with the same "
                     "request; if it is still busy, tell the user to wait a minute and send the same message."}
+        if self.agent.name == "intake_eligibility_agent":
+            state["intake_read_turn"] = turn
         if isinstance(result, str) and result.strip():
             return result
-        return render.summary_for(self.agent.name, state.to_dict())
+        return self._summary(state)
+
+    def _summary(self, state) -> dict:
+        out = render.summary_for(self.agent.name, state.to_dict())
+        return {**out, "note": ASK_NOW} if "still_missing" in out else out
 
 
 def model(name: str = AGENT_MODEL) -> Gemini:

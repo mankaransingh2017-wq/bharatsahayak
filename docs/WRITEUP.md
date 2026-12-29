@@ -50,7 +50,7 @@ The eligibility agent runs first. The verifier and document agents then run at t
 
 ### The model never decides eligibility
 
-The rules are data, such as "project cost up to ₹10 lakh", and Python checks them. Gemini understands the person, pulls out the facts from Telugu, Hindi or English, asks for what's missing and explains the result. This makes every decision explainable and testable. For example, one test checks that a general-category user is never told to get a caste certificate.
+The rules are data, such as "project cost up to ₹10 lakh", and Python checks them. Gemini understands the person, pulls out the facts from Telugu, Hindi or English, asks for what's missing and explains the result. Gemini can misread a detail, so the person can correct it in the chat and get a new answer. The rules themselves stay explainable and testable. For example, one test checks that a general-category user is never told to get a caste certificate.
 
 ### Sources are checked the same day
 
@@ -80,7 +80,7 @@ We started with a real problem: many people never claim schemes they qualify for
 - 28 December: the fixes for PMEGP, MUDRA and the MahaDBT scholarship portal, after checking official sources; "Help me apply"; the redesign and login page; the scheme spotlights and citizen tools; and the Cloud Build files.
 - 29 December: the certificate photo feature. We tested it with made-up certificates.
 
-**For the submission (29 December):** we deployed to Google Cloud Run in Mumbai, and made a few fixes outside Antigravity: MUDRA's source check, the sample story links, the filter buttons and the login wording. 147 automated tests pass.
+**For the submission (29 December):** we deployed to Google Cloud Run in Mumbai, and made a few fixes outside Antigravity: MUDRA's source check, the sample story links, the filter buttons, the login wording, and replies that repeated costs the person never gave. 152 automated tests pass.
 
 ## What we learned
 

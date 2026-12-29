@@ -333,13 +333,70 @@ async def speak(body: SpeakIn):
     return Response(as_wav(resp.candidates[0].content.parts[0].inline_data.data), media_type="audio/wav")
 
 
+PHOTO_PREFILL_CATEGORIES = frozenset({"general", "sc", "st", "obc", "sebc"})
+PHOTO_PREFILL_MAX_INCOME = 10_000_000
+_DETECT_BASE_PROMPT = (
+    "What kind of Indian document is this (for example Aadhaar card, PAN card, bank passbook, "
+    "caste certificate, project report, SHG membership proof)? Do not read out any numbers or names. "
+    "Return JSON with keys document_type (short English name), readable (true/false) and note."
+)
+_DETECT_PREFILL_PROMPT = (
+    "What kind of Indian document is this (for example Aadhaar card, PAN card, bank passbook, "
+    "income certificate, caste certificate, community certificate, project report, SHG membership proof)? "
+    "Return JSON with keys document_type (short English label), readable (true/false), note, and suggested_facts. "
+    "Only if readable is true and the document is an income certificate, set suggested_facts to "
+    "{\"annual_family_income_inr\": <yearly family income in rupees as a whole number>}. "
+    "Only if readable is true and the document is a caste or community certificate, set suggested_facts to "
+    "{\"category\": \"general\"|\"sc\"|\"st\"|\"obc\"|\"sebc\"}. "
+    "For any other document, or if unclear, omit suggested_facts. "
+    "Never read or output any other personal details or numbers."
+)
+
+
+def photo_prefill_enabled() -> bool:
+    return os.getenv("PHOTO_PREFILL", "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def _extract_suggested_facts(doc_type: str, readable: bool, raw_facts) -> dict | None:
+    """Strictly validates optional certificate prefill values; drops any PII, out-of-range or unknown values."""
+    if not readable or not isinstance(raw_facts, dict):
+        return None
+    dt = doc_type.lower()
+    is_income_cert = "income" in dt and "certificate" in dt
+    is_caste_cert = ("caste" in dt or "community" in dt) and "certificate" in dt
+    if is_income_cert:
+        income = raw_facts.get("annual_family_income_inr")
+        if isinstance(income, int) and not isinstance(income, bool) and 1 <= income <= PHOTO_PREFILL_MAX_INCOME:
+            return {"annual_family_income_inr": income}
+        return None
+    if is_caste_cert:
+        cat = raw_facts.get("category")
+        if isinstance(cat, str):
+            norm_cat = cat.strip().lower()
+            if norm_cat in PHOTO_PREFILL_CATEGORIES:
+                return {"category": norm_cat}
+        return None
+    return None
+
+
 @app.post("/api/detect-document", dependencies=[Depends(daily_cap)])
 async def detect_document_type(photo: UploadFile = File(...)):
     data = await photo.read()  # kept in memory only, never saved
+    prefill = photo_prefill_enabled()
+    prompt = _DETECT_PREFILL_PROMPT if prefill else _DETECT_BASE_PROMPT
     resp = await fast_generate(
-        [types.Part.from_bytes(data=data, mime_type=photo.content_type or "image/jpeg"),
-                  "What kind of Indian document is this (for example Aadhaar card, PAN card, bank passbook, "
-                  "caste certificate, project report, SHG membership proof)? Do not read out any numbers or names. "
-                  "Return JSON with keys document_type (short English name), readable (true/false) and note."],
+        [types.Part.from_bytes(data=data, mime_type=photo.content_type or "image/jpeg"), prompt],
         types.GenerateContentConfig(response_mime_type="application/json"), "photo check")
-    return json.loads(resp.text)
+    raw = json.loads(resp.text)
+    if not isinstance(raw, dict):
+        return {"document_type": "", "readable": False, "note": ""}
+    result = {
+        "document_type": str(raw.get("document_type") or "").strip(),
+        "readable": bool(raw.get("readable")),
+        "note": str(raw.get("note") or "").strip(),
+    }
+    if prefill:
+        facts = _extract_suggested_facts(result["document_type"], raw.get("readable") is True, raw.get("suggested_facts"))
+        if facts:
+            result["suggested_facts"] = facts
+    return result

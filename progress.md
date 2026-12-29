@@ -3,10 +3,14 @@
 ## Current Baseline
 - Branch `main` is clean and synced with `origin/main`.
 - Existing app structure: `server.py`, `bharat_sahayak/`, `static/`, `tests/`, `Dockerfile`, `deploy.sh`.
-- Test suite status: `pytest` passes (135/135 passed).
+- Test suite status: `pytest` passes (146/146 passed).
 - Known non-blocking warnings: Google ADK deprecation warnings (`GOOGLE_GENAI_USE_VERTEXAI` → `GOOGLE_GENAI_USE_ENTERPRISE`, and `plugins` arg in `runners.py`).
 
 ## Completed Milestones
+- **Optional Certificate Photo Prefill (`PHOTO_PREFILL`) (29 Dec 2026):**
+  - Updated `/api/detect-document` in `server.py` to support optional `PHOTO_PREFILL=true` (default off): in the same `fast_generate` call, income certificates and caste/community certificates can return one validated `suggested_facts` entry (`{"annual_family_income_inr": int}` in `1..10_000_000` or `{"category": "general"|"sc"|"st"|"obc"|"sebc"}`). Strictly drops any PII, unreadable results, out-of-range/text/float incomes, unknown categories, or non-certificate facts; photos stay in memory only and the prompt never asks for names, ID numbers, certificate numbers, addresses, or dates of birth.
+  - Added a localized EN / TE / HI confirm box (`showPrefillConfirm`) in `static/index.html` right under the photo message with ≥44px phone-friendly Yes/No buttons (Yes sends `"My yearly family income is <digits> rupees"` or `"My category is <CAT>"`; No dismisses with no change). When `PHOTO_PREFILL` is off, behavior is completely unchanged.
+  - Added 11 unit tests in `tests/test_photo_prefill.py` using a fake Gemini client (146/146 tests passing).
 - **OTP Concept Completely Removed (Direct Registration & Login) (28 Dec 2026):**
   - Removed all OTP endpoints (`/api/auth/send-otp`, `/api/auth/verify-otp`, `/api/auth/firebase`), challenge/rate-limit stores, and demo OTP flags from `bharat_sahayak/account.py`.
   - Simplified registration (`POST /api/auth/register`) to a single-step form (Full Name + `+91` Mobile Number + Preferred Language + State + Password ≥8 chars + Confirm Password), storing only salted `hashlib.scrypt` hashes and setting a signed `HttpOnly` `bs_session` cookie.

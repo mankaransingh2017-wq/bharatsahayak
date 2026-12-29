@@ -2,9 +2,12 @@
 
 **Find the government schemes you really qualify for, checked against official sources, in Telugu, Hindi or English.**
 
-**Live app:** https://YOUR-SERVICE-URL.run.app (filled in after deploying)  
-**Demo video:** YOUR-VIDEO-LINK  
-**Open a sample story directly:** add `#try=lakshmi` or `#try=student` to the live link
+**Live app:** https://bharatsahayak-576495991994.asia-south1.run.app  
+**Test it without an account:** tap **Continue as guest** on the login screen, or open a sample story directly:
+[Lakshmi, pickle business (Telugu)](https://bharatsahayak-576495991994.asia-south1.run.app/#try=lakshmi) ·
+[farmer (Hindi)](https://bharatsahayak-576495991994.asia-south1.run.app/#try=farmer) ·
+[student (English)](https://bharatsahayak-576495991994.asia-south1.run.app/#try=student).
+The first visit after a quiet spell can take a little longer while the app starts.
 
 ![Architecture](docs/architecture.png)
 
@@ -19,13 +22,14 @@ You describe your situation by voice or text, for example "I want to start a pic
 1. **Asks only for the facts it is missing**, at most two at a time.
 2. **Checks every scheme's rules in code.** It covers 52 central and state schemes for Telangana, Andhra Pradesh and Maharashtra. The model never decides eligibility.
 3. **Checks the official source today.** It checks end dates and status, and opens each scheme's official page. A scheme whose term has ended is labelled "Check first" and gets an alternative you also qualify for.
-4. **Builds your document checklist**, leaving out documents that don't apply to you. A photo of a document ticks it off. Only the document type is read; numbers and names are not read, and the photo is not stored.
+4. **Builds your document checklist**, leaving out documents that don't apply to you. A photo of a document ticks it off. The app does not store the photo or ask for names or ID numbers. With `PHOTO_PREFILL=true` (on in the live app), an income or caste certificate can also suggest the family income or the category, which is used only after the person taps Yes.
 5. **Answers in the language you pick** (Telugu, Hindi or English; more Indian languages are added once they pass a whole-chat test), with:
    - cards (Verified, Check first, Needs info, Not eligible) with official links, each saying in plain words what the scheme is and what it gives: the kind of money (a grant, yearly money, a loan to repay, insurance cover, fees paid) and, where the official source gives a figure, the amount worked out in code for this person ("about ₹1,40,000: 35% of your ₹4 lakh project");
    - a total of the money you keep from schemes you can apply for now, only where adding up is honest (no loans, no schemes that can't be taken together);
    - a "How I decided" panel for every rule;
    - voice playback;
    - print and WhatsApp sharing.
+6. **Helps you apply.** "Help me apply" on a scheme card shows the steps, the office, the papers, and a one-page letter in your language and in English. It is fixed text and code, with no model call.
 
 ## How it works
 
@@ -59,7 +63,7 @@ Everything runs in one Cloud Run service.
 - A daily cap (`DAILY_REQUEST_LIMIT`, default 400) protects the key during public judging.
 - The code also checks the model: numbers the person never said are not saved, facts they stated are kept, and a reply that asks for an ID number has that sentence removed.
 - `GEMINI4=off|review|live` switches Gemini 4 use, so tests and rehearsals don't use up its 20 free requests a day.
-- 107 automated tests run with no key and no network. They cover rules, cards, languages, agent order, pacing, fallbacks and the server.
+- 147 automated tests run with no key and no network. They cover rules, cards, languages, agent order, pacing, fallbacks and the server.
 
 ## Google tools used
 
@@ -70,17 +74,18 @@ Everything runs in one Cloud Run service.
 - Artifact Registry
 - Secret Manager
 
-Built for the Gemini 4 Sprints; the code runs as-is in Antigravity or any Python 3.12 setup.
+Features added on 28 and 29 December were built in Google Antigravity; see "What was built when" below.
 
 ## Run locally
 
 Needs Python 3.12 and a Gemini API key from Google AI Studio.
 
 ```bash
+git clone https://github.com/mankaransingh2017-wq/bharatsahayak.git && cd bharatsahayak
 uv venv --python 3.12 && source .venv/bin/activate     # or: python3.12 -m venv .venv
 pip install -r requirements.txt
 cp .env.example .env            # then put your key in .env (never commit it)
-pytest -q tests                 # 107 tests, no key or network needed
+pytest -q tests                 # 147 tests, no key or network needed
 python checks/repeat_test.py    # optional: runs the three sample stories 3 times each with your key and checks the results
 python checks/language_test.py ta kn   # optional: whole chats in each language, results checked in code
 uvicorn server:app --port 8080  # open http://localhost:8080
@@ -96,10 +101,10 @@ bash deploy.sh YOUR-PROJECT-ID
 `deploy.sh` does the following:
 - turns on the APIs the app needs;
 - stores the key from `.env` in Secret Manager (it is never printed or built into the image);
-- deploys to `asia-south1` with one warm instance;
+- deploys to `asia-south1` with one instance that is always on, which costs money every hour (the live demo uses `--min-instances 0`, so it sleeps when nobody uses it);
 - prints the live URL and checks `/healthz`.
 
-It uses one instance because chats are kept in memory.
+It uses at most one instance because chats and accounts are kept in memory. For the certificate suggestions, run `PHOTO_PREFILL=true bash deploy.sh YOUR-PROJECT-ID`.
 
 ## Project layout
 
@@ -111,32 +116,37 @@ bharat_sahayak/rules.py      Rules engine
 bharat_sahayak/report.py     Cards from tool results
 bharat_sahayak/render.py     Scheme list in Telugu, Hindi and English
 bharat_sahayak/review.py     Background Gemini 4 second check
+bharat_sahayak/apply_kit.py  "Help me apply": steps and letters, from apply_steps.json
+bharat_sahayak/spotlights.py Popular scheme groups on the first page
+bharat_sahayak/account.py    Login, guest entry, past checks, news
 bharat_sahayak/schemes.json  52 schemes: rules, documents, dates, official sources
 static/index.html            The web page
+static/auth.html             The login page
 static/look.css              The look: layout, colours, stamps; fonts are in static/fonts (SIL Open Font License)
 tests/                       Automated tests
 docs/                        Architecture diagram, writeup, demo video script
 ```
 
-## Prepared before the event / Built in Antigravity and during the sprint
+## What was built when
 
-To be open with the judges about what was done when:
+To be open with the judges about what was done when, and with which tools:
 
-**Prepared before the event (16 to 27 Dec 2026):** the idea and pitch, the scheme data (`schemes.json`), the rules engine, the ADK agents and tools, the web page, the tests, the deploy script and these docs. It was tested locally with a free Gemini API key.
+**Prepared before the event (16 to 27 Dec 2026), mostly outside Antigravity, with the help of other AI coding tools:** the idea and pitch, the scheme data, the rules engine, the ADK agents and tools, the first web page, voice, the tests, the deploy script and these docs.
 
-**Built in Antigravity before the event (27 Dec 2026):** the Hindi farmer story (a farmer in Nashik, Maharashtra). A team member gave Antigravity's agent a written prompt; the agent planned the change, then added the third story button, the `#try=farmer` link and a rules test, changing only `static/index.html` and `tests/test_rules.py`. Only those two files changed, and the full test suite passed.
+**Built in Google Antigravity:**
+- 27 Dec: the Hindi farmer story, its button, link and rules test.
+- 28 Dec: the scheme-fact corrections, "Help me apply" with its letters, the redesign, the login and register page, the spotlights and the detailed scheme cards.
+- 29 Dec: the certificate photo suggestions with a Yes/No step.
 
-**Fixes found by testing the farmer story (27 Dec, outside Antigravity):** facts the person plainly states, such as "no one at home has a government job or pension", are read back from their own words if the model leaves them out; translations retry on the second Flash-Lite model; fixed Hindi and Telugu text for the sample stories' scheme details (written with AI help, not yet checked by a native speaker); a photo message keeps the chat's language.
-
-**During the sprint (28 Dec):** _to fill in: the Cloud Run deploy, changes from mentor feedback, and the demo video._
+**29 Dec, outside Antigravity, with the same tools:** testing, the Cloud Run deploy, and small fixes: story links that stopped at the login page, filter button styling, the privacy wording, and a backup official page for MUDRA.
 
 ## My schemes, What's new and login
 
 The app opens on the login screen, with the language choice on it, and the main page shows after login. `ACCOUNT_FEATURES=none` switches login, history and news off, and the page opens straight on the chat.
 
-- **My schemes** lists the schemes the person qualified for in past checks, and a tick-list of documents they have. Ticks carry into new checks. With the demo login or as a guest, it stays in that browser. Only scheme ids, dates, state and ticks are kept, never the person's words, income, ID numbers or files.
+- **My schemes** lists the schemes the person qualified for in past checks, and a tick-list of documents they have. Ticks carry into new checks. It stays in that browser. Only scheme ids, dates, state and ticks are kept, never the person's words, income, ID numbers or files.
 - **What's new** shows scheme news from `bharat_sahayak/news.json`, written by hand from official pages. Each item links to its official source, and past last dates drop off by themselves. It is not a live feed. The Telugu and Hindi text was written with AI help and not yet checked by a native speaker.
-- **Login** is a demo by default: it shows its own code, sends no SMS and says so on the page. People stay logged in until they tap Log out. "Continue as guest" skips it (`GUEST_LINK=off` removes that link), and `#try=` links open their sample story without login. `LOGIN_MODE=sms` uses Firebase phone sign-in and keeps the same small record in Firestore. Setup is in [docs/LOGIN_SETUP.md](docs/LOGIN_SETUP.md).
+- **Login** uses a name, mobile number and password, and no SMS is sent. This is a demo: accounts are kept only in the server's memory, with the password as a salted scrypt hash, and are erased when the app restarts. "Continue as guest" needs no details (`GUEST_LINK=off` removes it), and `#try=` links open their sample story without login.
 - **DigiLocker** is a plain link. Fetching documents from it needs approval for a registered organisation.
 
 ## Languages
@@ -151,3 +161,13 @@ When the app misses a fact in any language, it asks for it; it never fills it wi
 - Some official sites are slow or offline at times. The app then says so and shows the last-checked date or a backup official page.
 - Screen text in languages other than English, and scheme text in all languages, was written with AI help and has not yet been checked by native speakers.
 - This is guidance, not an approval. Always confirm at the official website or office.
+
+## Privacy
+
+- Chats and accounts are held in the server's memory, not in a database, and are lost when it restarts.
+- What people type, say or photograph is sent to the Gemini API to be answered. The app does not save photos or recordings.
+- The app never needs Aadhaar, PAN or bank account numbers.
+
+## License
+
+[Apache License 2.0](LICENSE). The Baloo fonts in `static/fonts` are under the SIL Open Font License.

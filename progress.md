@@ -1,12 +1,16 @@
 # BharatSahayak — Progress Log
 
 ## Current Baseline
-- Branch `main` is clean and synced with `origin/main`.
+- Live on Cloud Run: https://bharatsahayak-576495991994.asia-south1.run.app (min 0, max 1 instance, `PHOTO_PREFILL=true`, `GEMINI4=review`).
 - Existing app structure: `server.py`, `bharat_sahayak/`, `static/`, `tests/`, `Dockerfile`, `deploy.sh`.
-- Test suite status: `pytest` passes (146/146 passed).
+- Test suite status: `pytest` passes (147/147 passed).
 - Known non-blocking warnings: Google ADK deprecation warnings (`GOOGLE_GENAI_USE_VERTEXAI` → `GOOGLE_GENAI_USE_ENTERPRISE`, and `plugins` arg in `runners.py`).
 
 ## Completed Milestones
+- **Live Deploy & Fixes (29 Dec 2026, outside Antigravity):**
+  - Deployed to Cloud Run; tested signed out with real Gemini answers.
+  - Fixed `#try=` links stopping at the login page, styled the spotlight filter buttons, replaced the untrue "Zero PII stored" line, and added a PIB release as MUDRA's backup page (mudra.org.in gives Google's servers a page without the scheme's name).
+  - Added the Apache 2.0 licence and brought the README up to date.
 - **Optional Certificate Photo Prefill (`PHOTO_PREFILL`) (29 Dec 2026):**
   - Updated `/api/detect-document` in `server.py` to support optional `PHOTO_PREFILL=true` (default off): in the same `fast_generate` call, income certificates and caste/community certificates can return one validated `suggested_facts` entry (`{"annual_family_income_inr": int}` in `1..10_000_000` or `{"category": "general"|"sc"|"st"|"obc"|"sebc"}`). Strictly drops any PII, unreadable results, out-of-range/text/float incomes, unknown categories, or non-certificate facts; photos stay in memory only and the prompt never asks for names, ID numbers, certificate numbers, addresses, or dates of birth.
   - Added a localized EN / TE / HI confirm box (`showPrefillConfirm`) in `static/index.html` right under the photo message with ≥44px phone-friendly Yes/No buttons (Yes sends `"My yearly family income is <digits> rupees"` or `"My category is <CAT>"`; No dismisses with no change). When `PHOTO_PREFILL` is off, behavior is completely unchanged.
@@ -61,4 +65,4 @@
   - Updated `docs/DEMO_SCRIPT.md` and `docs/WRITEUP.md` to reflect PMEGP's pause and MUDRA/CGTMSE as Lakshmi's apply-now schemes.
 
 ## Next Step
-- Deploy to Cloud Run (`deploy.sh`) when ready and rehearse the live voice/demo flow.
+- Record the demo video and submit the Kaggle writeup.

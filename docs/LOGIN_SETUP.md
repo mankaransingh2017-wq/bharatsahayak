@@ -1,5 +1,7 @@
 # Real SMS login
 
+> **Not used by the current version.** Since 28 December 2026 people register with a name, mobile number and password, and no SMS is sent. These notes are kept for a later version.
+
 The app runs with a labelled demo login until these steps are done. About 15 minutes.
 
 **Cost:** SMS codes need a project with billing (Firebase's Blaze plan). Google's price list showed $0.07 per SMS to India, with the first 10 a day free (checked 27 Dec 2026: https://cloud.google.com/identity-platform/pricing). Firestore's free quota is far above what a demo uses.

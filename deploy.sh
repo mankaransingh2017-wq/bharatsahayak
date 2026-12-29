@@ -65,7 +65,7 @@ echo "Building and deploying (3-6 minutes)..."
 LANGS="${LANGUAGES:-$(grep '^LANGUAGES=' .env | cut -d= -f2- || true)}"; LANGS="${LANGS:-en,hi,te}"; LANGS="${LANGS//,/;}"
 gcloud run deploy "$SERVICE" --source . --region "$REGION" --allow-unauthenticated \
   --min-instances 1 --max-instances 1 --memory 1Gi --timeout 300 --no-cpu-throttling \
-  --set-env-vars "GOOGLE_GENAI_USE_VERTEXAI=FALSE,DAILY_REQUEST_LIMIT=400,GEMINI4=${GEMINI4:-review},LANGUAGES=${LANGS}${LOGIN_VARS}" \
+  --set-env-vars "GOOGLE_GENAI_USE_VERTEXAI=FALSE,DAILY_REQUEST_LIMIT=400,GEMINI4=${GEMINI4:-review},PHOTO_PREFILL=${PHOTO_PREFILL:-false},LANGUAGES=${LANGS}${LOGIN_VARS}" \
   --set-secrets GOOGLE_API_KEY=gemini-api-key:latest
 
 URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"

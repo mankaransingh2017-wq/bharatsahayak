@@ -3,6 +3,7 @@
 **Find the government schemes you really qualify for, checked against official sources, in Telugu, Hindi or English.**
 
 **Live app:** https://bharatsahayak-576495991994.asia-south1.run.app  
+**Demo video:** https://youtu.be/BmvA0ufFTl8  
 **Test it without an account:** tap **Continue as guest** on the login screen, or open a sample story directly:
 [Lakshmi, pickle business (Telugu)](https://bharatsahayak-576495991994.asia-south1.run.app/#try=lakshmi) ·
 [farmer (Hindi)](https://bharatsahayak-576495991994.asia-south1.run.app/#try=farmer) ·

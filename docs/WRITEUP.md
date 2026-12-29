@@ -2,7 +2,7 @@
 
 **Subtitle:** Speak or type in Telugu, Hindi or English. Gemini understands you, code checks the rules, and official sources are checked the same day.
 
-**Live app:** https://bharatsahayak-576495991994.asia-south1.run.app · **Code:** https://github.com/mankaransingh2017-wq/bharatsahayak · **Video:** [VIDEO-LINK]
+**Live app:** https://bharatsahayak-576495991994.asia-south1.run.app · **Code:** https://github.com/mankaransingh2017-wq/bharatsahayak · **Video:** https://youtu.be/BmvA0ufFTl8
 
 **To test it:** open the live app and tap **Continue as guest**. No account is needed. Or open a sample story directly: [Lakshmi's pickle business in Telugu](https://bharatsahayak-576495991994.asia-south1.run.app/#try=lakshmi).
 

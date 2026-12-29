@@ -18,9 +18,9 @@ window.Account = (() => {
       tagline:'Find the government schemes you qualify for', guest:'Continue as guest',
       showcaseLead:'Official rules checked in code, live .gov.in source checks, document checklists, and bilingual office letters.',
       trustGov:'.gov.in verified', trustLang:'Telugu · Hindi · English', trustVoice:'Voice + Photo',
-      showcaseStat:'52 Central & State Schemes · Zero PII stored',
+      showcaseStat:'52 Central & State Schemes · Photos are never stored',
       loginIntro:'Enter your registered mobile number and password.',
-      registerIntro:'Register with your name, mobile number, and a password.',
+      registerIntro:'Register with your name, mobile number, and a password. This is a demo: they stay only in the app’s memory, the password in scrambled form, and are erased when the app restarts. To share nothing, continue as guest.',
       fullName:'Full name', fullNamePh:'e.g. Lakshmi Devi', badName:'Please enter your full name (at least 2 characters).',
       prefLang:'Preferred language', stateLabel:'State', stateOther:'Other state / UT',
       phone:'Mobile number', password:'Password', confirmPassword:'Confirm password',
@@ -52,9 +52,9 @@ window.Account = (() => {
       tagline:'మీకు అర్హత ఉన్న ప్రభుత్వ పథకాలు తెలుసుకోండి', guest:'అతిథిగా కొనసాగండి',
       showcaseLead:'అధికారిక నియమాలు, .gov.in ఆధారాలు, పత్రాల జాబితా మరియు కార్యాలయ లేఖతో సులభంగా దరఖాస్తు చేయండి.',
       trustGov:'.gov.in ధృవీకరణ', trustLang:'తెలుగు · హిందీ · ఇంగ్లీష్', trustVoice:'వాయిస్ + ఫోటో',
-      showcaseStat:'52 కేంద్ర & రాష్ట్ర పథకాలు · వ్యక్తిగత వివరాలు దాచం',
+      showcaseStat:'52 కేంద్ర & రాష్ట్ర పథకాలు · ఫోటోలు ఎప్పుడూ దాచం',
       loginIntro:'మీ నమోదైన మొబైల్ నంబర్ మరియు పాస్‌వర్డ్ ఇవ్వండి.',
-      registerIntro:'మీ పేరు, మొబైల్ నంబర్ మరియు పాస్‌వర్డ్‌తో నమోదు చేసుకోండి.',
+      registerIntro:'మీ పేరు, మొబైల్ నంబర్ మరియు పాస్‌వర్డ్‌తో నమోదు చేసుకోండి. ఇది డెమో: ఈ వివరాలు యాప్ మెమరీలో మాత్రమే ఉంటాయి, పాస్‌వర్డ్ రహస్య రూపంలో ఉంటుంది, యాప్ రీస్టార్ట్ అయితే చెరిగిపోతాయి. వివరాలు ఇవ్వకూడదనుకుంటే అతిథిగా కొనసాగండి.',
       fullName:'పూర్తి పేరు', fullNamePh:'ఉదా. లక్ష్మీ దేవి', badName:'దయచేసి మీ పూర్తి పేరు రాయండి (కనీసం 2 అక్షరాలు).',
       prefLang:'మీ భాష', stateLabel:'రాష్ట్రం', stateOther:'ఇతర రాష్ట్రం / కేంద్రపాలిత ప్రాంతం',
       phone:'మొబైల్ నంబర్', password:'పాస్‌వర్డ్', confirmPassword:'పాస్‌వర్డ్ మళ్ళీ రాయండి',
@@ -86,9 +86,9 @@ window.Account = (() => {
       tagline:'जानें कि आप किन सरकारी योजनाओं के पात्र हैं', guest:'मेहमान के रूप में जारी रखें',
       showcaseLead:'आधिकारिक नियमों से पात्रता जाँच, .gov.in स्रोत सत्यापन, दस्तावेज़ सूची और कार्यालय के लिए पत्र — एक ही जगह।',
       trustGov:'.gov.in सत्यापित', trustLang:'तेलुगु · हिंदी · अंग्रेज़ी', trustVoice:'आवाज़ + फ़ोटो',
-      showcaseStat:'52 केंद्र व राज्य योजनाएँ · कोई निजी डेटा सहेजा नहीं जाता',
+      showcaseStat:'52 केंद्र व राज्य योजनाएँ · फ़ोटो कभी सहेजी नहीं जाती',
       loginIntro:'अपना पंजीकृत मोबाइल नंबर और पासवर्ड डालें।',
-      registerIntro:'अपने नाम, मोबाइल नंबर और पासवर्ड से खाता बनाएँ।',
+      registerIntro:'अपने नाम, मोबाइल नंबर और पासवर्ड से खाता बनाएँ। यह डेमो है: ये जानकारी सिर्फ़ ऐप की मेमोरी में रहती है, पासवर्ड गुप्त रूप में, और ऐप के दोबारा शुरू होने पर मिट जाती है। कुछ साझा नहीं करना हो तो मेहमान के रूप में जारी रखें।',
       fullName:'पूरा नाम', fullNamePh:'उदा. लक्ष्मी देवी', badName:'कृपया अपना पूरा नाम लिखें (कम से कम 2 अक्षर)।',
       prefLang:'पसंदीदा भाषा', stateLabel:'राज्य', stateOther:'अन्य राज्य / केंद्र शासित प्रदेश',
       phone:'मोबाइल नंबर', password:'पासवर्ड', confirmPassword:'पासवर्ड की पुष्टि करें',
@@ -152,9 +152,15 @@ window.Account = (() => {
   }
 
   // ---- Gate & Navigation ----
+  // Loads the page again at the same address. location.replace() with a #part only jumps within the page,
+  // so links such as /#try=lakshmi would stay on the login screen.
+  function reloadHome() {
+    history.replaceState(null, '', '/' + location.search + location.hash);
+    location.reload();
+  }
   function enterMainApp() {
     if (gated()) {
-      location.replace('/' + location.search + location.hash);
+      reloadHome();
       return;
     }
     show('ask');
@@ -607,7 +613,7 @@ window.Account = (() => {
     }
 
     if (gated() && cfg.login === 'off') {
-      location.replace('/' + location.search + location.hash);
+      reloadHome();
       return;
     }
 

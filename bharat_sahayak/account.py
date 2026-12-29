@@ -1,10 +1,11 @@
 """Around the chat: gate-only Login & Register (Mobile + salted scrypt Password), past checks ("My schemes"),
 a document tick-list, and official news.
 
-Built strictly on Google platforms + Python stdlib:
-- Cloud persistence: Google Cloud Firestore via Cloud Run's Google Cloud service account.
-- Password hashing & persistent sessions: Python stdlib salted scrypt password hashes + HMAC-SHA256 signed
-  HttpOnly cookies on Cloud Run (zero third-party auth providers, zero OTP dependencies).
+Accounts live only in this process's memory: name, mobile number, language, state and a salted scrypt hash of
+the password. They are not written to a database or disk, so accounts are erased whenever the server restarts.
+(The Firestore store below is used only if Google Firebase is configured, which the live demo does not do.)
+Sessions are HMAC-SHA256 signed HttpOnly cookies (Python stdlib) holding the name, the last four digits of the
+mobile number, language and state; they last 7 days, or until the signing secret changes.
 
 A saved check record holds only the date, state, situation, scheme ids with their status, and document names.
 It never holds the person's words, income, phone number, ID numbers or files.

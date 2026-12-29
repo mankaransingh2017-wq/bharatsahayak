@@ -2,6 +2,7 @@
 import datetime
 import json
 import os
+import pathlib
 import re
 from urllib.parse import urlparse
 
@@ -333,3 +334,11 @@ def test_static_css_js_revalidate_and_stale_cookies_are_cleared(auth_client):
     assert "52%,#F6F2EA 52%" not in css
     assert "@media (max-width:860px)" in css
     assert "min-width:0" in css and "z-index:0" in css and "z-index:1" in css
+
+
+def test_story_links_reload_past_the_gate_and_privacy_line_is_true():
+    """location.replace() to the same address with a #part never reloads, so /#try=lakshmi stayed on the login page."""
+    js = (pathlib.Path(__file__).parents[1] / "static" / "account.js").read_text(encoding="utf-8")
+    assert "location.replace('/' + location.search + location.hash)" not in js
+    assert "location.reload()" in js
+    assert "Zero PII" not in js  # registering keeps a name and mobile number in memory

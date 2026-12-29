@@ -245,6 +245,7 @@
    "status_sources": [],
    "rules_reviewed": true,
    "alt_source_urls": [
+    "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2249942",
     "https://www.myscheme.gov.in/schemes/pmmy",
     "https://financialservices.gov.in/index.php/pradhan-mantri-mudra-yojana-pmmy"
    ],
@@ -254,6 +255,7 @@
     "Mudra Yojana"
    ],
    "source_labels": {
+    "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2249942": "PIB release, 8 Apr 2026",
     "https://www.myscheme.gov.in/schemes/pmmy": "myScheme page",
     "https://financialservices.gov.in/index.php/pradhan-mantri-mudra-yojana-pmmy": "Finance Ministry page"
    }
